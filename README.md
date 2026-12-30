@@ -156,6 +156,7 @@ horde-io/
 ├─ export_presets.cfg     "Web" export preset used by the Pages workflow
 ├─ .github/workflows/     deploy-pages.yml (export web build → GitHub Pages)
 ├─ DESIGN.md              full design document + development log (features, numbers, self-test coverage)
+├─ LICENSE                free-use-with-credit license (see the License section)
 ├─ scripts/
 │  ├─ data.gd             all content tables (heroes, weapons, passives, enemies, bosses, stages, items…)
 │  ├─ save.gd             [autoload Save] save/load, meta economy, dailies, achievements, settings, cheats
@@ -205,4 +206,6 @@ No third-party assets, addons or libraries are used.
 
 ## License
 
-No license has been chosen yet — add a `LICENSE` file before redistributing or accepting contributions.
+Free to use, download, modify and share — do whatever you want with the game. The one condition:
+if you post or publish it anywhere, you **must** include credit to the original author
+(*"Horde!.io by vo1d"*). See [`LICENSE`](LICENSE) for the full text.
