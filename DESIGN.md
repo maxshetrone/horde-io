@@ -170,6 +170,14 @@ cloud_puff / sky_balloon / wind_vane / kite_stack and the THUNDER TROUBLE! bolt-
 boss is the new Kite Drake. Unlock is purely coin-gated. Once Mycelium Core is cleared, every stage's card gains an
 ASC picker (see below).
 
+## v0.26.1 - results screen fix (log 26.1)
+
+- show_results: the vertical column now spans the screen (y 76..vs.y-100); head + stage name pinned on top,
+  Retry/Return pinned at the bottom, and everything in between (stats panel, coins total, banners, copy
+  button) sits in a bar-less ScrollContainer (`_res_scroll`) with the same press-hold-swipe gesture as the
+  menus (overlays._input/_sw_move/_sw_cancel). Fixes the buttons being pushed off-screen on big win runs.
+- Selftest 26.6: overflow stats payload scrolls (bar 0 px) and the last column child is the pinned row.
+
 ## v0.26.0 - PC/mobile detection (log 26.x)
 
 - `Save.mobile` (detected in Save._ready via `_detect_mobile()`): OS.has_feature("mobile") |

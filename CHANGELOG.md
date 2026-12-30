@@ -4,6 +4,12 @@ All notable changes to Horde!.io are documented here.
 The version format is **v[major].[minor].[patch]** (current version lives in `scripts/data.gd` → `VERSION`,
 `project.godot` → `config/version`, and is shown on the title screen and Settings ▸ Data).
 
+## v0.26.1 - Results screen: scrollable stats, pinned buttons
+
+- Fixed the results screen overflowing when many stats/banners show (Overdrive, Ascension, seed, item drop,
+  achievements, kill chests...): the stats + banners now live in a bar-less ScrollContainer (press-hold-swipe
+  or mouse wheel) and the header + Retry/Return buttons stay pinned on screen.
+
 ## v0.26.0 - PC/mobile detection: mobile-only UI hidden on desktop
 
 - **Platform detection** (`Save.mobile`): native mobile builds, mobile web feature tags, or a user-agent /

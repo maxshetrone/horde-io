@@ -18,6 +18,12 @@ var pick_box: Control
 var webstart_box: Control
 var rotate_box: Control
 var _cb_web: Callable
+var _res_scroll: ScrollContainer = null
+var _sw_state := 0
+var _sw_idx := -1
+var _sw_start := Vector2.ZERO
+var _sw_scroll0 := 0
+var _sw_synth := false
 var _cb_pick2: Callable
 var _cb_skip2: Callable
 var _last_stats := {}
@@ -140,6 +146,80 @@ func hide_results() -> void:
     if results_box != null:
         results_box.queue_free()
         results_box = null
+    _res_scroll = null
+    _sw_state = 0
+    _sw_idx = -1
+
+## Press-hold-swipe scrolling for the results stats (same gesture as the meta menus).
+func _input(event: InputEvent) -> void:
+    if _sw_synth or results_box == null or _res_scroll == null or not is_instance_valid(_res_scroll):
+        return
+    var rect: Rect2 = _res_scroll.get_global_rect()
+    if event is InputEventScreenTouch:
+        if event.pressed:
+            if _sw_state == 0 and rect.has_point(event.position):
+                _sw_state = 1
+                _sw_idx = event.index
+                _sw_start = event.position
+                _sw_scroll0 = _res_scroll.scroll_vertical
+        elif _sw_state != 0 and event.index == _sw_idx:
+            if _sw_state == 2:
+                get_viewport().set_input_as_handled()
+                _sw_cancel(true)
+            _sw_state = 0
+            _sw_idx = -1
+    elif event is InputEventScreenDrag:
+        if _sw_state != 0 and event.index == _sw_idx:
+            _sw_move(event.position)
+    elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+        if event.pressed:
+            if _sw_state == 0 and rect.has_point(event.position):
+                _sw_state = 1
+                _sw_idx = -1
+                _sw_start = event.position
+                _sw_scroll0 = _res_scroll.scroll_vertical
+        elif _sw_state != 0 and _sw_idx == -1:
+            if _sw_state == 2:
+                get_viewport().set_input_as_handled()
+                _sw_cancel(false)
+            _sw_state = 0
+    elif event is InputEventMouseMotion:
+        if _sw_state != 0 and _sw_idx == -1 and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+            _sw_move(event.position)
+
+func _sw_move(pos: Vector2, mark := true) -> void:
+    if _res_scroll == null or not is_instance_valid(_res_scroll):
+        return
+    var d := pos - _sw_start
+    if _sw_state == 1:
+        if absf(d.y) < 14.0:
+            if absf(d.x) > 60.0:
+                _sw_state = 0
+            return
+        if absf(d.x) > absf(d.y):
+            _sw_state = 0
+            return
+        _sw_state = 2
+    _res_scroll.scroll_vertical = int(_sw_scroll0 - d.y)
+    if mark:
+        get_viewport().set_input_as_handled()
+
+func _sw_cancel(touch: bool) -> void:
+    _sw_synth = true
+    if touch:
+        var st := InputEventScreenTouch.new()
+        st.index = _sw_idx
+        st.pressed = false
+        st.position = Vector2(-4000, -4000)
+        Input.parse_input_event(st)
+    else:
+        var mb := InputEventMouseButton.new()
+        mb.button_index = MOUSE_BUTTON_LEFT
+        mb.pressed = false
+        mb.position = Vector2(-4000, -4000)
+        mb.global_position = Vector2(-4000, -4000)
+        Input.parse_input_event(mb)
+    _sw_synth = false
 
 func hide_cheat_panel() -> void:
     if cheat_box != null:
@@ -678,19 +758,38 @@ func show_results(stats: Dictionary, on_retry: Callable, on_return: Callable) ->
     var vs := _vs()
     var win: bool = bool(stats["win"])
     var box := _dim_box()
-    var col := Ui.vbox(12)
-    col.position = Vector2(vs.x * 0.5 - 310.0, 130.0)
-    col.size = Vector2(620, 920)
+    var col := Control.new()
+    col.position = Vector2(vs.x * 0.5 - 310.0, 70.0)
+    col.size = Vector2(620.0, maxf(vs.y - 90.0, 420.0))
     box.add_child(col)
     var head_txt := "STAGE CLEAR!" if win else "DEFEATED..."
     if bool(stats.get("practice", false)):
         head_txt = "BOSS DOWN!" if win else "DEFEATED..."
     var head := Ui.label(head_txt, 58, Color("ffe066") if win else Color("ff9f9f"), 18)
     head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    head.position = Vector2(0.0, 0.0)
+    head.size = Vector2(620.0, 74.0)
     col.add_child(head)
     var st_name := Ui.label("%s  -  %s" % [str(D.stage(str(stats["stage"]))["name"]), str(D.hero(str(stats["hero"]))["name"])], 26, Color.WHITE, 8)
     st_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    st_name.position = Vector2(0.0, 76.0)
+    st_name.size = Vector2(620.0, 34.0)
     col.add_child(st_name)
+    # Scrollable middle: stats + banners scroll (swipe / wheel) so the buttons below always stay visible.
+    var sc := ScrollContainer.new()
+    sc.position = Vector2(0.0, 118.0)
+    sc.size = Vector2(620.0, maxf(col.size.y - 118.0 - 128.0, 120.0))
+    sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+    sc.scroll_deadzone = 16
+    var vbar := sc.get_v_scroll_bar()
+    var sb_empty := StyleBoxEmpty.new()
+    for sn in ["scroll", "scroll_focus", "grabber", "grabber_highlight", "grabber_pressed"]:
+        vbar.add_theme_stylebox_override(sn, sb_empty)
+    col.add_child(sc)
+    _res_scroll = sc
+    var body := Ui.vbox(10)
+    body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    sc.add_child(body)
     var panel := Ui.panel(Color.WHITE, 28.0)
     var grid := Ui.vbox(8)
     panel.add_child(grid)
@@ -733,32 +832,32 @@ func show_results(stats: Dictionary, on_retry: Callable, on_return: Callable) ->
             _stat_row(grid, top_icon, "Top damage", dl.trim_prefix("Damage: "))
     _count_to(_stat_row(grid, "p_purse", "Coins picked up", "+%d" % int(stats["coins_run"])), float(stats["coins_run"]), "+")
     _count_to(_stat_row(grid, "ui_gift", "Run bonus", "+%d" % int(stats["coins_bonus"])), float(stats["coins_bonus"]), "+")
-    col.add_child(panel)
+    body.add_child(panel)
     var total := Ui.label("+%d COINS" % int(stats["coins_total"]), 46, Color("ffd23f"), 12)
     total.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    col.add_child(total)
+    body.add_child(total)
     _count_to(total, float(stats["coins_total"]), "+", " COINS")
     if bool(stats.get("daily_claimed", false)):
         var dl := Ui.label("DAILY CHALLENGE! +%d coins" % int(stats.get("daily_reward", 0)), 26, Color("7fe066"), 7)
         dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-        col.add_child(dl)
+        body.add_child(dl)
     if bool(stats.get("weekly_claimed", false)):
         var wl := Ui.label("WEEKLY CHALLENGE! +%d coins" % int(stats.get("weekly_reward", 0)), 26, Color("9b5de5"), 7)
         wl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-        col.add_child(wl)
+        body.add_child(wl)
     if bool(stats.get("plus_claimed", false)):
         var pl := Ui.label("DAILY GAUNTLET! +1 Rebirth token", 26, Color("ff9f43"), 7)
         pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-        col.add_child(pl)
+        body.add_child(pl)
     if bool(stats.get("trial_done", false)):
         var tl2 := Ui.label("HERO TRIAL COMPLETE! +500 coins & Trial skin", 24, Color("ff9f43"), 7)
         tl2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-        col.add_child(tl2)
+        body.add_child(tl2)
     var us: String = str(stats.get("unlocked_stage", ""))
     if us != "":
         var ul := Ui.label("NEW STAGE UNLOCKED:  %s" % str(D.stage(us)["name"]).to_upper(), 26, Color("ffd23f"), 8)
         ul.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-        col.add_child(ul)
+        body.add_child(ul)
     var ach: Array = stats.get("new_achievements", [])
     if not ach.is_empty():
         var names := []
@@ -767,22 +866,24 @@ func show_results(stats: Dictionary, on_retry: Callable, on_return: Callable) ->
         var al := Ui.label("Achievement!  " + ", ".join(names), 24, Color("7fe066"), 7)
         al.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
         al.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-        col.add_child(al)
+        body.add_child(al)
     var kcs: Array = stats.get("kill_chests", [])
     if not kcs.is_empty():
         var kl := Ui.label("KILL MILESTONE CHEST!  " + "  ".join(kcs), 24, Color("ffd23f"), 7)
         kl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
         kl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-        col.add_child(kl)
+        body.add_child(kl)
     _last_stats = stats
     var cprow := Ui.hbox(10)
     cprow.alignment = BoxContainer.ALIGNMENT_CENTER
     var cpb := Ui.button("COPY RESULT", Color("8a9bb8"), 240.0, 58.0, 18)
     cpb.pressed.connect(_on_copy_result.bind(cpb))
     cprow.add_child(cpb)
-    col.add_child(cprow)
+    body.add_child(cprow)
     var row := Ui.hbox(20)
     row.alignment = BoxContainer.ALIGNMENT_CENTER
+    row.position = Vector2(0.0, col.size.y - 104.0)
+    row.size = Vector2(620.0, 104.0)
     var retry := Ui.button("Retry", Color("4caf50"), 260.0, 104.0, 34)
     retry.pressed.connect(_on_retry_pressed)
     row.add_child(retry)

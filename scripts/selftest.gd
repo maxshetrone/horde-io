@@ -1499,7 +1499,7 @@ func _t_features12() -> void:
     Save.reset_progress()
     app.quit_to_title()
     await frames(2)
-    check(D.VERSION == "0.26.0" and D.HEROES.size() == 11 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 8 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 22, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22")
+    check(D.VERSION == "0.26.1" and D.HEROES.size() == 11 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 8 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 22, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22")
     check(D.HAZARDS.has("castle") and D.BIOME_MUSIC.has("castle") and D.BIOME_WEAPONS.has("castle") and str(D.STAGES[21]["biome"]) == "castle" and int(D.STAGES[21]["tile_row"]) == 8 and str(D.STAGES[21]["bosses"][2]) == "phantom_king", "23.2", "castle biome: hazard, music, pool, tile row 8, Phantom King final boss")
     check(Save.stage_requirement("castle_crypt") == "Sky Citadel", "23.3", "Castle Crypt requires clearing Sky Citadel")
     Save.data["stages"]["best"]["mycelium_core"] = {"cleared": true, "best_time": 100.0}
@@ -1828,6 +1828,30 @@ func _t_features15() -> void:
     app.overlays.hide_tutorial()
     check(ws_ok and tut_pc, "26.5", "PC text variants of the web start gate + tutorial build cleanly")
     app.goto("title")
+    var many := {"win": true, "stage": "clover_park", "hero": "pip", "time": 120.0, "kills": 500, "level": 12, "elites": 3,
+        "coins_run": 90, "coins_bonus": 140, "coins_total": 230, "gems": 100, "weapons": 4, "upgrades": 12, "bombs": 1,
+        "evolved_count": 1, "chaos": true, "od_time": 30.0, "od_bonus": 10, "clear_time": 118.0, "rush": true, "rush_bonus": 0,
+        "medal_tier": 3, "medal_reward": 300, "mutators": ["swarm", "glass"], "wkills": {}, "wdmg": {"gumdrop": 500.0},
+        "asc": 3, "asc_reward": 450, "seed": "123456", "boon": "fury", "practice": false, "pet": "",
+        "daily_claimed": true, "daily_reward": 400, "weekly_claimed": true, "weekly_reward": 1500,
+        "plus_claimed": true, "trial_done": true, "unlocked_stage": "brick_boulevard",
+        "new_achievements": ["first_steps"], "kill_chests": ["+100 coins"], "item_drop": {"text": "New: Test"}}
+    app.overlays.visible = true
+    app.overlays.show_results(many, Callable(), Callable())
+    await frames(6)
+    var rsc = app.overlays._res_scroll
+    var res_ok: bool = rsc != null and rsc.size.y > 300.0 and rsc.get_v_scroll_bar().size.x <= 0.5
+    app.overlays._sw_state = 1
+    app.overlays._sw_idx = -1
+    app.overlays._sw_start = Vector2(360.0, 900.0)
+    app.overlays._sw_scroll0 = 0
+    app.overlays._sw_move(Vector2(360.0, 800.0), false)
+    var scrolled: bool = app.overlays._sw_state == 2 and rsc.scroll_vertical >= 70
+    app.overlays._sw_state = 0
+    var pinned: bool = rsc != null and rsc.get_parent().get_child(rsc.get_parent().get_child_count() - 1) != rsc
+    app.overlays.hide_results()
+    app.overlays.visible = false
+    check(res_ok and scrolled and pinned, "26.6", "results screen: stats scroll (bar-less) with the action buttons pinned below")
     Save.reset_progress()
 
 func _t_corrupt() -> void:
