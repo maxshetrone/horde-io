@@ -18,7 +18,14 @@ var items_focus := ""
 var seed_text := ""
 var _confirm_scrap := ""
 var boss_pick_idx := 0
-const BIOME_TITLES := {"grass": "CLOVER MEADOWS", "street": "CITY STREETS", "sand": "SCORCHED DESERT", "snow": "FROZEN NORTH", "lava": "INFERNO", "marsh": "THE MARSH", "toy": "TOY WORKS", "sky": "SKY KINGDOM"}
+var rebinding := ""
+var _keys_msg := ""
+var _save_msg := ""
+var sb_stage_i := 0
+var sb_hero_i := 0
+var sb_weapon_i := 0
+var sb_chaos := false
+const BIOME_TITLES := {"grass": "CLOVER MEADOWS", "street": "CITY STREETS", "sand": "SCORCHED DESERT", "snow": "FROZEN NORTH", "lava": "INFERNO", "marsh": "THE MARSH", "toy": "TOY WORKS", "sky": "SKY KINGDOM", "castle": "CASTLE OF SHADOWS"}
 var last_reward: Dictionary = {}
 var last_roll_text := ""
 var _confirm_reset := false
@@ -202,7 +209,7 @@ func _build_title() -> void:
     ph.add_child(Ui.label(str(Save.coins()), 26, Color.WHITE, 7))
     pill.add_child(ph)
     content.add_child(pill)
-    var ver := Ui.label("Milestone 1 - offline build", 18, Color(1, 1, 1, 0.9), 5)
+    var ver := Ui.label("v%s - offline build" % D.VERSION, 18, Color(1, 1, 1, 0.9), 5)
     ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     ver.position = Vector2(0, H - 40.0)
     ver.size = Vector2(W, 26)
@@ -519,6 +526,60 @@ func _build_stages() -> void:
     bgo.pressed.connect(_start_practice)
     brow2.add_child(bgo)
     list.add_child(bcard2)
+    var lcard := Ui.panel(Color("e8f7ff"), 12.0)
+    var lrow := Ui.hbox(10)
+    lcard.add_child(lrow)
+    lrow.add_child(Ui.icon_rect("w_bounce", 52.0))
+    var lv2 := Ui.vbox(1)
+    lv2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    lrow.add_child(lv2)
+    lv2.add_child(_dark("CHAOS LOADOUT", 21, Color("2e7ab0")))
+    var ldesc := _dark("Random hero, random stage, a random EVOLVED weapon, 2 random mutators and CHAOS - just go!", 14, Color("4a6a88"))
+    ldesc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    lv2.add_child(ldesc)
+    var lgo := Ui.button("DEAL ME IN", Color("2ec4b6"), 170.0, 64.0, 18)
+    lgo.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    lgo.pressed.connect(_start_loadout)
+    lrow.add_child(lgo)
+    list.add_child(lcard)
+    var unlocked_stages := []
+    for s2 in D.STAGES:
+        if Save.stage_unlocked(str(s2["id"])):
+            unlocked_stages.append(str(s2["id"]))
+    var unlocked_heroes := []
+    for h2 in D.HEROES:
+        if Save.hero_unlocked(str(h2["id"])):
+            unlocked_heroes.append(str(h2["id"]))
+    var sb_stage: String = str(unlocked_stages[sb_stage_i % unlocked_stages.size()])
+    var sb_hero: String = str(unlocked_heroes[sb_hero_i % unlocked_heroes.size()])
+    var sb_weapon: String = str(D.WEAPON_ORDER[sb_weapon_i % D.WEAPON_ORDER.size()])
+    var scard := Ui.panel(Color("f2e8ff"), 12.0)
+    var scv := Ui.vbox(6)
+    scard.add_child(scv)
+    var sh3 := Ui.hbox(10)
+    scv.add_child(sh3)
+    sh3.add_child(Ui.icon_rect("w_spire", 44.0))
+    sh3.add_child(_dark("SANDBOX  -  pick anything, no rewards recorded", 20, Color("5b32b0")))
+    var sh4 := Ui.hbox(6)
+    scv.add_child(sh4)
+    var sb1 := Ui.button(str(D.stage(sb_stage)["name"]), Color("4fa3f7"), 208.0, 58.0, 14)
+    sb1.pressed.connect(_cycle_sb_stage)
+    sh4.add_child(sb1)
+    var sb2 := Ui.button(str(D.hero(sb_hero)["name"]), Color("ff9f43"), 160.0, 58.0, 15)
+    sb2.pressed.connect(_cycle_sb_hero)
+    sh4.add_child(sb2)
+    var sb3 := Ui.button(str(D.WEAPONS[sb_weapon]["name"]), Color("4caf50"), 216.0, 58.0, 14)
+    sb3.pressed.connect(_cycle_sb_weapon)
+    sh4.add_child(sb3)
+    var sh5 := Ui.hbox(6)
+    scv.add_child(sh5)
+    var sb4 := Ui.button("CHAOS: %s" % ("ON" if sb_chaos else "OFF"), Color("ff5f6f") if sb_chaos else Color("8a9bb8"), 190.0, 58.0, 15)
+    sb4.pressed.connect(_toggle_sb_chaos)
+    sh5.add_child(sb4)
+    var sb5 := Ui.button("GO!", Color("9b5de5"), 150.0, 58.0, 18)
+    sb5.pressed.connect(_start_sandbox)
+    sh5.add_child(sb5)
+    list.add_child(scard)
     var mcard := Ui.panel(Color("ffe2c8"), 12.0)
     var mcv := Ui.vbox(6)
     mcard.add_child(mcv)
@@ -619,6 +680,8 @@ func _build_stages() -> void:
         if bool(best.get("cleared", false)):
             bl = "Cleared! Best time %s" % D.fmt_time(float(best.get("best_time", 0.0)))
         v.add_child(_dark(bl, 15, Color("6a5a8a")))
+        if not unlocked:
+            v.add_child(_dark("Clear %s to unlock" % Save.stage_requirement(str(s["id"])), 15, Color("b0532a")))
         var abest: int = Save.asc_best(str(s["id"]))
         if abest > 0:
             v.add_child(_dark("Best Ascension: %d" % abest, 14, Color("b0532a")))
@@ -642,8 +705,10 @@ func _build_stages() -> void:
                 var ab := Ui.button(("Asc %d" % ap) if ap > 0 else "Asc Off", Color("ff5f6f") if ap > 0 else Color("8a9bb8"), 112.0, 50.0, 14)
                 ab.pressed.connect(_cycle_asc.bind(str(s["id"])))
                 var asc_tip := "Ascension tiers:\n" + "\n".join(D.ASC_TEXT)
-                if Save.asc_max_avail() < D.ASC_MAX:
+                if Save.asc_max_avail() < 10:
                     asc_tip += "\n\nClear Sky Citadel to unlock Asc 6-10."
+                elif Save.asc_max_avail() < D.ASC_MAX:
+                    asc_tip += "\n\nClear Throne of Shadows to unlock Asc 11-15."
                 Ui.tip(ab, asc_tip)
                 mrow.add_child(ab)
         v.add_child(mrow)
@@ -661,11 +726,9 @@ func _build_stages() -> void:
             btn = Ui.button("Select", Color("4fa3f7"), 144.0, 74.0, 22)
             btn.pressed.connect(_select_stage.bind(str(s["id"])))
         else:
-            btn = Ui.button(str(int(s["cost"])), Color("ffb03c"), 144.0, 74.0, 22)
-            btn.icon = Sp.tex("items", "coin")
-            btn.expand_icon = true
-            btn.add_theme_constant_override("icon_max_width", 28)
-            btn.pressed.connect(_buy_stage.bind(str(s["id"])))
+            btn = Ui.button("LOCKED", Color("8a9bb8"), 144.0, 74.0, 20)
+            btn.disabled = true
+            Ui.tip(btn, "Clear %s to unlock this stage" % Save.stage_requirement(str(s["id"])))
         btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
         row.add_child(btn)
         var pool_names := []
@@ -747,6 +810,16 @@ func _asc_desc(ap: int) -> String:
         s += ", elites +30% HP, ambushes 4 elites"
     if ap >= 10:
         s += ", bosses +25% HP & +15% dmg"
+    if ap >= 11:
+        s += ", NO HEARTS drop"
+    if ap >= 12:
+        s += ", enemies take -20% damage"
+    if ap >= 13:
+        s += ", revives DISABLED"
+    if ap >= 14:
+        s += ", random blood pact at start"
+    if ap >= 15:
+        s += ", enemies +1% speed every 5s"
     return s
 
 func _on_seed_changed(t: String) -> void:
@@ -755,6 +828,61 @@ func _on_seed_changed(t: String) -> void:
 func _start_rush() -> void:
     Audio.play("card_pick")
     app.start_run({"rush": true})
+
+func _unlocked_stage_ids() -> Array:
+    var out := []
+    for s2 in D.STAGES:
+        if Save.stage_unlocked(str(s2["id"])):
+            out.append(str(s2["id"]))
+    return out
+
+func _unlocked_hero_ids() -> Array:
+    var out := []
+    for h2 in D.HEROES:
+        if Save.hero_unlocked(str(h2["id"])):
+            out.append(str(h2["id"]))
+    return out
+
+func _cycle_sb_stage() -> void:
+    sb_stage_i += 1
+    Audio.play("click")
+    show_screen("stages")
+
+func _cycle_sb_hero() -> void:
+    sb_hero_i += 1
+    Audio.play("click")
+    show_screen("stages")
+
+func _cycle_sb_weapon() -> void:
+    sb_weapon_i += 1
+    Audio.play("click")
+    show_screen("stages")
+
+func _toggle_sb_chaos() -> void:
+    sb_chaos = not sb_chaos
+    Audio.play("click")
+    show_screen("stages")
+
+func _start_sandbox() -> void:
+    var sts := _unlocked_stage_ids()
+    var hroes := _unlocked_hero_ids()
+    Audio.play("card_pick")
+    app.start_run({"sandbox": true, "stage": str(sts[sb_stage_i % sts.size()]), "hero": str(hroes[sb_hero_i % hroes.size()]),
+        "starter": str(D.WEAPON_ORDER[sb_weapon_i % D.WEAPON_ORDER.size()]), "chaos": sb_chaos, "medal": 0, "asc": 0, "mutators": []})
+
+func _start_loadout() -> void:
+    var sts := _unlocked_stage_ids()
+    var hroes := _unlocked_hero_ids()
+    var muts := []
+    var pool := D.MUTATOR_ORDER.duplicate()
+    for k in 2:
+        var mi: int = randi() % pool.size()
+        muts.append(str(pool[mi]))
+        pool.remove_at(mi)
+    var wid: String = str(D.WEAPON_ORDER[randi() % D.WEAPON_ORDER.size()])
+    Audio.play("card_pick")
+    app.start_run({"stage": str(sts[randi() % sts.size()]), "hero": str(hroes[randi() % hroes.size()]),
+        "starter": wid, "starter_evo": 1 + randi() % 2, "chaos": true, "mutators": muts, "medal": 0, "asc": 0})
 
 
 # ------------------------------------------------------------ items (character / equipment screen)
@@ -820,7 +948,7 @@ func _build_items() -> void:
     tlbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     tpanel.add_child(tlbl)
     list.add_child(tpanel)
-    var spl := _dark("Legendary set: " + "  |  ".join(Save.item_set_lines()), 13, Color("7a4ee0"))
+    var spl := _dark("Set bonuses: " + "  |  ".join(Save.item_set_lines_all()), 13, Color("7a4ee0"))
     spl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     var spanel := Ui.panel(Color("e8ddfb"), 8.0)
     spanel.add_child(spl)
@@ -1481,8 +1609,8 @@ func _build_achievements() -> void:
     var tabs := Ui.hbox(8)
     tabs.position = Vector2(18, 116)
     content.add_child(tabs)
-    for t in [["awards", "Awards"], ["compendium", "Compendium"], ["stats", "Stats"]]:
-        var tb := Ui.button(str(t[1]), Color("4fa3f7") if ach_tab == t[0] else Color("8a9bb8"), 200.0, 70.0, 24)
+    for t in [["awards", "Awards"], ["compendium", "Compendium"], ["stats", "Stats"], ["records", "Records"]]:
+        var tb := Ui.button(str(t[1]), Color("4fa3f7") if ach_tab == t[0] else Color("8a9bb8"), 156.0, 70.0, 22)
         tb.pressed.connect(_set_ach_tab.bind(str(t[0])))
         tabs.add_child(tb)
     if ach_tab == "compendium":
@@ -1490,6 +1618,9 @@ func _build_achievements() -> void:
         return
     if ach_tab == "stats":
         _build_stats()
+        return
+    if ach_tab == "records":
+        _build_records()
         return
     var sc := _scroll(200.0)
     var list := Ui.vbox(8)
@@ -1677,14 +1808,84 @@ func _build_stats() -> void:
 const XP_MULTS := [1, 2, 5, 10]
 const SPEEDS := [0.5, 0.75, 1.0, 1.5, 2.0, 2.5, 3.0]
 
+## Local leaderboards: best results per stage, per hero and per mode (all on this device).
+func _build_records() -> void:
+    var sc := _scroll(200.0)
+    var list := Ui.vbox(8)
+    list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    sc.add_child(list)
+    list.add_child(_dark("LOCAL LEADERBOARDS - your best runs on this device", 22, Color("2b2140")))
+    list.add_child(_dark("STAGES", 26, Color("7a4ee0")))
+    var boards: Dictionary = Save.data.get("boards", {})
+    for s in D.STAGES:
+        var sid: String = str(s["id"])
+        var b: Dictionary = Save.stage_best(sid)
+        var bd: Dictionary = boards.get(sid, {})
+        if not bool(b.get("cleared", false)) and bd.is_empty():
+            continue
+        var card := Ui.panel(Color.WHITE, 8.0)
+        var row := Ui.hbox(8)
+        card.add_child(row)
+        row.add_child(Ui.tex_rect(Sp.tex("tiles", int(s["tile_row"]) * 4), 44.0, 44.0))
+        var v := Ui.vbox(0)
+        v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        row.add_child(v)
+        v.add_child(_dark(str(s["name"]), 20, Color("2b2140")))
+        var med := int(Save.medal_best(sid))
+        var bits := []
+        if bool(b.get("cleared", false)):
+            bits.append("Best time %s" % D.fmt_time(float(b.get("best_time", 0.0))))
+            bits.append("Medal: %s" % (str(D.MEDAL_NAMES[med - 1]) if med > 0 else "-"))
+        if int(b.get("asc", 0)) > 0:
+            bits.append("Best Asc %d" % int(b["asc"]))
+        if int(bd.get("kills", 0)) > 0:
+            bits.append("Most kills %d" % int(bd["kills"]))
+        if int(bd.get("level", 0)) > 0:
+            bits.append("Highest level %d" % int(bd["level"]))
+        var bl := _dark("  |  ".join(bits), 15, Color("5a4a7a"))
+        bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        v.add_child(bl)
+        list.add_child(card)
+    list.add_child(Ui.spacer(0, 6))
+    list.add_child(_dark("HEROES", 26, Color("7a4ee0")))
+    var hboards: Dictionary = Save.data.get("hero_boards", {})
+    for h in D.HEROES:
+        var hid: String = str(h["id"])
+        var hb: Dictionary = hboards.get(hid, {})
+        if hb.is_empty() and not Save.hero_unlocked(hid):
+            continue
+        var hrow := Ui.hbox(8)
+        hrow.add_child(Ui.tex_rect(Sp.hero_tex(hid, 0), 40.0, 40.0))
+        var hv := Ui.vbox(0)
+        hv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        hrow.add_child(hv)
+        hv.add_child(_dark("%s  -  Mastery Lv %d" % [str(h["name"]), int(Save.mastery_level(hid))], 19, Color("2b2140")))
+        var hbits := []
+        if int(hb.get("kills", 0)) > 0:
+            hbits.append("Most kills %d" % int(hb["kills"]))
+        if int(hb.get("level", 0)) > 0:
+            hbits.append("Highest level %d" % int(hb["level"]))
+        if int(hb.get("wins", 0)) > 0:
+            hbits.append("Wins %d" % int(hb["wins"]))
+        if not hbits.is_empty():
+            hv.add_child(_dark("  |  ".join(hbits), 14, Color("5a4a7a")))
+        list.add_child(hrow)
+    list.add_child(Ui.spacer(0, 6))
+    list.add_child(_dark("MODES & ENDLESS", 26, Color("7a4ee0")))
+    var rb: Dictionary = Save.data["rush"]
+    list.add_child(_dark("Boss Rush Gauntlet: %d wins, best time %s" % [int(rb.get("wins", 0)), D.fmt_time(float(rb.get("best_time", 0.0)))], 17, Color("2b2140")))
+    var we: Dictionary = Save.weekly_endless()
+    list.add_child(_dark("Weekly Endless best (%s): %d kills" % [str(we["seed"]), int(we["best"])], 17, Color("2b2140")))
+    list.add_child(_dark("Best Overdrive survival: %s" % D.fmt_time(float(Save.data["stats"].get("best_od", 0))), 17, Color("2b2140")))
+
 func _build_settings() -> void:
     _header("SETTINGS")
     var vs := _vs()
     var tabs := Ui.hbox(8)
     tabs.position = Vector2(18, 116)
     content.add_child(tabs)
-    for t in [["audio", "Audio"], ["game", "Game"], ["cheats", "Cheats"], ["data", "Data"]]:
-        var tb := Ui.button(str(t[1]), Color("4fa3f7") if settings_tab == t[0] else Color("8a9bb8"), 156.0, 72.0, 26)
+    for t in [["audio", "Audio"], ["game", "Game"], ["keys", "Keys"], ["cheats", "Cheats"], ["data", "Data"]]:
+        var tb := Ui.button(str(t[1]), Color("4fa3f7") if settings_tab == t[0] else Color("8a9bb8"), 126.0, 72.0, 21)
         if t[0] == "cheats":
             tb.add_theme_color_override("font_color", Color("ffe066"))
         tb.pressed.connect(open_settings_tab.bind(str(t[0])))
@@ -1746,13 +1947,23 @@ func _build_settings() -> void:
         body.add_child(_dark("Auto-pick: level-up cards are picked for you (handy deep in Overdrive).", 16, Color("5a4a7a")))
         body.add_child(_dark("Vibration needs a gamepad. Fixed joystick stays at the bottom-left; dynamic appears where you touch.", 16, Color("5a4a7a")))
         body.add_child(_dark("Move: WASD / arrows / left stick / drag. Pause: Esc or P. Fullscreen: F11. Ultimate: Space.", 18, Color("5a4a7a")))
+    elif settings_tab == "keys":
+        _build_keys_tab(body)
     elif settings_tab == "cheats":
         _build_cheats_tab(body)
     else:
-        body.add_child(_dark("Save file: user://save.json (autosaves).", 20, Color("2b2140")))
+        body.add_child(_dark("Version %s  -  save file: user://save.json (autosaves)." % D.VERSION, 20, Color("2b2140")))
         var sb := Ui.button("Save Now", Color("4fa3f7"), 300.0, 84.0, 26)
         sb.pressed.connect(_save_now)
         body.add_child(sb)
+        var exb := Ui.button("Export Save (copy to clipboard)", Color("2ec4b6"), 540.0, 84.0, 22)
+        exb.pressed.connect(_export_save)
+        body.add_child(exb)
+        var imb := Ui.button("Import Save (from clipboard)", Color("ff9f43"), 540.0, 84.0, 22)
+        imb.pressed.connect(_import_save)
+        body.add_child(imb)
+        if _save_msg != "":
+            body.add_child(_dark(_save_msg, 18, Color("2e7a52")))
         body.add_child(Ui.spacer(0, 16))
         var rb := Ui.button("Reset Progress - tap again to CONFIRM" if _confirm_reset else "Reset Progress", Color("ff5f6f"), 540.0, 92.0, 25)
         rb.pressed.connect(_reset_pressed)
@@ -1773,6 +1984,116 @@ func _build_settings() -> void:
             rbtn.pressed.connect(_rebirth_pressed)
         body.add_child(rbtn)
         body.add_child(_dark("Rebirth wipes progress but keeps your Rebirth bonuses and settings.", 16, Color("6a5a8a")))
+
+## Key rebinding: the next key press after _begin_rebind() becomes the new binding.
+func _unhandled_input(event: InputEvent) -> void:
+    if rebinding == "":
+        return
+    if event is InputEventKey and event.pressed and not event.echo:
+        var k: int = int(event.physical_keycode)
+        if k != KEY_ESCAPE:
+            var keys: Dictionary = Save.setting("keys", {})
+            keys[rebinding] = k
+            Save.set_setting("keys", keys)
+            _keys_msg = "Bound %s to %s" % [_action_label(rebinding), OS.get_keycode_string(k)]
+            if app != null:
+                app.input_setup()
+            Audio.play("card_pick")
+        else:
+            _keys_msg = "Rebind cancelled"
+        rebinding = ""
+        get_viewport().set_input_as_handled()
+        show_screen("settings")
+
+func _action_label(action: String) -> String:
+    match action:
+        "move_left":
+            return "Move Left"
+        "move_right":
+            return "Move Right"
+        "move_up":
+            return "Move Up"
+        "move_down":
+            return "Move Down"
+        "pause":
+            return "Pause"
+        "ult":
+            return "Ultimate"
+        "dash":
+            return "Dash"
+    return action
+
+func _default_key_name(action: String) -> String:
+    match action:
+        "move_left":
+            return "A / Left"
+        "move_right":
+            return "D / Right"
+        "move_up":
+            return "W / Up"
+        "move_down":
+            return "S / Down"
+        "pause":
+            return "Esc / P"
+        "ult":
+            return "Space"
+        "dash":
+            return "Shift"
+    return "?"
+
+func _build_keys_tab(body: Control) -> void:
+    var act_list := ["move_left", "move_right", "move_up", "move_down", "pause", "ult", "dash"]
+    var keys: Dictionary = Save.setting("keys", {})
+    for a in act_list:
+        var row := Ui.hbox(10)
+        var l := _dark(_action_label(a), 24, Color("2b2140"))
+        l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        row.add_child(l)
+        var kname := _default_key_name(a)
+        if rebinding == a:
+            kname = "Press a key..."
+        elif keys.has(a):
+            kname = OS.get_keycode_string(int(keys[a]))
+        var kb := Ui.button(kname, Color("ff9f43") if rebinding == a else Color("4fa3f7"), 240.0, 62.0, 20)
+        kb.pressed.connect(_begin_rebind.bind(a))
+        row.add_child(kb)
+        body.add_child(row)
+    if _keys_msg != "":
+        body.add_child(_dark(_keys_msg, 18, Color("2e7a52")))
+    body.add_child(_dark("Click a binding, then press the new key. Esc cancels. Gamepad buttons keep their defaults.", 16, Color("5a4a7a")))
+    var resetb := Ui.button("Reset to Defaults", Color("8a9bb8"), 300.0, 70.0, 20)
+    resetb.pressed.connect(_reset_keys)
+    body.add_child(resetb)
+
+func _begin_rebind(action: String) -> void:
+    rebinding = action
+    _keys_msg = ""
+    Audio.play("click")
+    show_screen("settings")
+
+func _reset_keys() -> void:
+    rebinding = ""
+    Save.set_setting("keys", {})
+    if app != null:
+        app.input_setup()
+    _keys_msg = "Keybinds reset to defaults"
+    Audio.play("click")
+    show_screen("settings")
+
+func _export_save() -> void:
+    DisplayServer.clipboard_set(Save.export_text())
+    _save_msg = "Save copied to clipboard! Paste it somewhere safe."
+    Audio.play("card_pick")
+    show_screen("settings")
+
+func _import_save() -> void:
+    if Save.import_text(DisplayServer.clipboard_get()):
+        _save_msg = "Save imported!"
+        Audio.play("card_pick")
+    else:
+        _save_msg = "Import failed - the clipboard does not contain a Horde!.io save."
+        Audio.play("deny")
+    show_screen("settings")
 
 func _set_music(v: float) -> void:
     Save.set_setting("music", v)

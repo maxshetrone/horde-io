@@ -170,6 +170,55 @@ cloud_puff / sky_balloon / wind_vane / kite_stack and the THUNDER TROUBLE! bolt-
 boss is the new Kite Drake. Unlock is purely coin-gated. Once Mycelium Core is cleared, every stage's card gains an
 ASC picker (see below).
 
+## v0.23.0 - fusion, castle biome, rule-changing Asc, sandbox, keybinds (log 23.x)
+
+- VERSIONING: `D.VERSION` ("0.23.0"), `config/version`, `CHANGELOG.md` - semver v[major].[minor].[patch].
+  The title footer and Settings > Data show the version.
+- CHAPTER PROGRESSION: stages unlock by CLEARING the previous stage (no coin cost). `Save.stage_unlocked()`
+  also accepts legacy unlocked entries; `Save.stage_requirement()` names the stage to clear;
+  `mark_stage_cleared()` auto-unlocks the next stage (results show "NEW STAGE UNLOCKED");
+  locked cards show LOCKED + the requirement.
+- WEAPON FUSION (tier 3): `D.FUSIONS` - 8 recipes fusing two EVOLVED weapons (Storm Pipe zap+bubblepipe,
+  Lava Breaker quake+stomp, Gumball Hurricane gumdrop+dart, Petal Cyclone petal+pinwheel, Frostfire Field
+  jar+snowcone, Black Moon moon+vortex, Ricochet Top top+bounce, Toy Fortress turret+sentry). FUSION cards
+  appear as golden level-up cards; the fused weapon keeps the primary id + a `fuse` key, fires with
+  `FUSIONS` stats/kind (`player._weapon_kind/_weapon_stats`), consumes the partner weapon, counts as an
+  evolution and still opens the evolution augment pick (`_maybe_evolution_augment`).
+- BLOOD PACTS x4: `D.CURSES` (blood/glass/greed/frenzy) - shrines and cursed chests offer random untaken
+  pacts; `run._apply_curse` applies each once (dmg/espeed/hp/coin/ehp/aspd/taken; `pact_aspd` feeds recompute).
+- MYSTERY EVENTS: Gambler's Dice (pickup 12: 50/50 +120 / -60 run coins, "gamble" pick) and Cursed Chest
+  (pickup 13: +1 level pick, +30 coins, random blood pact).
+- TRINKETS 6 -> 10: clover_chain / iron_shell / scope_sight / zoom_springs (`D.TRINKET_PASSIVE` start
+  passives; the chest pool picks them up automatically).
+- ITEM SETS: `D.ITEM_SETS` slime/astro/forge (4 pieces each): 2 pieces = stat bonus merged into
+  `Save.item_bonus()`, 4 pieces = proc (`slime_trail` goo puddles on kill, `starfall` meteor every 8s,
+  `bulwark` -15% damage taken). Items screen shows named set progress (`Save.item_set_lines_all()`).
+- ASCENSION 11-15 (ASC_MAX 15, ASC_DIFF .. 4.28): rule changes - A11 no hearts, A12 enemies take -20%
+  damage (`run.edr_mul`), A13 revives disabled, A14 random blood pact at start, A15 enemy speed +1% per 5s
+  (`run.espd_base` ramp). A11-15 are gated behind clearing Throne of Shadows (`Save.asc_max_avail`: 5/10/15).
+- CASTLE BIOME (biome #9) + STAGES 20-22: Castle Crypt (15.6), Haunted Halls (16.8), Throne of Shadows
+  (18.0) - castle tiles row 8 (`castle_a..d`), 4 new props (candle, armor_stand, cobweb, ghost_crystal),
+  HAUNT! bolt hazard, castle weapon pool, castle music (126 bpm, -5), 3 achievements (49 total).
+- BOSS #8 PHANTOM KING: burrow blinks, 7-way fans, medic summons, 16-bullet rings, soul rain; RUSH_N 8.
+- HERO #11 BOO (12,000 coins): Poltergeist (dash cooldown -40% via `dash_cd_mul`), Soul Swarm ult.
+  heroes.svg grew to 11 columns, nyx/honey/dizzy/splash got arm details; the props manifest gained
+  blank-cell padding so every biome's props map to the right sheet cells (fixes stray blends since log 15).
+- LOCAL LEADERBOARDS: save `boards{}` + `hero_boards{}` (recorded in `flush_run`), Awards > Records tab
+  (per-stage bests, per-hero bests, rush/endless/overdrive records).
+- SANDBOX + CHAOS LOADOUT cards on the Stages screen (opts `sandbox` / `starter` / `starter_evo`; sandbox =
+  no rewards, no clears, no item drops; loadout = random evolved starter + 2 random mutators + Chaos).
+- EVOLUTION CUT-IN: `run._evolution_cutin` (hit-stop + rings + `hud.evo_banner` panel with icon + tag).
+  The HUD weapon strip shows a FUS badge + the fusion icon.
+- KEY REBINDING: `settings.keys` per action; `main._key_for/_keys_or`; InputMap `ult`/`dash`/`pause`
+  actions; Settings > Keys tab with press-a-key capture + reset.
+- SAVE EXPORT/IMPORT: `Save.export_text/import_text` + clipboard buttons in Settings > Data.
+- WEB: first-run "tap to start" gate on web builds (`overlays.show_web_start`); PWA enabled in the export
+  preset (manifest + service worker + offline page).
+- CI: `deploy-pages.yml` gained a `test` job that runs the headless selftest before the web export.
+- Selftest log 23.x: 23.1-23.28 (content v3, castle unlock chain, asc 11-15 rules + gating, fusion
+  offer/apply/stats, curses, gamble pick, trinket passive, item sets, export/import, boards, records tab,
+  sandbox, cut-in, Phantom King, castle boot, key rebinding, keys tab) - 250 checks total.
+
 ## Horde update: sky biome, weapons 22-24, new foes, Asc 6-10 (log 22.x)
 
 - 3 NEW WEAPONS (21 -> 24, 72 evo modes): Storm Kite (chain; Thunder Kite with stun+crit / Sky Serpent with no

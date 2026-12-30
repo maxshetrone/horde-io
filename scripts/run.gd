@@ -19,9 +19,9 @@ const MAXK := 320
 const MAXZ := 28
 const MAXT := 8
 const CELL_SHIFT := 6
-const PICKUP_KINDS := ["gem_green", "gem_blue", "gem_rainbow", "coin", "coin_bag", "heart", "magnet", "bomb", "star", "coin_bag", "coin_bag", "star"]
-const PICKUP_DEF := [1.0, 5.0, 25.0, 1.0, 25.0, 25.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
-const PICKUP_SCALE := [0.42, 0.47, 0.58, 0.4, 0.5, 0.5, 0.5, 0.5, 0.64, 0.72, 0.66, 0.74]
+const PICKUP_KINDS := ["gem_green", "gem_blue", "gem_rainbow", "coin", "coin_bag", "heart", "magnet", "bomb", "star", "coin_bag", "coin_bag", "star", "sparkle", "coin_bag"]
+const PICKUP_DEF := [1.0, 5.0, 25.0, 1.0, 25.0, 25.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+const PICKUP_SCALE := [0.42, 0.47, 0.58, 0.4, 0.5, 0.5, 0.5, 0.5, 0.64, 0.72, 0.66, 0.74, 0.66, 0.72]
 
 var stage: Dictionary = {}
 var stage_idx := 0
@@ -236,6 +236,17 @@ var endless := false
 var daily_plus := false
 var freeze_t := 0.0
 var weapon_pool: Array = []
+var starter_override := ""
+var starter_evo := 0
+var sandbox := false
+var curses_taken: Array = []
+var no_hearts := false
+var edr_mul := 1.0
+var espd_base := 1.0
+var pact_aspd := 1.0
+var gamble_t := 0.0
+var cursedchest_t := 0.0
+var starfall_t := 8.0
 
 signal pick_opened(title: String, sub: String, opts: Array, skip_label: String)
 # turrets
@@ -311,6 +322,13 @@ func begin(stage_data: Dictionary, hero_data: Dictionary, opts: Dictionary = {})
 	else:
 		weapon_pool = D.BIOME_WEAPONS.get(str(stage.get("biome", "grass")), D.WEAPON_ORDER).duplicate()
 	asc = clampi(int(opts.get("asc", 0)), 0, D.ASC_MAX)
+	no_hearts = false
+	edr_mul = 1.0
+	pact_aspd = 1.0
+	curses_taken = []
+	starter_override = str(opts.get("starter", ""))
+	starter_evo = int(opts.get("starter_evo", 0))
+	sandbox = bool(opts.get("sandbox", false))
 	if asc > 0:
 		diff = base_diff * float(D.ASC_DIFF[asc])
 		if asc >= 2:
@@ -325,8 +343,15 @@ func begin(stage_data: Dictionary, hero_data: Dictionary, opts: Dictionary = {})
 			ehp_mul *= 1.12
 		if asc >= 7:
 			hazard_rate_mul = 1.3
+		if asc >= 11:
+			no_hearts = true
+		if asc >= 12:
+			edr_mul = 0.8
 		coin_boost *= 1.0 + 0.12 * float(asc)
 		xp_boost *= 1.0 + 0.06 * float(asc)
+	espd_base = espd_mul
+	if sandbox:
+		weapon_pool = D.WEAPON_ORDER.duplicate()
 	cur_wid = -1
 	kill_wid = -1
 	wkills = {}
@@ -356,6 +381,9 @@ func begin(stage_data: Dictionary, hero_data: Dictionary, opts: Dictionary = {})
 	peddler_t = 70.0 + rng.randf() * 45.0
 	rift_spawn_t = 50.0 + rng.randf() * 40.0
 	chase_spawn_t = 120.0 + rng.randf() * 60.0
+	gamble_t = 95.0 + rng.randf() * 55.0
+	cursedchest_t = 150.0 + rng.randf() * 60.0
+	starfall_t = 8.0
 	_init_arrays()
 	world = WorldScript.new()
 	add_child(world)
@@ -379,6 +407,8 @@ func begin(stage_data: Dictionary, hero_data: Dictionary, opts: Dictionary = {})
 	hud.setup(self)
 	_init_events()
 	hud.mark_dirty()
+	if asc >= 14:
+		_apply_curse(str(D.CURSE_ORDER[rng.randi_range(0, D.CURSE_ORDER.size() - 1)]))
 	var pending_boon: String = str(opts.get("boon", ""))
 	if pending_boon != "":
 		_apply_boon(pending_boon)
@@ -573,6 +603,20 @@ func _physics_process(delta: float) -> void:
 	if state == "dead":
 		return
 	run_time += delta
+	if asc >= 15:
+		espd_mul = espd_base * (1.0 + run_time * 0.002)
+	if player.set_procs.has("starfall"):
+		starfall_t -= delta
+		if starfall_t <= 0.0:
+			starfall_t = 8.0
+			if ecount > 0:
+				var sfi := rng.randi_range(0, ecount - 1)
+				var sfx_: float = ex[sfi]
+				var sfy_: float = ey[sfi]
+				fx.warn(sfx_, sfy_, 80.0, 0.75, Color("bfe8ff"))
+				fx.ring(sfx_, sfy_, 80.0, Color("bfe8ff"), 0.4)
+				add_zone(sfx_, sfy_, 80.0 * player.area_mult, 0.0, 0.25, 0.75, 55.0 * player.dmg_mult, 0.0, 0.0, "meteor", Color("bfe8ff"), 0.0, 0.0, 0.0, 0.0, 0.0)
+				Audio.play("pew_big", -12.0, 0.7)
 	if overdrive:
 		od_time += delta
 		var odm := od_time / 60.0
@@ -848,6 +892,31 @@ func hit_stop(t: float) -> void:
 		return
 	freeze_t = maxf(freeze_t, t)
 
+## Evolution / mutation / fusion cut-in: brief freeze, flash + big HUD banner.
+func _evolution_cutin(wname: String, icon: String, tag: String) -> void:
+	hit_stop(0.22)
+	fx.ring(player.x, player.y, 240.0, Color("ffd23f"), 0.55)
+	fx.burst(player.x, player.y - 40.0, Color("ffe066"), 18, 300.0, 0.45, "sparkle")
+	world.shake(10.0)
+	if hud != null:
+		hud.evo_banner(tag, wname, icon)
+
+## After an evolution / fusion: open a 2-option augment pick (charm-style bonus for that weapon).
+func _maybe_evolution_augment(ow, disp_name: String) -> void:
+	if ow == null or pick_kind != "":
+		return
+	var pool2 := D.CHARM_ORDER.duplicate()
+	var opts := []
+	var opt_ids := []
+	for k2 in 2:
+		var ci: int = rng.randi_range(0, pool2.size() - 1)
+		var cid2: String = str(pool2[ci])
+		pool2.remove_at(ci)
+		opt_ids.append(cid2)
+		opts.append({"title": str(D.CHARMS[cid2]["name"]), "desc": str(D.CHARMS[cid2]["desc"]), "icon": str(D.CHARMS[cid2]["icon"]), "color": Color("7fe7ff"), "label": "PICK"})
+	pick_ctx = {"weapon": ow, "opts": opt_ids}
+	_open_pick("augment", "EVOLUTION AUGMENT!", "%s evolved - pick a bonus for it" % disp_name, opts)
+
 func _open_pick(kind: String, title: String, sub: String, opts: Array, skip_label: String = "") -> void:
 	if choosing or not pick_queue.is_empty():
 		pick_queue.append({"kind": kind, "title": title, "sub": sub, "opts": opts, "skip": skip_label, "ctx": pick_ctx.duplicate()})
@@ -901,10 +970,17 @@ func resolve_pick(idx: int) -> bool:
 					announce("NOT ENOUGH RUN COINS!", Color("ff5f6f"))
 		"curse":
 			if idx == 0:
-				boon_dmg *= 1.25
-				espd_mul *= 1.10
-				player.recompute()
-				announce("BLOOD PACT!", Color("ff5f6f"))
+				_apply_curse(str(pick_ctx.get("curse", "blood")))
+		"gamble":
+			if idx == 0:
+				if rng.randf() < 0.5:
+					coins += 120
+					announce("LUCKY ROLL! +120 COINS", Color("ffd23f"))
+					Audio.play("coin", -2.0, 1.2)
+				else:
+					coins = maxi(0, coins - 60)
+					announce("UNLUCKY! -60 COINS", Color("ff5f6f"))
+					Audio.play("deny", -3.0)
 	if player.pending_picks > 0 and player.alive and state == "play":
 		_open_levelup()
 	elif choosing:
@@ -922,11 +998,49 @@ func _open_peddler() -> void:
 	]
 	_open_pick("peddler", "RUN PEDDLER", "Spend the coins you picked up this run - you have %d" % coins, opts, "LEAVE")
 
+func _apply_curse(cid: String) -> void:
+	if not D.CURSES.has(cid) or curses_taken.has(cid):
+		return
+	curses_taken.append(cid)
+	var cd: Dictionary = D.CURSES[cid]
+	if cd.has("dmg"):
+		boon_dmg *= float(cd["dmg"])
+	if cd.has("espeed"):
+		espd_mul *= float(cd["espeed"])
+	if cd.has("hp"):
+		boon_hp *= float(cd["hp"])
+	if cd.has("coin"):
+		coin_boost *= float(cd["coin"])
+	if cd.has("ehp"):
+		ehp_mul *= float(cd["ehp"])
+	if cd.has("aspd"):
+		pact_aspd *= float(cd["aspd"])
+	if cd.has("taken"):
+		dmg_taken_mul *= float(cd["taken"])
+	player.recompute()
+	announce("BLOOD PACT: %s!" % str(cd["name"]).to_upper(), Color("ff5f6f"))
+	Audio.play("boss_roar", -8.0, 1.3)
+
 func _open_curse() -> void:
+	var cpool := []
+	for cid in D.CURSE_ORDER:
+		if not curses_taken.has(cid):
+			cpool.append(cid)
+	if cpool.is_empty():
+		return
+	var cid2: String = str(cpool[rng.randi_range(0, cpool.size() - 1)])
+	pick_ctx["curse"] = cid2
+	var cd: Dictionary = D.CURSES[cid2]
 	var opts := [
-		{"title": str(D.CURSE["name"]), "desc": str(D.CURSE["desc"]), "icon": "ui_skull", "color": Color("ff5f6f"), "label": "ACCEPT"},
+		{"title": str(cd["name"]), "desc": str(cd["desc"]), "icon": str(cd.get("icon", "ui_skull")), "color": Color("ff5f6f"), "label": "ACCEPT"},
 	]
 	_open_pick("curse", "CURSE OR BLESSING?", "A risky bargain for this run only", opts, "LEAVE")
+
+func _open_gamble() -> void:
+	var opts := [
+		{"title": "Roll the dice", "desc": "50/50: win +120 coins or lose 60", "icon": "ui_star", "color": Color("ffd23f"), "label": "ROLL"},
+	]
+	_open_pick("gamble", "GAMBLER'S DICE", "Double or nothing, friend", opts, "WALK AWAY")
 
 func _start_rift() -> void:
 	if rift_t > 0.0:
@@ -991,6 +1105,24 @@ func _update_mystery(delta: float) -> void:
 				var my2 := maxf(vs2.y * 0.5 - 140.0, 90.0)
 				add_pickup(11, player.x + clampf(cos(rng.randf() * TAU) * mx2, -mx2, mx2), player.y + clampf(sin(rng.randf() * TAU) * my2, -my2, my2), 0.0)
 				announce("A RIFT OPENED!", Color("b89fff"))
+	gamble_t -= delta
+	if gamble_t <= 0.0:
+		gamble_t = 99999.0
+		if not _kind_on_field(12) and kcount < MAXK - 24:
+			var vs3 := get_viewport_rect().size
+			var mx3 := maxf(vs3.x * 0.5 - 100.0, 90.0)
+			var my3 := maxf(vs3.y * 0.5 - 140.0, 90.0)
+			add_pickup(12, player.x + clampf(cos(rng.randf() * TAU) * mx3, -mx3, mx3), player.y + clampf(sin(rng.randf() * TAU) * my3, -my3, my3), 0.0)
+			announce("A GAMBLER'S DICE APPEARED!", Color("ffd23f"))
+	cursedchest_t -= delta
+	if cursedchest_t <= 0.0:
+		cursedchest_t = 99999.0
+		if not _kind_on_field(13) and kcount < MAXK - 24:
+			var vs4 := get_viewport_rect().size
+			var mx4 := maxf(vs4.x * 0.5 - 100.0, 90.0)
+			var my4 := maxf(vs4.y * 0.5 - 140.0, 90.0)
+			add_pickup(13, player.x + clampf(cos(rng.randf() * TAU) * mx4, -mx4, mx4), player.y + clampf(sin(rng.randf() * TAU) * my4, -my4, my4), 0.0)
+			announce("A CURSED CHEST APPEARED!", Color("c8a0ff"))
 	chase_spawn_t -= delta
 	if chase_spawn_t <= 0.0:
 		chase_spawn_t = 99999.0
@@ -1449,6 +1581,7 @@ func damage_enemy(j: int, dmg: float, crit: bool = false, stun: float = 0.0, fro
 			dmg *= dr
 		if eaffix[j] == 2:
 			dmg *= 0.6
+		dmg *= edr_mul
 	ehp[j] -= dmg
 	if wid >= 0 and wid < player.weapons.size():
 		var wkey: String = str(player.weapons[wid]["id"])
@@ -1529,6 +1662,8 @@ func kill_enemy(i: int, fx_on: bool = true, drops: bool = true) -> void:
 				_prop_drop(bp.x, bp.y)
 	if was_elite:
 		elites_killed += 1
+	if drops and player.set_procs.has("slime_trail") and rng.randf() < 0.25:
+		add_zone(px, py, 46.0, 14.0, 2.0, 0.05, 0.0, 0.0, 0.0, "puddle", Color("9fe8b0"))
 	_remove_enemy(i)
 	if drops and float(player.nova_dmg) > 0.0 and not nova_busy:
 		nova_busy = true
@@ -1542,7 +1677,7 @@ func _drops(px: float, py: float, ti: int, elite: bool) -> void:
 	if elite:
 		add_pickup(2, px + rng.randf_range(-24.0, 24.0), py + rng.randf_range(-24.0, 24.0), xp * 10.0)
 		add_pickup(4, px, py, float(12 + rng.randi_range(0, 12)))
-		if rng.randf() < 0.5:
+		if not no_hearts and rng.randf() < 0.5:
 			add_pickup(5, px + 26.0, py, 25.0)
 		return
 	if t_ai[ti] == 5:
@@ -1562,7 +1697,7 @@ func _drops(px: float, py: float, ti: int, elite: bool) -> void:
 		add_pickup(6, px, py, 1.0)
 	elif r < 0.026:
 		add_pickup(7, px, py, 1.0)
-	elif r < (0.034 if asc >= 8 else 0.042) and player.hp < player.max_hp * 0.75:
+	elif r < (0.034 if asc >= 8 else 0.042) and not no_hearts and player.hp < player.max_hp * 0.75:
 		add_pickup(5, px, py, 25.0)
 
 func _remove_enemy(i: int) -> void:
@@ -2322,6 +2457,19 @@ func _collect_pickup(i: int) -> void:
 		_open_peddler()
 	elif kt == 11:
 		_start_rift()
+	elif kt == 12:
+		_open_gamble()
+	elif kt == 13:
+		player.pending_picks = int(player.pending_picks) + 1
+		coins += int(round(30.0 * player.gold_mult * float(Save.cheat("gold_mult", 1)) * coin_boost))
+		announce("CURSED CHEST! +1 LEVEL UP", Color("c8a0ff"))
+		Audio.play("chest_open", -3.0, 0.8)
+		var cpool := []
+		for cid3 in D.CURSE_ORDER:
+			if not curses_taken.has(cid3):
+				cpool.append(cid3)
+		if not cpool.is_empty():
+			_apply_curse(str(cpool[rng.randi_range(0, cpool.size() - 1)]))
 	_remove_pickup(i)
 
 func _shrine_blessing(px: float, py: float) -> void:
@@ -2633,7 +2781,7 @@ func _boss_die() -> void:
 		i -= 1
 	stage_cleared = true
 	clear_time = run_time
-	if not rush and practice == "":
+	if not rush and practice == "" and not sandbox:
 		Save.mark_stage_cleared(str(stage["id"]), clear_time)
 		if medal_tier > 0:
 			medal_reward = Save.record_medal(str(stage["id"]), medal_tier)
@@ -2667,7 +2815,7 @@ func _auto_pick_idx() -> int:
 			"rare":
 				s = 20.0
 		var t := str(ch["type"])
-		if t == "evolve":
+		if t == "evolve" or t == "fuse":
 			s += 500.0
 		elif t == "weapon_oc":
 			s += 15.0
@@ -2745,22 +2893,21 @@ func _apply_choice(ch: Dictionary) -> void:
 		var tier: int = int(ch.get("tier", 1))
 		player.evolve_weapon(str(ch["id"]), tier)
 		Audio.play("evolve")
-		fx.ring(player.x, player.y, 220.0, Color("ffd23f"), 0.5)
-		fx.burst(player.x, player.y - 40.0, Color("ffe066"), 14, 260.0, 0.4, "sparkle")
-		announce("MUTATED!" if tier == 2 else "EVOLVED!", Color("ffd23f"))
-		var ow = _owned_weapon(str(ch["id"]))
-		if ow != null and pick_kind == "":
-			var pool2 := D.CHARM_ORDER.duplicate()
-			var opts := []
-			var opt_ids := []
-			for k2 in 2:
-				var ci: int = rng.randi_range(0, pool2.size() - 1)
-				var cid2: String = str(pool2[ci])
-				pool2.remove_at(ci)
-				opt_ids.append(cid2)
-				opts.append({"title": str(D.CHARMS[cid2]["name"]), "desc": str(D.CHARMS[cid2]["desc"]), "icon": str(D.CHARMS[cid2]["icon"]), "color": Color("7fe7ff"), "label": "PICK"})
-			pick_ctx = {"weapon": ow, "opts": opt_ids}
-			_open_pick("augment", "EVOLUTION AUGMENT!", "%s evolved - pick a bonus for it" % str(D.WEAPONS[str(ch["id"])]["name"]), opts)
+		var wdef: Dictionary = D.WEAPONS[str(ch["id"])]
+		_evolution_cutin(str(wdef["evo2_name"] if tier == 2 else wdef["evo_name"]), str(wdef.get("evo2_icon", wdef["icon"]) if tier == 2 else wdef["evo_icon"]), "MUTATED!" if tier == 2 else "EVOLVED!")
+		_maybe_evolution_augment(_owned_weapon(str(ch["id"])), str(wdef["name"]))
+	elif t == "fuse":
+		var fd3: Dictionary = D.FUSIONS[str(ch["id"])]
+		var wa2 = _owned_weapon(str(fd3["a"]))
+		var wb2 = _owned_weapon(str(fd3["b"]))
+		if wa2 != null and wb2 != null:
+			wa2["fuse"] = str(ch["id"])
+			player.weapons.erase(wb2)
+			evolved_count += 1
+			player._on_weapons_changed()
+			Audio.play("evolve")
+			_evolution_cutin(str(fd3["name"]), str(fd3["icon"]), "FUSED!")
+			_maybe_evolution_augment(wa2, str(fd3["name"]))
 	elif t == "weapon_oc":
 		var ow4 = _owned_weapon(str(ch["id"]))
 		if ow4 != null:
@@ -2780,6 +2927,16 @@ func _owned_weapon(id: String) -> Variant:
 
 func _build_choices() -> Array:
 	var out := []
+	for fid in D.FUSION_ORDER:
+		var fdef: Dictionary = D.FUSIONS[fid]
+		var wa = _owned_weapon(str(fdef["a"]))
+		var wb = _owned_weapon(str(fdef["b"]))
+		if wa == null or wb == null:
+			continue
+		if int(wa["evo"]) != 0 and int(wb["evo"]) != 0 and not wa.has("fuse"):
+			out.append({"type": "fuse", "id": fid, "name": fdef["name"], "icon": fdef["icon"], "rarity": "legendary",
+				"desc": str(fdef["desc"]), "pips": 5, "pips_max": 5, "tag": "FUSION"})
+			break
 	for w in player.weapons:
 		var def: Dictionary = D.WEAPONS[w["id"]]
 		if int(w["evo"]) != 0 or int(w["lvl"]) < 5:
@@ -2855,7 +3012,9 @@ func _make_card(c: Dictionary) -> Dictionary:
 		var ow3 = _owned_weapon(id)
 		var cur_oc := int(ow3.get("oc", 0)) if ow3 != null else 0
 		var oc_icon: String = str(def3["icon"])
-		if ow3 != null and int(ow3["evo"]) == 1:
+		if ow3 != null and ow3.has("fuse"):
+			oc_icon = str(D.FUSIONS[ow3["fuse"]]["icon"])
+		elif ow3 != null and int(ow3["evo"]) == 1:
 			oc_icon = str(def3["evo_icon"])
 		elif ow3 != null and int(ow3["evo"]) == 2:
 			oc_icon = str(def3.get("evo2_icon", def3["icon"]))
@@ -2926,7 +3085,7 @@ func _finish(win: bool) -> void:
 		rush_bonus = int(round(float(D.RUSH_REWARD) * mult))
 	var bonus := int(round((float(kills) * 0.1 + 20.0 + 20.0 * float(stage_idx) + (50.0 if win else 0.0)) * mult)) + od_bonus + rush_bonus
 	var total := coins + bonus
-	if practice != "":
+	if practice != "" or sandbox:
 		bonus = 0
 		od_bonus = 0
 		total = coins
@@ -2939,7 +3098,8 @@ func _finish(win: bool) -> void:
 		"rush": rush, "rush_bonus": rush_bonus, "medal_tier": medal_tier, "medal_reward": medal_reward,
 		"mutators": mut_list, "wkills": wkills, "wdmg": wdmg.duplicate(),
 		"asc": asc, "seed": seed_str, "boon": boon_picked,
-		"practice": practice != "", "pet": Save.pet_selected(),
+		"practice": practice != "" or sandbox, "pet": Save.pet_selected(),
+		"sandbox": sandbox, "unlocked_stage": Save.take_pending_unlock(),
 	}
 	if daily and win:
 		rs["daily_claimed"] = Save.claim_daily_challenge()
@@ -2954,9 +3114,9 @@ func _finish(win: bool) -> void:
 		rs["plus_claimed"] = Save.claim_daily_gauntlet()
 	if trial != "" and win:
 		rs["trial_done"] = Save.complete_trial(trial)
-	if win and not rush and asc > 0 and practice == "":
+	if win and not rush and asc > 0 and practice == "" and not sandbox:
 		rs["asc_reward"] = Save.record_asc(str(stage["id"]), asc)
-	if win and practice == "":
+	if win and practice == "" and not sandbox:
 		rs["item_drop"] = Save.roll_item()
 	Save.add_coins(total)
 	rs["new_achievements"] = Save.flush_run(rs)

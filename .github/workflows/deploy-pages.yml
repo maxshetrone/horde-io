@@ -23,7 +23,21 @@ env:
   GODOT_VERSION: "4.8"
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.8
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run headless self-test gate
+        run: |
+          godot --headless --import
+          godot --headless --fixed-fps 60 -- --selftest
+
   build:
+    needs: test
     runs-on: ubuntu-latest
     container:
       # Pre-built image with Godot ${GODOT_VERSION} + its web export templates.

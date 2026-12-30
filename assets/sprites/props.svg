@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="576" viewBox="0 0 1920 576">
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="768" viewBox="0 0 1920 768">
 <defs>
 <linearGradient id="g_bush" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#93E470"/><stop offset="1" stop-color="#3E9E4A"/></linearGradient>
 <linearGradient id="g_tree" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A0EE78"/><stop offset="1" stop-color="#3F9E3C"/></linearGradient>
@@ -288,5 +288,36 @@
   <path d="M108 56 L108 116 M82 82 L134 82" stroke="#2B2140" stroke-width="4"/>
   <path d="M56 96 Q64 130 40 150 M108 116 Q100 140 118 158" fill="none" stroke="#2B2140" stroke-width="5" stroke-linecap="round"/>
   <path d="M40 150 L34 162 M118 158 L124 170" stroke="#FFE066" stroke-width="6" stroke-linecap="round"/>
+</g>
+<!-- castle props: candle, armor_stand, cobweb, ghost_crystal -->
+<g transform="translate(0,576)">
+  <ellipse cx="80" cy="166" rx="34" ry="10" fill="#3A3150" opacity="0.35"/>
+  <rect x="60" y="92" width="40" height="72" rx="10" fill="#FFF1C9" stroke="#2B2140" stroke-width="7"/>
+  <path d="M60 108 Q 68 116 74 108" fill="none" stroke="#E8C87A" stroke-width="6" stroke-linecap="round"/>
+  <path d="M80 50 Q 96 74 80 90 Q 64 74 80 50 Z" fill="#FFB03C" stroke="#2B2140" stroke-width="6"/>
+  <path d="M80 64 Q 88 76 80 84 Q 72 76 80 64 Z" fill="#FFE87A"/>
+</g>
+<g transform="translate(160,576)">
+  <ellipse cx="80" cy="168" rx="40" ry="10" fill="#3A3150" opacity="0.35"/>
+  <rect x="74" y="120" width="12" height="46" fill="#8A7A5A" stroke="#2B2140" stroke-width="5"/>
+  <ellipse cx="80" cy="166" rx="30" ry="8" fill="#8A7A5A" stroke="#2B2140" stroke-width="6"/>
+  <path d="M50 126 Q 46 84 80 82 Q 114 84 110 126 Q 96 138 80 138 Q 64 138 50 126 Z" fill="#AEB9CC" stroke="#2B2140" stroke-width="7"/>
+  <path d="M60 92 Q 80 78 100 92" fill="none" stroke="#7E8AA4" stroke-width="6" stroke-linecap="round"/>
+  <path d="M66 108 L94 108" fill="none" stroke="#2B2140" stroke-width="6" stroke-linecap="round"/>
+  <rect x="56" y="66" width="48" height="26" rx="10" fill="#C4CEDF" stroke="#2B2140" stroke-width="7"/>
+  <path d="M80 66 L80 44" fill="none" stroke="#E8506F" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="80" cy="42" r="7" fill="#E8506F" stroke="#2B2140" stroke-width="5"/>
+</g>
+<g transform="translate(320,576)">
+  <path d="M160 20 L84 20 M160 20 L160 96 M160 40 L96 62 M160 58 L104 96 M160 76 L124 120 M142 20 L136 92 M122 20 L112 98 M102 26 L92 74" fill="none" stroke="#C8CEDF" stroke-width="6" stroke-linecap="round"/>
+  <path d="M160 20 L160 100 M160 20 L84 20" fill="none" stroke="#2B2140" stroke-width="3" stroke-linecap="round" opacity="0.35"/>
+  <circle cx="160" cy="20" r="10" fill="#D8DCEA" stroke="#2B2140" stroke-width="5"/>
+</g>
+<g transform="translate(480,576)">
+  <ellipse cx="80" cy="164" rx="38" ry="10" fill="#3A3150" opacity="0.4"/>
+  <path d="M80 36 L118 92 L106 152 L80 168 L54 152 L42 92 Z" fill="#B89FFF" stroke="#2B2140" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M80 36 L80 168 M80 36 L42 92 M80 36 L118 92" fill="none" stroke="#7A5ED8" stroke-width="5" opacity="0.7"/>
+  <circle cx="80" cy="112" r="14" fill="#E8DDFF" opacity="0.9"/>
+  <circle cx="80" cy="28" r="10" fill="#E8DDFF" opacity="0.5"/>
 </g>
 </svg>

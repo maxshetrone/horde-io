@@ -40,6 +40,11 @@ var joy_knob: TextureRect
 var hurt_rect: ColorRect
 var hint_lbl: Label
 var _banner_tw: Tween
+var evo_panel: PanelContainer
+var evo_tag_lbl: Label
+var evo_name_lbl: Label
+var evo_icon: TextureRect
+var _evo_tw: Tween
 var _dirty := true
 var _stick := Vector2.ZERO
 var _stick_active := false
@@ -68,6 +73,7 @@ func rebuild() -> void:
         root.queue_free()
         root = null
     _banner_tw = null
+    _evo_tw = null
     _dirty = true
     _stick = Vector2.ZERO
     _stick_active = false
@@ -229,6 +235,24 @@ func _build() -> void:
     banner_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     banner_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
     banner.add_child(banner_lbl)
+    evo_panel = Ui.panel(Color("ffd23f"), 18.0, "banner")
+    evo_panel.custom_minimum_size = Vector2(560, 150)
+    evo_panel.position = Vector2(W * 0.5 - 280.0, H * 0.30)
+    evo_panel.size = Vector2(560, 150)
+    evo_panel.visible = false
+    evo_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    root.add_child(evo_panel)
+    var evo_row := Ui.hbox(14)
+    evo_row.alignment = BoxContainer.ALIGNMENT_CENTER
+    evo_panel.add_child(evo_row)
+    evo_icon = Ui.icon_rect("w_spire", 84.0)
+    evo_row.add_child(evo_icon)
+    var evo_col := Ui.vbox(0)
+    evo_row.add_child(evo_col)
+    evo_tag_lbl = Ui.label("EVOLVED!", 30, Color("ff6fae"), 10)
+    evo_col.add_child(evo_tag_lbl)
+    evo_name_lbl = Ui.label("", 36, Color.WHITE, 12)
+    evo_col.add_child(evo_name_lbl)
     hp_bar = Ui.Bar.new(112.0, 22.0, Color("4fe066"))
     hp_bar.position = Vector2(_W * 0.5 - 56.0, _H * 0.5 - 160.0)
     hp_bar.size = Vector2(112.0, 22.0)
@@ -357,6 +381,31 @@ func announce(text: String, color: Color = Color.WHITE) -> void:
 func _hide_banner() -> void:
     banner.visible = false
 
+## Evolution / mutation / fusion cut-in banner (big, centered, non-blocking).
+func evo_banner(tag: String, wname: String, icon: String) -> void:
+    if evo_panel == null:
+        return
+    evo_tag_lbl.text = tag
+    evo_name_lbl.text = wname.to_upper()
+    evo_icon.texture = Sp.tex("icons", icon)
+    evo_panel.visible = true
+    evo_panel.modulate.a = 1.0
+    evo_panel.pivot_offset = evo_panel.size * 0.5
+    var reduce_f: bool = bool(Save.setting("reduce_flash", false))
+    evo_panel.scale = Vector2.ONE if reduce_f else Vector2(0.3, 0.3)
+    if _evo_tw != null and _evo_tw.is_valid():
+        _evo_tw.kill()
+    _evo_tw = create_tween()
+    if not reduce_f:
+        _evo_tw.tween_property(evo_panel, "scale", Vector2(1.12, 1.12), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+        _evo_tw.tween_property(evo_panel, "scale", Vector2(1.0, 1.0), 0.12)
+    _evo_tw.tween_interval(1.5)
+    _evo_tw.tween_property(evo_panel, "modulate:a", 0.0, 0.3)
+    _evo_tw.tween_callback(_hide_evo_banner)
+
+func _hide_evo_banner() -> void:
+    evo_panel.visible = false
+
 func _rebuild_strip() -> void:
     for c in strip_box.get_children():
         strip_box.remove_child(c)
@@ -368,13 +417,17 @@ func _rebuild_strip() -> void:
         var row := Ui.hbox(6)
         var ev := int(w["evo"])
         var icell: String = str(def["icon"])
-        if ev == 1:
+        var ltxt := "EVO" if ev == 1 else ("MUT" if ev == 2 else "Lv%d" % int(w["lvl"]))
+        if w.has("fuse"):
+            icell = str(D.FUSIONS[w["fuse"]]["icon"])
+            ltxt = "FUS"
+        elif ev == 1:
             icell = str(def["evo_icon"])
         elif ev == 2:
             icell = str(def.get("evo2_icon", def["icon"]))
         var ic := Ui.icon_rect(icell, 54.0)
         row.add_child(ic)
-        var lbl := Ui.label("EVO" if ev == 1 else ("MUT" if ev == 2 else "Lv%d" % int(w["lvl"])), 20, Color("ffe066") if ev != 0 else Color.WHITE, 6)
+        var lbl := Ui.label(ltxt, 20, Color("ffe066") if ev != 0 else Color.WHITE, 6)
         row.add_child(lbl)
         var mods: Dictionary = w.get("mods", {})
         if not mods.is_empty():

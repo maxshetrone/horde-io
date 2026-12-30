@@ -1,6 +1,7 @@
 extends RefCounted
 ## Horde!.io - all content tables (pure data + tiny helpers).
 
+const VERSION := "0.23.0"
 const INK := Color("2b2140")
 const WHITE := Color("ffffff")
 const YELLOW := Color("ffd23f")
@@ -38,7 +39,7 @@ const MEDAL_DIFF := [1.25, 1.6, 2.0]
 const MEDAL_REWARD := [300, 700, 1500]
 const MEDAL_NAMES := ["Bronze", "Silver", "Gold"]
 const MEDAL_COLORS := [Color("cd7f32"), Color("c0c8d8"), Color("ffd23f")]
-const RUSH_N := 7
+const RUSH_N := 8
 const RUSH_DIFF := 2.2
 const RUSH_REWARD := 1000
 const MASTERY_XP := [0, 600, 1500, 3000, 5000, 8000, 12000, 18000, 26000, 36000]
@@ -67,6 +68,7 @@ const HAZARDS := {
     "marsh": {"kind": "eruption", "name": "SHROOM POPS!", "color": Color("ff9fd0")},
     "toy": {"kind": "wind", "name": "WIND-UP WHIRL!", "color": Color("8fe8ff")},
     "sky": {"kind": "bolt", "name": "THUNDER TROUBLE!", "color": Color("ffe066")},
+    "castle": {"kind": "bolt", "name": "HAUNT!", "color": Color("c8a0ff")},
 }
 
 # ---------------------------------------------------------------- ultimates / pets / mutators / weekly
@@ -124,8 +126,8 @@ const DASH_TIME := 0.16
 const DASH_CD := 2.4
 const DASH_SPEED := 980.0
 
-const ASC_MAX := 10
-const ASC_DIFF := [1.0, 1.12, 1.22, 1.34, 1.48, 1.62, 1.78, 1.96, 2.16, 2.40, 2.66]
+const ASC_MAX := 15
+const ASC_DIFF := [1.0, 1.12, 1.22, 1.34, 1.48, 1.62, 1.78, 1.96, 2.16, 2.40, 2.66, 2.94, 3.24, 3.56, 3.90, 4.28]
 const ASC_TEXT := [
     "Asc 1: enemies x1.12 difficulty, +12% coins, +6% XP",
     "Asc 2: also enemies +10% speed",
@@ -137,6 +139,11 @@ const ASC_TEXT := [
     "Asc 8: also hearts drop half as often",
     "Asc 9: also elites +30% HP and ambushes send 4 elites",
     "Asc 10: also bosses +25% HP and +15% damage",
+    "Asc 11: RULE - hearts never drop",
+    "Asc 12: RULE - enemies take 20% less damage",
+    "Asc 13: RULE - revives are disabled",
+    "Asc 14: RULE - start every run with a random blood pact",
+    "Asc 15: RULE - enemies gain +1% speed every 5 seconds",
 ]
 
 const BOON_ORDER := ["vigor", "swift", "fury", "magnet", "greed", "scholar", "reroll", "arsenal"]
@@ -168,6 +175,13 @@ const TUTORIAL := [
 ]
 
 # ---------------------------------------------------------------- curses / trials / shop / compendium / music
+const CURSE_ORDER := ["blood", "glass", "greed", "frenzy"]
+const CURSES := {
+    "blood": {"name": "Blood Pact", "desc": "+25% damage for this run, but enemies move 10% faster", "icon": "ui_skull", "dmg": 1.25, "espeed": 1.10},
+    "glass": {"name": "Glass Pact", "desc": "+35% damage for this run, but you lose 20% max HP", "icon": "ui_skull", "dmg": 1.35, "hp": 0.80},
+    "greed": {"name": "Greed Pact", "desc": "+40% coins for this run, but enemies get 15% more HP", "icon": "p_purse", "coin": 1.40, "ehp": 1.15},
+    "frenzy": {"name": "Frenzy Pact", "desc": "+22% attack speed for this run, but you take 15% more damage", "icon": "p_trigger", "aspd": 1.22, "taken": 1.15},
+}
 const CURSE := {"name": "Blood Pact", "desc": "+25% damage for this run, but enemies move 10% faster"}
 const PET_XP_STEP := 400
 const PET_MAX_LVL := 15
@@ -177,6 +191,7 @@ const COMP_REWARDS := {25: {"coins": 500}, 50: {"coins": 1000}, 75: {"coins": 20
 const BIOME_MUSIC := {
     "grass": [128.0, 0], "street": [132.0, -2], "sand": [118.0, 2], "snow": [122.0, 3],
     "lava": [144.0, -3], "marsh": [116.0, -4], "toy": [152.0, 5], "sky": [138.0, 4],
+    "castle": [126.0, -5],
 }
 
 # ---------------------------------------------------------------- items (equipment)
@@ -273,6 +288,20 @@ static func item_stat_text(id: String, lvl: int) -> String:
                 parts.append("+%.2f HP/kill" % v)
     return " · ".join(parts)
 
+## Named item sets: equip 2 pieces for a stat bonus, 4 pieces for a unique proc.
+const ITEM_SET_ORDER := ["slime", "astro", "forge"]
+const ITEM_SETS := {
+    "slime": {"name": "Slime Set", "pieces": ["armor_4", "amulet_5", "ring_1", "boots_2"],
+        "b2": {"hp": 0.10}, "proc": "slime_trail",
+        "b2_text": "2pc: +10% HP", "proc_text": "4pc: kills sometimes leave a goo puddle (14 dps)"},
+    "astro": {"name": "Astro Set", "pieces": ["gloves_5", "ring_4", "amulet_4", "belt_5"],
+        "b2": {"crit": 0.04}, "proc": "starfall",
+        "b2_text": "2pc: +4% crit chance", "proc_text": "4pc: a star falls on a foe every 8s (55 dmg)"},
+    "forge": {"name": "Forge Set", "pieces": ["armor_7", "gloves_7", "boots_7", "belt_7"],
+        "b2": {"dmg": 0.08}, "proc": "bulwark",
+        "b2_text": "2pc: +8% damage", "proc_text": "4pc: take 15% less damage"},
+}
+
 const RARITY := {"common": Color("fffdf6"), "rare": Color("b8e2ff"), "epic": Color("dcc2ff"), "legendary": Color("ffdf85")}
 const RARITY_TAG := {"common": Color("8a9bb8"), "rare": Color("3b8fe8"), "epic": Color("7a4ee0"), "legendary": Color("e08a00")}
 const RARITY_NAME := {"common": "COMMON", "rare": "RARE", "epic": "EPIC", "legendary": "EVOLUTION"}
@@ -328,6 +357,10 @@ const HEROES := [
         "armor": 0.0, "regen": 0.6, "xpt": 0.0, "aura": 0.0, "weapon": "turret", "cost": 10000, "color": Color("e8b84a"),
         "ult": {"name": "Toy Soldiers", "mode": "turret", "dmg": 40.0, "radius": 0.0, "dur": 12.0, "tdmg": 55.0, "desc": "Deploys 3 turrets for 12s"},
         "bio": "Clockwork kid who builds tiny friends out of spare parts."},
+    {"id": "boo", "name": "Boo", "trait_name": "Poltergeist", "trait": "Dash cooldown -40%", "hp": 85.0, "speed": 285.0, "dmg": 1.05, "aspd": 1.05, "crit": 0.10, "crit_mult": 2.0,
+        "armor": 0.0, "regen": 0.0, "xpt": 0.0, "aura": 0.0, "weapon": "shuriken", "cost": 12000, "color": Color("b89fff"), "dash_cd_mul": 0.6,
+        "ult": {"name": "Soul Swarm", "mode": "freeze", "dmg": 90.0, "radius": 320.0, "stun": 2.0, "heal": 0.2, "desc": "Chilly ghost burst + heals 20%"},
+        "bio": "Friendly little phantom who drifts through walls (and hates being seen)."},
 ]
 
 static func hero(id: String) -> Dictionary:
@@ -350,6 +383,7 @@ const BIOME_WEAPONS := {
     "marsh": ["jar", "sprinkler", "bee", "acorn", "vortex", "dart", "sentry", "bubblepipe", "tea"],
     "toy": ["top", "bounce", "comet", "turret", "shuriken", "boltcaster", "stomp", "bubblepipe"],
     "sky": ["kite", "pinwheel", "tea", "comet", "dart", "bubblepipe", "sentry", "top"],
+    "castle": ["moon", "vortex", "bubblepipe", "turret", "dart", "tea", "shuriken", "bee"],
 }
 
 const WEAPONS := {
@@ -660,6 +694,43 @@ static func weapon_stats(id: String, lvl: int) -> Dictionary:
 static func evo_stats(id: String) -> Dictionary:
     return WEAPONS[id]["evo_stats"].duplicate()
 
+# ---------------------------------------------------------------- weapon fusion (tier 3)
+## Fuse two EVOLVED weapons into one fused weapon. "a" is the weapon that is upgraded in place,
+## "b" is consumed. Fused weapons keep their weapon id but carry a "fuse" key on the runtime dict.
+const FUSION_ORDER := ["stormpipe", "lavabreaker", "gumball_hurricane", "petal_cyclone", "frostfire", "black_moon", "ricochet_top", "fortress"]
+const FUSIONS := {
+    "stormpipe": {"name": "Storm Pipe", "icon": "w_spire", "color": Color("4fc3f7"), "a": "zap", "b": "bubblepipe", "kind": "chain",
+        "desc": "Chains 8 stunning bolts that crit on every jump.",
+        "stats": {"dmg": 30.0, "cd": 0.75, "count": 8.0, "range": 500.0, "jump": 250.0, "falloff": 0.92, "stun": 0.5, "size": 0.68, "crit": 1.0}},
+    "lavabreaker": {"name": "Lava Breaker", "icon": "w_tectonic", "color": Color("ff9f43"), "a": "quake", "b": "stomp", "kind": "slam",
+        "desc": "A colossal slam that splits the ground into burning cracks.",
+        "stats": {"dmg": 64.0, "cd": 1.7, "count": 0.0, "range": 215.0, "knock": 140.0, "size": 0.72, "crack_dps": 20.0, "crack_r": 64.0, "crack_t": 3.6, "crack_n": 4.0}},
+    "gumball_hurricane": {"name": "Gumball Hurricane", "icon": "w_bubblegum", "color": Color("ff6fae"), "a": "gumdrop", "b": "dart", "kind": "proj",
+        "desc": "A relentless twin stream of piercing gum pellets.",
+        "stats": {"dmg": 17.0, "cd": 0.09, "count": 2.0, "speed": 860.0, "range": 640.0, "pierce": 1.0, "size": 0.52, "cell": "gum_pellet"}},
+    "petal_cyclone": {"name": "Petal Cyclone", "icon": "w_hurricane", "color": Color("ff6fae"), "a": "petal", "b": "pinwheel", "kind": "orbit",
+        "desc": "A howling ring of 8 petals with shockwave blasts.",
+        "stats": {"dmg": 28.0, "cd": 0.1, "count": 8.0, "radius": 150.0, "speed": 260.0, "size": 0.72, "knock": 80.0, "wave_cd": 2.6, "wave_dmg": 45.0, "wave_r": 160.0}},
+    "frostfire": {"name": "Frostfire Field", "icon": "w_sunjar", "color": Color("bfe8ff"), "a": "jar", "b": "snowcone", "kind": "drop",
+        "desc": "Freezing, burning, erupting pools of blue flame.",
+        "stats": {"dmg": 0.0, "cd": 0.9, "count": 1.0, "range": 360.0, "size": 0.68, "radius": 155.0, "dps": 16.0, "zone_t": 4.0, "delay": 0.15, "splash_pct": 0.0,
+            "burn_dps": 10.0, "burn_t": 3.0, "slow": 0.35, "slow_t": 1.5, "pulse_cd": 2.0, "pulse_dmg": 30.0, "pulse_r": 135.0, "tint": Color("bfe8ff")}},
+    "black_moon": {"name": "Black Moon", "icon": "w_eclipse", "color": Color("6a3ae0"), "a": "moon", "b": "vortex", "kind": "vortex",
+        "desc": "Three devouring moon-wells that drag the horde in.",
+        "stats": {"dmg": 0.0, "cd": 2.2, "count": 3.0, "range": 360.0, "size": 0.74, "radius": 112.0, "dps": 20.0, "zone_t": 2.8, "delay": 0.3, "pull": 1.4}},
+    "ricochet_top": {"name": "Ricochet Top", "icon": "w_tornado", "color": Color("5fc7e8"), "a": "top", "b": "bounce", "kind": "bounce",
+        "desc": "Three humming tops that ricochet 8 times.",
+        "stats": {"dmg": 34.0, "cd": 0.9, "count": 3.0, "speed": 640.0, "range": 600.0, "size": 0.7, "bounces": 8.0}},
+    "fortress": {"name": "Toy Fortress", "icon": "w_cannon", "color": Color("8a9bb8"), "a": "turret", "b": "sentry", "kind": "turret",
+        "desc": "Three rapid-fire cannons that never stop.",
+        "stats": {"dmg": 24.0, "cd": 4.5, "count": 3.0, "life": 12.0, "range": 460.0, "turret_cd": 0.25, "size": 0.56, "pierce": 0.0}},
+}
+
+## Does a weapon runtime dict carry a fusion?
+static func weapon_fusion(w: Dictionary):
+    var fid: String = str(w.get("fuse", ""))
+    return FUSIONS[fid] if FUSIONS.has(fid) else null
+
 # ---------------------------------------------------------------- passives
 const PASSIVE_ORDER := ["muscle", "trigger", "boots", "iron", "magnet", "clover", "split", "brain", "purse", "hat", "cocoa", "scope", "chunky", "leech", "nova", "whetstone"]
 
@@ -707,7 +778,7 @@ const ENEMIES := {
     "bumper": {"cell": "bumper", "hp": 58.0, "speed": 105.0, "dmg": 18.0, "r": 24.0, "xp": 4.0, "coin": 0.08, "coin_v": 2, "scale": 0.56, "ai": "lunger", "shot_cd": 2.8, "lunge": 820.0},
 }
 
-const BOSS_ORDER := ["king_wobble", "conezilla", "dune_maw", "slush_king", "magma_golem", "boom_cloud", "kite_drake"]
+const BOSS_ORDER := ["king_wobble", "conezilla", "dune_maw", "slush_king", "magma_golem", "boom_cloud", "kite_drake", "phantom_king"]
 
 const ENEMY_DESC := {
     "wobble": "Swarmer slime. Comes in packs.",
@@ -732,6 +803,7 @@ const BOSS_DESC := {
     "magma_golem": "Magma rain, big slams and ring bursts.",
     "boom_cloud": "Lightning rain, fans and spitter storms.",
     "kite_drake": "Gale pulls, fans and bumper drops.",
+    "phantom_king": "Blinks through walls, will-o-wisp fans and ghost healers.",
 }
 
 # ---------------------------------------------------------------- bosses
@@ -791,6 +863,14 @@ const BOSSES := {
             {"t": "summon", "enemy": "bumper", "n": 3, "cd": 6.5, "phase": 1},
             {"t": "ring", "n": 12, "dmg": 14.0, "speed": 235.0, "cd": 3.6, "phase": 2},
             {"t": "gust", "force": 260.0, "dur": 1.2, "cd": 5.5, "phase": 3},
+        ]},
+    "phantom_king": {"name": "Phantom King", "cell": "phantom_king", "hp": 9200.0, "speed": 66.0, "dmg": 32.0, "r": 106.0, "scale": 0.80, "xp": 250.0, "coins": 220,
+        "patterns": [
+            {"t": "burrow", "cd": 5.0, "phase": 1},
+            {"t": "fan", "n": 7, "dmg": 14.0, "speed": 260.0, "cd": 3.0, "phase": 1},
+            {"t": "summon", "enemy": "medic", "n": 3, "cd": 7.0, "phase": 1},
+            {"t": "ring", "n": 16, "dmg": 15.0, "speed": 240.0, "cd": 3.2, "phase": 2},
+            {"t": "rain", "n": 7, "r": 74.0, "dmg": 20.0, "cd": 3.6, "phase": 3},
         ]},
 }
 
@@ -891,6 +971,21 @@ const STAGES := [
         "props": ["cloud_puff", "sky_balloon", "wind_vane", "kite_stack"],
         "mix": [{"id": "bumper", "from": 0, "w": 6}, {"id": "spitter", "from": 0, "w": 6}, {"id": "kaboom", "from": 0, "w": 9}, {"id": "mama", "from": 0, "w": 5}, {"id": "splitter", "from": 5, "w": 6}, {"id": "chonk", "from": 8, "w": 9}, {"id": "medic", "from": 8, "w": 6}, {"id": "shell", "from": 8, "w": 6}, {"id": "goblin", "from": 8, "w": 3}],
         "elites": [35.0, 100.0, 200.0, 300.0], "hordes": [75.0, 250.0]},
+    {"id": "castle_crypt", "name": "Castle Crypt", "biome": "castle", "tile_row": 8, "diff": 15.6, "bosses": ["king_wobble", "slush_king", "phantom_king"], "boss_kills": [5760, 15840, 37440], "cost": 29000,
+        "desc": "Dusty castle hallways and rattling bones.",
+        "props": ["candle", "armor_stand", "cobweb", "ghost_crystal"],
+        "mix": [{"id": "bumper", "from": 0, "w": 6}, {"id": "spitter", "from": 0, "w": 6}, {"id": "kaboom", "from": 0, "w": 9}, {"id": "mama", "from": 0, "w": 5}, {"id": "splitter", "from": 5, "w": 6}, {"id": "chonk", "from": 8, "w": 9}, {"id": "medic", "from": 8, "w": 6}, {"id": "shell", "from": 8, "w": 6}, {"id": "goblin", "from": 8, "w": 3}],
+        "elites": [33.0, 95.0, 190.0, 290.0], "hordes": [72.0, 240.0]},
+    {"id": "haunted_halls", "name": "Haunted Halls", "biome": "castle", "tile_row": 8, "diff": 16.8, "bosses": ["slush_king", "kite_drake", "phantom_king"], "boss_kills": [6400, 17600, 41600], "cost": 32000, "tint": Color(0.70, 0.62, 1.0),
+        "desc": "The portraits are watching you. So is everything else.",
+        "props": ["candle", "armor_stand", "cobweb", "ghost_crystal"],
+        "mix": [{"id": "bumper", "from": 0, "w": 6}, {"id": "spitter", "from": 0, "w": 7}, {"id": "kaboom", "from": 0, "w": 9}, {"id": "mama", "from": 0, "w": 5}, {"id": "splitter", "from": 4, "w": 6}, {"id": "chonk", "from": 6, "w": 10}, {"id": "medic", "from": 6, "w": 6}, {"id": "shell", "from": 6, "w": 6}, {"id": "goblin", "from": 6, "w": 3}],
+        "elites": [30.0, 90.0, 180.0, 280.0], "hordes": [68.0, 230.0]},
+    {"id": "throne_of_shadows", "name": "Throne of Shadows", "biome": "castle", "tile_row": 8, "diff": 18.0, "bosses": ["magma_golem", "boom_cloud", "phantom_king"], "boss_kills": [7040, 19360, 45760], "cost": 35000, "tint": Color(1.0, 0.78, 0.9),
+        "desc": "The Phantom King waits on his broken throne.",
+        "props": ["candle", "armor_stand", "cobweb", "ghost_crystal"],
+        "mix": [{"id": "bumper", "from": 0, "w": 7}, {"id": "spitter", "from": 0, "w": 7}, {"id": "kaboom", "from": 0, "w": 10}, {"id": "mama", "from": 0, "w": 6}, {"id": "splitter", "from": 3, "w": 6}, {"id": "chonk", "from": 5, "w": 10}, {"id": "medic", "from": 5, "w": 7}, {"id": "shell", "from": 5, "w": 7}, {"id": "goblin", "from": 5, "w": 3}],
+        "elites": [28.0, 85.0, 175.0, 270.0], "hordes": [64.0, 220.0]},
 ]
 
 static func stage(id: String) -> Dictionary:
@@ -922,7 +1017,8 @@ static func gear_cost(id: String, lvl: int) -> int:
     return int(round(float(GEAR[id]["base"]) * pow(1.26, float(lvl)) / 10.0)) * 10
 
 # ---------------------------------------------------------------- trinkets
-const TRINKET_ORDER := ["lucky_cat", "bubble_wrap", "head_start", "snack_pack", "magnet_charm", "piggy_bank"]
+const TRINKET_ORDER := ["lucky_cat", "bubble_wrap", "head_start", "snack_pack", "magnet_charm", "piggy_bank",
+    "clover_chain", "iron_shell", "scope_sight", "zoom_springs"]
 const TRINKETS := {
     "lucky_cat": {"name": "Lucky Cat", "icon": "t_trinket", "text": "+1 reroll each run", "color": Color("ffd23f"), "source": "Achievement: Evolution!"},
     "bubble_wrap": {"name": "Bubble Wrap", "icon": "p_iron", "text": "Blocks the first hit each run", "color": Color("8fd0ff"), "source": "Achievement: Park Cleaner"},
@@ -930,7 +1026,13 @@ const TRINKETS := {
     "snack_pack": {"name": "Snack Pack", "icon": "p_cocoa", "text": "Start with Warm Cocoa Lv1", "color": Color("c97a4a"), "source": "Chests"},
     "magnet_charm": {"name": "Magnet Charm", "icon": "p_magnet", "text": "Start with Magnet Pal Lv1", "color": Color("d94a5a"), "source": "Chests"},
     "piggy_bank": {"name": "Piggy Bank", "icon": "p_purse", "text": "+10% coins", "color": Color("e8a83c"), "source": "Chests"},
+    "clover_chain": {"name": "Clover Chain", "icon": "p_clover", "text": "Start with Lucky Clover Lv1", "color": Color("4fb85a"), "source": "Chests"},
+    "iron_shell": {"name": "Iron Shell", "icon": "p_hat", "text": "Start with Hard Hat Lv1", "color": Color("f2b03c"), "source": "Chests"},
+    "scope_sight": {"name": "Scope Sight", "icon": "p_scope", "text": "Start with Scope Lens Lv1", "color": Color("4f9fe0"), "source": "Chests"},
+    "zoom_springs": {"name": "Zoom Springs", "icon": "p_boots", "text": "Start with Zoom Boots Lv1", "color": Color("4fc38a"), "source": "Chests"},
 }
+## Trinkets that grant a starting passive at Lv 1 (applied in player.setup).
+const TRINKET_PASSIVE := {"snack_pack": "cocoa", "magnet_charm": "magnet", "clover_chain": "clover", "iron_shell": "hat", "scope_sight": "scope", "zoom_springs": "boots"}
 
 # ---------------------------------------------------------------- chests
 const CHEST_ORDER := ["wood", "silver", "gold"]
@@ -976,6 +1078,7 @@ const ACH_ORDER := ["first_steps", "pop_100", "pop_1000", "pop_10000", "coins_10
     "clear_mushroom_marsh", "clear_glowcap_grotto", "clear_mycelium_core",
     "clear_toybox_terrace", "clear_clockwork_closet", "clear_gearworks", "ascender",
     "clear_cumulus_crossing", "clear_thunderhead_top", "clear_sky_citadel", "asc_10",
+    "clear_castle_crypt", "clear_haunted_halls", "clear_throne_shadows",
     "overdriver", "chaos_clear", "daily_daredevil", "train_10", "rebirth_1",
     "medal_gold", "mastery_10", "gauntlet", "item_hoarder", "item_maxed", "weapon_master",
     "hero_collector", "chest_15", "boss_10", "daily_all"]
@@ -1010,6 +1113,9 @@ const ACHIEVEMENTS := {
     "clear_cumulus_crossing": {"name": "Cloud Walker", "text": "Clear Cumulus Crossing", "icon": "nav_stage", "reward": 1900, "stage": "cumulus_crossing"},
     "clear_thunderhead_top": {"name": "Storm Chaser", "text": "Clear Thunderhead Top", "icon": "nav_stage", "reward": 2000, "stage": "thunderhead_top"},
     "clear_sky_citadel": {"name": "Sky Breaker", "text": "Clear Sky Citadel", "icon": "nav_stage", "reward": 2200, "stage": "sky_citadel"},
+    "clear_castle_crypt": {"name": "Crypt Creeper", "text": "Clear Castle Crypt", "icon": "nav_stage", "reward": 2300, "stage": "castle_crypt"},
+    "clear_haunted_halls": {"name": "Ghost Buster", "text": "Clear Haunted Halls", "icon": "nav_stage", "reward": 2400, "stage": "haunted_halls"},
+    "clear_throne_shadows": {"name": "Shadow Monarch", "text": "Clear Throne of Shadows", "icon": "nav_stage", "reward": 2500, "stage": "throne_of_shadows"},
     "ascender": {"name": "Ascender", "text": "Clear any stage at Ascension 3+", "icon": "ui_star", "reward": 800, "stat": "asc_best", "need": 3.0},
     "asc_10": {"name": "Ten Times the Trouble", "text": "Clear any stage at Ascension 10", "icon": "ui_star", "reward": 1200, "stat": "asc_best", "need": 10.0},
     "overdriver": {"name": "Overdriver", "text": "Survive 3 minutes in Overdrive", "icon": "ui_clock", "reward": 400, "stat": "best_od", "need": 180.0},

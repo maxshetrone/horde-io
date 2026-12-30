@@ -11,7 +11,7 @@ every sprite is hand-authored SVG and every sound is synthesized at runtime.
 ![Language](https://img.shields.io/badge/language-GDScript%20100%25-2ec4b6)
 ![Platform](https://img.shields.io/badge/runs%20in-the%20browser%20%2B%20desktop-9b5de5)
 
-[**▶ Play in your browser**](https://maxshetrone.github.io/horde-io/) · [Controls](#controls) · [Run locally](#run-locally) · [Design doc](DESIGN.md)
+[**▶ Play in your browser**](https://maxshetrone.github.io/horde-io/) · [Controls](#controls) · [Run locally](#run-locally) · [Changelog](CHANGELOG.md) · [Design doc](DESIGN.md)
 
 </div>
 
@@ -41,27 +41,34 @@ original.
 
 ### Feature highlights
 
-- **10 heroes** — each with a unique trait, a signature ultimate and unlockable skins (plus hero mastery).
+- **11 heroes** — each with a unique trait, a signature ultimate and unlockable skins (plus hero mastery).
 - **24 weapons × 3 modes = 72 weapon builds** — every weapon has a primary **EVOLVE** path and an
   alternate **MUTATE** path (weapon Lv 5 + its paired passive at max Lv). Plus **OVERCHARGE** stacks for
-  fully evolved weapons.
+  fully evolved weapons and **8 weapon FUSIONS** that combine two evolved weapons into tier-3 hybrids
+  (Storm Pipe, Lava Breaker, Gumball Hurricane, Petal Cyclone, Frostfire Field, Black Moon, Ricochet Top,
+  Toy Fortress).
 - **16 passives**, 6 weapon + 6 passive slots, level-up card picker with rerolls and a once-per-run banish.
 - **13 enemy types** (swarmers, shooters, splitters, bombers, healers, tanks, fleeing coin goblins, summoners,
-  lungers…), random **elite affixes**, hordes, ambushes and **7 three-phase bosses** with kill-driven
+  lungers…), random **elite affixes**, hordes, ambushes and **8 three-phase bosses** with kill-driven
   mini-boss → final-boss rosters.
-- **19 stages across 8 biomes** (grass, street, sand, snow, lava, marsh, toy, sky) with per-biome hazards,
-  breakable props, tinted remix variants, **medals** (Bronze / Silver / Gold), and **Ascension 0–10**.
+- **22 stages across 9 biomes** (grass, street, sand, snow, lava, marsh, toy, sky, castle) unlocked by
+  **chapter progression** — clear a stage to unlock the next one. Per-biome hazards, breakable props, tinted
+  remix variants, **medals** (Bronze / Silver / Gold), and **Ascension 0–15** (11–15 change the rules:
+  no hearts, armoured hordes, no revives, cursed starts, a rising speed ramp).
 - **Game modes:** Overdrive endless (quadratic difficulty ramp + extra bosses), Chaos mode, Daily Challenge,
-  Daily Gauntlet, Weekly Challenge, Weekly Endless, Boss Rush Gauntlet, Boss Practice, Hero Trials and
-  shareable run seeds.
+  Daily Gauntlet, Weekly Challenge, Weekly Endless, Boss Rush Gauntlet (8 bosses), Boss Practice, Hero Trials,
+  **SANDBOX** custom runs, **CHAOS LOADOUT** (random evolved starter + mutators), shareable run seeds and
+  **local leaderboards** (Awards ▸ Records).
 - **Meta progression:** coins, permanent gear upgrades, hero training, **Rebirth** + Sanctum perks,
-  **42 items** across 6 slots (merge, awaken to ★★★, reforge, scrap), trinkets, **6 companion pets**,
-  chests + a daily traveling merchant, daily missions, weekly contracts and **46 achievements** with a
-  Compendium and stats tabs.
-- **Run variety:** start-of-run boons, optional mutators, weapon charms, evolution augments, mystery
-  events (run peddler, rift surge, shrines, treasure goblin), gift chests, revives and per-hero ultimates.
-- **Comfort & accessibility:** keyboard, mouse-drag / touch virtual joystick and gamepad; text scaling,
-  colorblind palette, reduce-flashing mode, hint toggle, fullscreen and auto-pause on focus loss.
+  **42 items** across 6 slots (merge, awaken to ★★★, reforge, scrap) with **3 named item sets** that add
+  real procs at 4 pieces, **10 trinkets**, **6 companion pets**, chests + a daily traveling merchant, daily
+  missions, weekly contracts and **49 achievements** with a Compendium, stats and records tabs.
+- **Run variety:** start-of-run boons, optional mutators, weapon charms, evolution augments and cut-ins,
+  **4 blood pacts** (Blood / Glass / Greed / Frenzy), mystery events (run peddler, rift surge, shrines,
+  treasure goblin, gambler's dice, cursed chests), gift chests, revives and per-hero ultimates.
+- **Comfort & accessibility:** keyboard, mouse-drag / touch virtual joystick and gamepad; **key rebinding**
+  (Settings ▸ Keys), text scaling, colorblind palette, reduce-flashing mode, hint toggle, fullscreen,
+  auto-pause on focus loss and clipboard **save export/import** (Settings ▸ Data).
 - **Offline cheats panel** (`~`): god mode, one-hit kills, multipliers, unlock-all, upgrade browser and more.
 
 ## Controls
@@ -77,6 +84,7 @@ original.
 | Fullscreen | `F11` |
 | Revive prompt | `Enter` = revive, `Esc` = give up |
 | Cheat panel | `` ` `` / `~` in a run (in menus it opens Settings ▸ Cheats) |
+| Key rebinding | Settings ▸ Keys — remap move, pause, ultimate and dash (Reset to Defaults included) |
 | Gamepad | Left stick/D-pad move · Start pause · X/RB ultimate · B/LB dash · A/X/Y pick cards 1–3 · RB reroll · A/B revive confirm/cancel |
 
 ## Run locally
@@ -112,9 +120,11 @@ This repository exports itself to the web and publishes it with GitHub Pages —
 rebuilds and redeploys the playable game at **<https://maxshetrone.github.io/horde-io/>**.
 
 - **Export preset:** `export_presets.cfg` contains a `Web` preset (single-threaded export, adaptive canvas,
-  output to `build/web/index.html`).
-- **Workflow:** `.github/workflows/deploy-pages.yml` uses the `barichello/godot-ci:4.8` image to run the
-  Godot import + `--export-release "Web"` in CI, uploads `build/web` as a Pages artifact and deploys it.
+  **PWA enabled** — installable with an offline page — output to `build/web/index.html`).
+- **Workflow:** `.github/workflows/deploy-pages.yml` first runs the **headless self-test gate** (a failing
+  test blocks the deploy), then uses the `barichello/godot-ci:4.8` image to run the Godot import +
+  `--export-release "Web"`, uploads `build/web` as a Pages artifact and deploys it.
+- **First-run gate:** the browser build opens with a "tap to start" screen (unlocks audio, portrait hint).
 
 **Hosting your own copy:** push the project to a GitHub repository (branch `main`), open
 **Settings ▸ Pages** and set **Build and deployment ▸ Source** to **GitHub Actions**. The
@@ -144,9 +154,10 @@ from the **Actions** tab via *Run workflow*.
 horde-io/
 ├─ project.godot          Godot project settings (autoloads: Save, Audio)
 ├─ main.tscn / main.gd    app root: boot, state machine, input routing, run lifecycle
-├─ export_presets.cfg     "Web" export preset used by the Pages workflow
-├─ .github/workflows/     deploy-pages.yml (export web build → GitHub Pages)
+├─ export_presets.cfg     "Web" export preset used by the Pages workflow (PWA enabled)
+├─ .github/workflows/     deploy-pages.yml (self-test gate → export web build → GitHub Pages)
 ├─ DESIGN.md              full design document + development log (features, numbers, self-test coverage)
+├─ CHANGELOG.md           version history (v[major].[minor].[patch])
 ├─ LICENSE                free-use-with-credit license (see the License section)
 ├─ scripts/
 │  ├─ data.gd             all content tables (heroes, weapons, passives, enemies, bosses, stages, items…)
@@ -166,6 +177,7 @@ horde-io/
 │  ├─ icon.svg            app icon
 │  ├─ sprites/*.svg       sprite sheets: heroes, monsters, bosses, items, tiles, props, icons
 │  └─ ui/kit.svg|theme.tres  UI 9-slice kit + project theme
+├─ tools/render_svg.gd    dev helper: rasterize a sprite-sheet SVG to PNG for previewing
 └─ docs/screenshots/      README screenshots (captured by the --shots self-test)
 ```
 
@@ -189,6 +201,9 @@ purpose; the `.godot/` cache is ignored.)
 
 [`DESIGN.md`](DESIGN.md) is the living spec + development log: every hero, weapon, evolution, enemy,
 boss, stage, item, achievement, save key, cheat, tuneable number and the self-test coverage list.
+
+Version history lives in [`CHANGELOG.md`](CHANGELOG.md) — semver `v[major].[minor].[patch]`, currently
+**v0.23.0** (also shown on the title screen and in Settings ▸ Data).
 
 ## Credits
 

@@ -1,5 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="576" viewBox="0 0 1920 576">
+<svg xmlns="http://www.w3.org/2000/svg" width="2112" height="576" viewBox="0 0 2112 576">
 <defs>
+<linearGradient id="g_boo_body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EFE6FF"/><stop offset="1" stop-color="#A184E8"/></linearGradient>
+<linearGradient id="g_boo_arm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D6C6FA"/><stop offset="1" stop-color="#8E6BD8"/></linearGradient>
 <linearGradient id="g_pip_skin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE3C4"/><stop offset="1" stop-color="#FFC08A"/></linearGradient>
 <linearGradient id="g_pip_cap" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7AD8FF"/><stop offset="1" stop-color="#2F9FE0"/></linearGradient>
 <linearGradient id="g_pip_shirt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB865"/><stop offset="1" stop-color="#FF8420"/></linearGradient>
@@ -369,6 +371,10 @@
 </g>
 <!-- NYX col 5 row 0 (down) -->
 <g transform="translate(960,0)">
+  <ellipse cx="60" cy="124" rx="10" ry="15" fill="url(#g_ny_cloak)" stroke="#2B2140" stroke-width="6"/>
+  <circle cx="55" cy="143" r="7.5" fill="url(#g_ny_skin)" stroke="#2B2140" stroke-width="5"/>
+  <ellipse cx="132" cy="124" rx="10" ry="15" fill="url(#g_ny_cloak)" stroke="#2B2140" stroke-width="6"/>
+  <circle cx="137" cy="143" r="7.5" fill="url(#g_ny_skin)" stroke="#2B2140" stroke-width="5"/>
   <ellipse cx="78" cy="160" rx="13" ry="9" fill="#3A2A6A" stroke="#2B2140" stroke-width="6"/>
   <ellipse cx="114" cy="160" rx="13" ry="9" fill="#3A2A6A" stroke="#2B2140" stroke-width="6"/>
   <path d="M62 110 Q96 98 130 110 L138 154 Q96 168 54 154 Z" fill="url(#g_ny_cloak)" stroke="#2B2140" stroke-width="7"/>
@@ -397,6 +403,10 @@
 </g>
 <!-- NYX col 5 row 1 (up) -->
 <g transform="translate(960,192)">
+  <ellipse cx="60" cy="124" rx="10" ry="15" fill="url(#g_ny_cloak)" stroke="#2B2140" stroke-width="6"/>
+  <circle cx="55" cy="143" r="7.5" fill="url(#g_ny_skin)" stroke="#2B2140" stroke-width="5"/>
+  <ellipse cx="132" cy="124" rx="10" ry="15" fill="url(#g_ny_cloak)" stroke="#2B2140" stroke-width="6"/>
+  <circle cx="137" cy="143" r="7.5" fill="url(#g_ny_skin)" stroke="#2B2140" stroke-width="5"/>
   <ellipse cx="78" cy="160" rx="13" ry="9" fill="#3A2A6A" stroke="#2B2140" stroke-width="6"/>
   <ellipse cx="114" cy="160" rx="13" ry="9" fill="#3A2A6A" stroke="#2B2140" stroke-width="6"/>
   <path d="M62 110 Q96 98 130 110 L138 154 Q96 168 54 154 Z" fill="url(#g_ny_cloak)" stroke="#2B2140" stroke-width="7"/>
@@ -431,6 +441,10 @@
 </g>
 <!-- HONEY col 6 row 0 (down) -->
 <g transform="translate(1152,0)">
+  <ellipse cx="60" cy="124" rx="10" ry="15" fill="url(#g_ho_poncho)" stroke="#2B2140" stroke-width="6"/>
+  <circle cx="55" cy="143" r="7.5" fill="url(#g_ho_skin)" stroke="#2B2140" stroke-width="5"/>
+  <ellipse cx="132" cy="124" rx="10" ry="15" fill="url(#g_ho_poncho)" stroke="#2B2140" stroke-width="6"/>
+  <circle cx="137" cy="143" r="7.5" fill="url(#g_ho_skin)" stroke="#2B2140" stroke-width="5"/>
   <ellipse cx="78" cy="160" rx="13" ry="9" fill="#6C5AA8" stroke="#2B2140" stroke-width="6"/>
   <ellipse cx="114" cy="160" rx="13" ry="9" fill="#6C5AA8" stroke="#2B2140" stroke-width="6"/>
   <path d="M64 112 Q96 102 128 112 L136 150 Q96 162 56 150 Z" fill="url(#g_ho_poncho)" stroke="#2B2140" stroke-width="7"/>
@@ -464,6 +478,10 @@
 </g>
 <!-- HONEY col 6 row 1 (up) -->
 <g transform="translate(1152,192)">
+  <ellipse cx="60" cy="124" rx="10" ry="15" fill="url(#g_ho_poncho)" stroke="#2B2140" stroke-width="6"/>
+  <circle cx="55" cy="143" r="7.5" fill="url(#g_ho_skin)" stroke="#2B2140" stroke-width="5"/>
+  <ellipse cx="132" cy="124" rx="10" ry="15" fill="url(#g_ho_poncho)" stroke="#2B2140" stroke-width="6"/>
+  <circle cx="137" cy="143" r="7.5" fill="url(#g_ho_skin)" stroke="#2B2140" stroke-width="5"/>
   <ellipse cx="78" cy="160" rx="13" ry="9" fill="#6C5AA8" stroke="#2B2140" stroke-width="6"/>
   <ellipse cx="114" cy="160" rx="13" ry="9" fill="#6C5AA8" stroke="#2B2140" stroke-width="6"/>
   <path d="M64 112 Q96 102 128 112 L136 150 Q96 162 56 150 Z" fill="url(#g_ho_poncho)" stroke="#2B2140" stroke-width="7"/>
@@ -502,6 +520,10 @@
 </g>
 <!-- DIZZY col 7 row 0 (down) -->
 <g transform="translate(1344,0)">
+  <ellipse cx="60" cy="124" rx="10" ry="15" fill="url(#g_di_body)" stroke="#2B2140" stroke-width="6"/>
+  <circle cx="55" cy="143" r="7.5" fill="url(#g_di_metal)" stroke="#2B2140" stroke-width="5"/>
+  <ellipse cx="132" cy="124" rx="10" ry="15" fill="url(#g_di_body)" stroke="#2B2140" stroke-width="6"/>
+  <circle cx="137" cy="143" r="7.5" fill="url(#g_di_metal)" stroke="#2B2140" stroke-width="5"/>
   <ellipse cx="78" cy="160" rx="14" ry="9" fill="#6E82A6" stroke="#2B2140" stroke-width="6"/>
   <ellipse cx="114" cy="160" rx="14" ry="9" fill="#6E82A6" stroke="#2B2140" stroke-width="6"/>
   <rect x="46" y="102" width="26" height="46" rx="8" fill="#FFD23F" stroke="#2B2140" stroke-width="6"/>
@@ -532,6 +554,10 @@
 </g>
 <!-- DIZZY col 7 row 1 (up) -->
 <g transform="translate(1344,192)">
+  <ellipse cx="60" cy="124" rx="10" ry="15" fill="url(#g_di_body)" stroke="#2B2140" stroke-width="6"/>
+  <circle cx="55" cy="143" r="7.5" fill="url(#g_di_metal)" stroke="#2B2140" stroke-width="5"/>
+  <ellipse cx="132" cy="124" rx="10" ry="15" fill="url(#g_di_body)" stroke="#2B2140" stroke-width="6"/>
+  <circle cx="137" cy="143" r="7.5" fill="url(#g_di_metal)" stroke="#2B2140" stroke-width="5"/>
   <ellipse cx="78" cy="160" rx="14" ry="9" fill="#6E82A6" stroke="#2B2140" stroke-width="6"/>
   <ellipse cx="114" cy="160" rx="14" ry="9" fill="#6E82A6" stroke="#2B2140" stroke-width="6"/>
   <ellipse cx="96" cy="130" rx="28" ry="25" fill="url(#g_di_body)" stroke="#2B2140" stroke-width="7"/>
@@ -575,6 +601,10 @@
 </g>
 <!-- SPLASH col 8 row 0 (down) -->
 <g transform="translate(1536,0)">
+  <ellipse cx="60" cy="124" rx="10" ry="15" fill="url(#g_sp_cloak)" stroke="#2B2140" stroke-width="6"/>
+  <circle cx="55" cy="143" r="7.5" fill="url(#g_sp_skin)" stroke="#2B2140" stroke-width="5"/>
+  <ellipse cx="132" cy="124" rx="10" ry="15" fill="url(#g_sp_cloak)" stroke="#2B2140" stroke-width="6"/>
+  <circle cx="137" cy="143" r="7.5" fill="url(#g_sp_skin)" stroke="#2B2140" stroke-width="5"/>
   <ellipse cx="78" cy="160" rx="13" ry="9" fill="#3A2A6A" stroke="#2B2140" stroke-width="6"/>
   <ellipse cx="114" cy="160" rx="13" ry="9" fill="#3A2A6A" stroke="#2B2140" stroke-width="6"/>
   <path d="M62 110 Q96 98 130 110 L138 154 Q96 168 54 154 Z" fill="url(#g_sp_cloak)" stroke="#2B2140" stroke-width="7"/>
@@ -603,6 +633,10 @@
 </g>
 <!-- SPLASH col 8 row 1 (up) -->
 <g transform="translate(1536,192)">
+  <ellipse cx="60" cy="124" rx="10" ry="15" fill="url(#g_sp_cloak)" stroke="#2B2140" stroke-width="6"/>
+  <circle cx="55" cy="143" r="7.5" fill="url(#g_sp_skin)" stroke="#2B2140" stroke-width="5"/>
+  <ellipse cx="132" cy="124" rx="10" ry="15" fill="url(#g_sp_cloak)" stroke="#2B2140" stroke-width="6"/>
+  <circle cx="137" cy="143" r="7.5" fill="url(#g_sp_skin)" stroke="#2B2140" stroke-width="5"/>
   <ellipse cx="78" cy="160" rx="13" ry="9" fill="#3A2A6A" stroke="#2B2140" stroke-width="6"/>
   <ellipse cx="114" cy="160" rx="13" ry="9" fill="#3A2A6A" stroke="#2B2140" stroke-width="6"/>
   <path d="M62 110 Q96 98 130 110 L138 154 Q96 168 54 154 Z" fill="url(#g_sp_cloak)" stroke="#2B2140" stroke-width="7"/>
@@ -704,5 +738,43 @@
   <ellipse cx="128" cy="98" rx="7" ry="5" fill="#FF8FA8" opacity="0.5"/>
   <path d="M110 102 L124 101" fill="none" stroke="#2B2140" stroke-width="5" stroke-linecap="round"/>
   <ellipse cx="74" cy="40" rx="12" ry="5" fill="#FFFFFF" opacity="0.6" transform="rotate(-24 74 40)"/>
+</g>
+<!-- BOO col 10 row 0 (down) -->
+<g transform="translate(1920,0)">
+  <path d="M96 24 C 54 24 42 62 42 94 L 42 148 Q 54 162 66 148 Q 78 136 90 148 Q 96 154 102 148 Q 114 136 126 148 Q 138 162 150 148 L 150 94 C 150 62 138 24 96 24 Z" fill="url(#g_boo_body)" stroke="#2B2140" stroke-width="8"/>
+  <ellipse cx="60" cy="122" rx="9" ry="13" fill="url(#g_boo_arm)" stroke="#2B2140" stroke-width="6"/>
+  <ellipse cx="132" cy="122" rx="9" ry="13" fill="url(#g_boo_arm)" stroke="#2B2140" stroke-width="6"/>
+  <ellipse cx="96" cy="130" rx="22" ry="15" fill="#FFFFFF" opacity="0.28"/>
+  <path d="M96 24 Q 90 4 108 6 Q 102 14 104 24 Z" fill="#C8B0FF" stroke="#2B2140" stroke-width="5"/>
+  <ellipse cx="79" cy="86" rx="9" ry="12" fill="#FFFFFF" stroke="#2B2140" stroke-width="5"/>
+  <ellipse cx="113" cy="86" rx="9" ry="12" fill="#FFFFFF" stroke="#2B2140" stroke-width="5"/>
+  <circle cx="80" cy="90" r="5.5" fill="#2B2140"/>
+  <circle cx="114" cy="90" r="5.5" fill="#2B2140"/>
+  <circle cx="78" cy="86" r="2.2" fill="#FFFFFF"/>
+  <circle cx="112" cy="86" r="2.2" fill="#FFFFFF"/>
+  <ellipse cx="61" cy="104" rx="8" ry="5" fill="#FF9A6B" opacity="0.5"/>
+  <ellipse cx="131" cy="104" rx="8" ry="5" fill="#FF9A6B" opacity="0.5"/>
+  <path d="M88 108 Q96 116 104 108" fill="none" stroke="#2B2140" stroke-width="5" stroke-linecap="round"/>
+</g>
+<!-- BOO col 10 row 1 (up) -->
+<g transform="translate(1920,192)">
+  <path d="M96 24 C 54 24 42 62 42 94 L 42 148 Q 54 162 66 148 Q 78 136 90 148 Q 96 154 102 148 Q 114 136 126 148 Q 138 162 150 148 L 150 94 C 150 62 138 24 96 24 Z" fill="url(#g_boo_body)" stroke="#2B2140" stroke-width="8"/>
+  <ellipse cx="60" cy="122" rx="9" ry="13" fill="url(#g_boo_arm)" stroke="#2B2140" stroke-width="6"/>
+  <ellipse cx="132" cy="122" rx="9" ry="13" fill="url(#g_boo_arm)" stroke="#2B2140" stroke-width="6"/>
+  <path d="M96 24 Q 90 4 108 6 Q 102 14 104 24 Z" fill="#C8B0FF" stroke="#2B2140" stroke-width="5"/>
+  <ellipse cx="72" cy="52" rx="14" ry="6" fill="#FFFFFF" opacity="0.35" transform="rotate(-20 72 52)"/>
+  <path d="M66 96 Q 96 120 126 96" fill="none" stroke="#8E6BD8" stroke-width="5" opacity="0.6" stroke-linecap="round"/>
+</g>
+<!-- BOO col 10 row 2 (side) -->
+<g transform="translate(1920,384)">
+  <path d="M96 24 C 54 24 42 62 42 94 L 42 148 Q 54 162 66 148 Q 78 136 90 148 Q 96 154 102 148 Q 114 136 126 148 Q 138 162 150 148 L 150 94 C 150 62 138 24 96 24 Z" fill="url(#g_boo_body)" stroke="#2B2140" stroke-width="8"/>
+  <ellipse cx="134" cy="126" rx="9" ry="13" fill="url(#g_boo_arm)" stroke="#2B2140" stroke-width="6"/>
+  <ellipse cx="96" cy="130" rx="20" ry="13" fill="#FFFFFF" opacity="0.28"/>
+  <path d="M92 24 Q 86 4 104 6 Q 98 14 100 24 Z" fill="#C8B0FF" stroke="#2B2140" stroke-width="5"/>
+  <ellipse cx="112" cy="86" rx="8.5" ry="12" fill="#FFFFFF" stroke="#2B2140" stroke-width="5"/>
+  <circle cx="115" cy="90" r="5.5" fill="#2B2140"/>
+  <circle cx="113" cy="86" r="2.2" fill="#FFFFFF"/>
+  <ellipse cx="128" cy="104" rx="7" ry="5" fill="#FF9A6B" opacity="0.5"/>
+  <path d="M108 110 Q 114 115 120 109" fill="none" stroke="#2B2140" stroke-width="5" stroke-linecap="round"/>
 </g>
 </svg>

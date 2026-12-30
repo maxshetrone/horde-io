@@ -57,6 +57,7 @@ var nova_dmg := 0.0
 var aura := 0.0
 var gear_b: Dictionary = {}
 var trinkets: Array = []
+var set_procs: Array = []
 
 var weapons: Array = []
 var passives := {}
@@ -68,6 +69,7 @@ func setup(run_ref, hero_data: Dictionary) -> void:
     hero = hero_data
     gear_b = Save.gear_bonus()
     trinkets = Save.data["trinkets"]["equipped"].duplicate()
+    set_procs = Save.item_set_procs()
     shadow = Sprite2D.new()
     shadow.texture = Sp.kit("shadow")
     shadow.show_behind_parent = true
@@ -89,10 +91,9 @@ func setup(run_ref, hero_data: Dictionary) -> void:
     _last_dir = Vector2.ZERO
     if trinkets.has("bubble_wrap"):
         bubble = true
-    if trinkets.has("snack_pack"):
-        passives["cocoa"] = 1
-    if trinkets.has("magnet_charm"):
-        passives["magnet"] = 1
+    for tk in trinkets:
+        if D.TRINKET_PASSIVE.has(str(tk)):
+            passives[str(D.TRINKET_PASSIVE[str(tk)])] = 1
     if trinkets.has("head_start"):
         pending_picks += 1
         level = 2
@@ -100,8 +101,21 @@ func setup(run_ref, hero_data: Dictionary) -> void:
     hp = max_hp
     xp_next = float(D.xp_need(level))
     revives = 1 + int(gear_b.get("revives", 0)) + (1 if Save.has_perk("revive") else 0)
+    if int(run.asc) >= 13:
+        revives = 0
     var start_wid: String = Save.starter_pick(str(hero["id"]))
+    if str(run.starter_override) != "" and D.WEAPONS.has(str(run.starter_override)):
+        start_wid = str(run.starter_override)
     add_weapon(start_wid, wm_start_lvl(start_wid))
+    if int(run.starter_evo) > 0:
+        var sw = null
+        for w in weapons:
+            if w["id"] == start_wid:
+                sw = w
+        if sw != null:
+            sw["lvl"] = 5
+            sw["evo"] = clampi(int(run.starter_evo), 1, 2)
+            _on_weapons_changed()
     if Save.has_perk("arsenal"):
         for wid in D.WEAPON_ORDER:
             if wid != start_wid and add_weapon(wid, maxi(2, wm_start_lvl(wid))):
@@ -124,7 +138,7 @@ func recompute() -> void:
     hp = minf(hp, max_hp)
     base_speed = float(h["speed"]) * (1.0 + float(gear_b.get("speed", 0.0)) + 0.06 * float(p.get("boots", 0))) * (1.08 if Save.has_perk("swift") else 1.0) * (1.0 + float(ib.get("speed", 0.0))) * float(run.boon_spd)
     dmg_mult = float(h["dmg"]) * (1.0 + float(gear_b.get("dmg", 0.0)) + 0.08 * float(p.get("muscle", 0))) * tmul * (1.0 + float(ib.get("dmg", 0.0))) * float(run.boon_dmg)
-    aspd_mult = float(h["aspd"]) * (1.0 + float(gear_b.get("aspd", 0.0)) + 0.07 * float(p.get("trigger", 0))) * (1.0 + float(ib.get("aspd", 0.0)))
+    aspd_mult = float(h["aspd"]) * (1.0 + float(gear_b.get("aspd", 0.0)) + 0.07 * float(p.get("trigger", 0))) * (1.0 + float(ib.get("aspd", 0.0))) * float(run.pact_aspd)
     crit = float(h["crit"]) + float(gear_b.get("crit", 0.0)) + 0.04 * float(p.get("clover", 0)) + float(ib.get("crit", 0.0))
     crit_mult = float(h["crit_mult"]) + 0.25 * float(p.get("whetstone", 0)) + float(ib.get("critdmg", 0.0))
     range_mult = 1.0 + 0.09 * float(p.get("scope", 0))
@@ -218,7 +232,7 @@ func try_dash() -> bool:
     dash_dx = d.x
     dash_dy = d.y
     dash_t = D.DASH_TIME
-    dash_cd = D.DASH_CD
+    dash_cd = D.DASH_CD * float(hero.get("dash_cd_mul", 1.0))
     invuln = maxf(invuln, D.DASH_TIME + 0.12)
     run.fx.ring(x, y - 14.0, 44.0, Color("bfe8ff"), 0.25)
     run.fx.burst(x, y - 8.0, Color("bfe8ff"), 6, 130.0, 0.3)
@@ -242,7 +256,8 @@ func hurt(dmg: float) -> void:
         run.fx.ring(x, y, 96.0, Color("8fd0ff"), 0.35)
         Audio.play("deny", -3.0, 0.7)
         return
-    var d := maxf(2.0, dmg * float(run.dmg_taken_mul) - armor)
+    var taken := float(run.dmg_taken_mul) * (0.85 if set_procs.has("bulwark") else 1.0)
+    var d := maxf(2.0, dmg * taken - armor)
     if bool(Save.setting("vibration", true)):
         Input.start_joy_vibration(0, 0.35, 0.35, 0.18)
     hp -= d
@@ -313,12 +328,17 @@ func add_passive(id: String) -> bool:
     _on_weapons_changed()
     return true
 
+func _weapon_kind(w: Dictionary) -> String:
+    var fd = D.weapon_fusion(w)
+    if fd != null:
+        return str(fd["kind"])
+    return str(D.WEAPONS[w["id"]]["kind"])
+
 func _on_weapons_changed() -> void:
     run.clear_orbit()
     for wi in weapons.size():
         var w: Dictionary = weapons[wi]
-        var def: Dictionary = D.WEAPONS[w["id"]]
-        if def["kind"] == "orbit":
+        if _weapon_kind(w) == "orbit":
             run.set_orbit(_weapon_stats(w), dmg_mult, bool(w["evo"]), area_mult, wi)
     if run.hud != null:
         run.hud.mark_dirty()
@@ -327,7 +347,10 @@ func _weapon_stats(w: Dictionary) -> Dictionary:
     var def: Dictionary = D.WEAPONS[w["id"]]
     var e := int(w["evo"])
     var base: Dictionary
-    if e == 1:
+    var fd = D.weapon_fusion(w)
+    if fd != null:
+        base = fd["stats"]
+    elif e == 1:
         base = def["evo_stats"]
     elif e == 2:
         base = def["evo2_stats"]
@@ -366,7 +389,7 @@ func _update_weapons(delta: float) -> void:
         var w: Dictionary = weapons[wi]
         run.cur_wid = wi
         var id: String = w["id"]
-        var kind: String = D.WEAPONS[id]["kind"]
+        var kind: String = _weapon_kind(w)
         var st := _weapon_stats(w)
         if kind == "orbit":
             if st.has("wave_cd"):

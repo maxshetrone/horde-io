@@ -107,6 +107,7 @@ func run_all() -> void:
     await _t_features9()
     await _t_features10()
     await _t_features11()
+    await _t_features12()
     await _t_corrupt()
     if soak:
         await _t_soak()
@@ -207,7 +208,7 @@ func _t_data() -> void:
     check(bad.is_empty(), "2.1", "data + sprite manifest integrity")
     if not bad.is_empty():
         print("   bad refs: ", bad)
-    check(D.WEAPONS.size() == 24 and D.PASSIVE_ORDER.size() == 16 and D.HEROES.size() == 10 and D.STAGES.size() == 19 and D.ENEMY_ORDER.size() == 13 and D.BOSSES.size() == 7, "2.2", "content counts: 24 weapons (72 evo modes), 16 passives, 10 heroes, 19 stages, 13 enemies, 7 bosses")
+    check(D.WEAPONS.size() == 24 and D.PASSIVE_ORDER.size() == 16 and D.HEROES.size() == 11 and D.STAGES.size() == 22 and D.ENEMY_ORDER.size() == 13 and D.BOSSES.size() == 8, "2.2", "content counts: 24 weapons (72 evo modes), 16 passives, 11 heroes, 22 stages, 13 enemies, 8 bosses")
 
 
 func _t_menus() -> void:
@@ -552,11 +553,12 @@ func _t_meta() -> void:
 
 func _t_new_stages() -> void:
     Save.reset_progress()
-    var cst: int = int(D.stage("inferno_peak")["cost"])
-    Save.add_coins(cst)
     var c1: int = Save.coins()
+    check(not Save.stage_unlocked("brick_boulevard") and Save.stage_requirement("brick_boulevard") == "Clover Park", "9.12", "chapter progression: Brick Boulevard needs Clover Park cleared first")
+    Save.mark_stage_cleared("clover_park", 60.0)
+    check(Save.stage_unlocked("brick_boulevard") and Save.take_pending_unlock() == "brick_boulevard" and Save.coins() == c1, "9.12b", "clearing a stage unlocks the next one for free (no coins)")
     var ok_un: bool = Save.unlock_stage("inferno_peak")
-    check(ok_un and Save.stage_unlocked("inferno_peak") and Save.coins() == c1 - cst, "9.12", "late stage unlock costs coins (%d)" % cst)
+    check(ok_un and Save.stage_unlocked("inferno_peak") and Save.coins() == c1, "9.12c", "legacy unlock_stage adds a stage without a coin cost")
     Save.select_stage("inferno_peak")
     app.quit_to_title()
     await frames(2)
@@ -1066,7 +1068,7 @@ func _t_features5() -> void:
     var rf: Dictionary = Save.reforge_item("ring_2")
     var rfid: String = str(rf.get("id", ""))
     check(not rf.is_empty() and rfid != "ring_2" and rfid != "" and Save.item_level(rfid) >= 25 and Save.item_level("ring_2") == 0 and Save.coins() < c_r0, "16.16", "reforge converts the item to another of the same slot, keeping Lv (-> %s)" % str(rf.get("to", "?")))
-    check(D.STAGES.size() == 19 and D.HAZARDS.has("toy") and D.HEROES.size() == 10 and str(D.HEROES[9]["id"]) == "widget", "16.17", "toy biome + stages 14-16 + 10th hero Widget")
+    check(D.STAGES.size() >= 19 and D.HAZARDS.has("toy") and D.HEROES.size() >= 10 and str(D.HEROES[9]["id"]) == "widget", "16.17", "toy biome + stages 14-16 + 10th hero Widget")
     Save.reset_progress()
     app.start_run({"hero": "widget"})
     await frames(6)
@@ -1173,7 +1175,7 @@ func _t_features6() -> void:
     await frames(2)
     app.goto("stages")
     await frames(3)
-    check(str(D.MUTATORS["swarm"]["text"]) != "" and D.ASC_TEXT.size() == 10 and D.BOONS["arsenal"].has("desc"), "17.10", "mutator / ascension / boon description data present")
+    check(str(D.MUTATORS["swarm"]["text"]) != "" and D.ASC_TEXT.size() == 15 and D.BOONS["arsenal"].has("desc"), "17.10", "mutator / ascension / boon description data present")
     Save.set_setting("hints", true)
     Save.reset_progress()
 
@@ -1202,10 +1204,9 @@ func _t_features7() -> void:
     run.resolve_pick(1)
     check(ped_open and run.coins == c_before - 50 and run.pick_kind == "", "18.4", "run peddler sells a charm for run coins")
     app.overlays.hide_pick()
-    run._open_curse()
     var bd0: float = run.boon_dmg
-    run.resolve_pick(0)
-    check(absf(run.boon_dmg - bd0 * 1.25) < 0.001 and run.espd_mul > 1.09, "18.5", "curse blessing trades +25% dmg for +10% enemy speed")
+    run._apply_curse("blood")
+    check(run.curses_taken.has("blood") and absf(run.boon_dmg - bd0 * 1.25) < 0.001 and run.espd_mul > 1.09, "18.5", "blood pact trades +25% dmg for +10% enemy speed")
     app.overlays.hide_pick()
     run._spawn_chase()
     check(run.chase_e >= 0 and run.chase_t > 10.0, "18.6", "treasure goblin chase spawns")
@@ -1298,7 +1299,7 @@ func _t_features7() -> void:
     var cbv: bool = bool(Save.setting("colorblind", false))
     Save.set_setting("colorblind", false)
     check(Save.data["settings"]["recent_seeds"].has("abc123") and cbv, "18.22", "seed history + accessibility toggles store")
-    check(D.BIOME_MUSIC.size() == 8, "18.23", "per-biome music variants defined (8 biomes)")
+    check(D.BIOME_MUSIC.size() == 9, "18.23", "per-biome music variants defined (9 biomes)")
     Save.reset_progress()
 
 func _t_features8() -> void:
@@ -1313,7 +1314,7 @@ func _t_features8() -> void:
     for wid in D.WEAPON_ORDER:
         if not cov.has(wid):
             all_cov = false
-    check(D.WEAPONS.size() == 24 and all_cov and D.BIOME_WEAPONS.size() == 8, "19.1", "24 weapons; every weapon offered in at least one biome pool (8 pools)")
+    check(D.WEAPONS.size() == 24 and all_cov and D.BIOME_WEAPONS.size() == 9, "19.1", "24 weapons; every weapon offered in at least one biome pool (9 pools)")
     app.start_run()
     await frames(6)
     var run = app.run
@@ -1326,10 +1327,13 @@ func _t_features8() -> void:
     for pid in D.PASSIVE_ORDER:
         run.player.passives[pid] = int(D.PASSIVES[pid]["max"])
     var oc_cards := 0
+    var fuse_cards := 0
     for c in run._build_choices():
         if str(c.get("type", "")) == "weapon_oc" and str(c.get("tag", "")) == "OVERCHARGE":
             oc_cards += 1
-    check(oc_cards == 3, "19.3", "fully-evolved builds keep offering OVERCHARGE cards (%d/3)" % oc_cards)
+        elif str(c.get("type", "")) == "fuse":
+            fuse_cards += 1
+    check(oc_cards + fuse_cards == 3 and oc_cards >= 2, "19.3", "fully-evolved builds keep offering OVERCHARGE cards (+ fusion offers) (%d oc, %d fuse)" % [oc_cards, fuse_cards])
     var d0: float = float(run.player._weapon_stats(run.player.weapons[0])["dmg"])
     run._apply_choice({"type": "weapon_oc", "id": "dart"})
     var d1: float = float(run.player._weapon_stats(run.player.weapons[0])["dmg"])
@@ -1417,9 +1421,9 @@ func _t_features11() -> void:
     for wid in D.WEAPON_ORDER:
         if not cov.has(wid):
             all_cov = false
-    check(D.WEAPONS.size() == 24 and all_cov and D.BIOME_WEAPONS.size() == 8 and D.ENEMY_ORDER.size() == 13 and D.BOSSES.size() == 7 and D.STAGES.size() == 19 and D.HAZARDS.has("sky") and D.BIOME_MUSIC.has("sky"), "22.1", "content v2: 24 weapons (72 modes), 8 pools, 13 enemies, 7 bosses, 19 stages, sky biome")
+    check(D.WEAPONS.size() == 24 and all_cov and D.BIOME_WEAPONS.size() == 9 and D.ENEMY_ORDER.size() == 13 and D.BOSSES.size() == 8 and D.STAGES.size() == 22 and D.HAZARDS.has("sky") and D.BIOME_MUSIC.has("sky") and D.HAZARDS.has("castle"), "22.1", "content v3: 24 weapons (72 modes), 9 pools, 13 enemies, 8 bosses, 22 stages, sky + castle biomes")
     Save.data["stages"]["best"]["mycelium_core"] = {"cleared": true, "best_time": 100.0}
-    check(D.ASC_MAX == 10 and D.ASC_TEXT.size() == 10 and Save.asc_max_avail() == 5 and Save.asc_unlocked(), "22.2", "ascension 6-10 exists but is gated behind Sky Citadel (cap %d)" % Save.asc_max_avail())
+    check(D.ASC_MAX == 15 and D.ASC_TEXT.size() == 15 and Save.asc_max_avail() == 5 and Save.asc_unlocked(), "22.2", "ascension 6-15 exists but is gated behind Sky Citadel / Throne of Shadows (cap %d)" % Save.asc_max_avail())
     for k in 4:
         Save.cycle_asc_pick("clover_park")
     check(Save.asc_pick("clover_park") == 4, "22.3", "ascension picker cycles up to the gated cap (4)")
@@ -1481,9 +1485,144 @@ func _t_features11() -> void:
     var run2 = app.run
     run2.hazard_t = 9999.0
     check(str(run2.stage["biome"]) == "sky" and run2.hazard_kind == "bolt" and run2.weapon_pool.has("kite") and run2.weapon_pool.has("pinwheel") and run2.weapon_pool.has("tea") and int(run2.world.tile_names[0]) == 28, "22.12", "sky stage: bolt hazard, sky weapon pool, tile row 7 (first tile %d)" % int(run2.world.tile_names[0]))
-    check(D.ACH_ORDER.size() == 46 and D.ACHIEVEMENTS.has("clear_sky_citadel") and D.ACHIEVEMENTS.has("asc_10") and D.ACH_ORDER.has("asc_10"), "22.13", "46 achievements incl. sky clears + Asc 10")
+    check(D.ACH_ORDER.size() == 49 and D.ACHIEVEMENTS.has("clear_sky_citadel") and D.ACHIEVEMENTS.has("asc_10") and D.ACH_ORDER.has("asc_10") and D.ACHIEVEMENTS.has("clear_throne_shadows"), "22.13", "49 achievements incl. sky + castle clears + Asc 10")
     app.quit_to_title()
     await frames(2)
+    Save.reset_progress()
+
+## Log 23.x: v0.23.0 batch - fusion, curses, trinkets, sets, boards, export/import, asc 11-15, sandbox, rebinding, castle.
+func _t_features12() -> void:
+    Save.reset_progress()
+    app.quit_to_title()
+    await frames(2)
+    check(D.VERSION == "0.23.0" and D.HEROES.size() == 11 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 8 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 22, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22")
+    check(D.HAZARDS.has("castle") and D.BIOME_MUSIC.has("castle") and D.BIOME_WEAPONS.has("castle") and str(D.STAGES[21]["biome"]) == "castle" and int(D.STAGES[21]["tile_row"]) == 8 and str(D.STAGES[21]["bosses"][2]) == "phantom_king", "23.2", "castle biome: hazard, music, pool, tile row 8, Phantom King final boss")
+    check(Save.stage_requirement("castle_crypt") == "Sky Citadel", "23.3", "Castle Crypt requires clearing Sky Citadel")
+    Save.data["stages"]["best"]["mycelium_core"] = {"cleared": true, "best_time": 100.0}
+    Save.data["stages"]["best"]["sky_citadel"] = {"cleared": true, "best_time": 100.0}
+    check(Save.asc_max_avail() == 10 and Save.stage_unlocked("castle_crypt"), "23.4", "Sky Citadel clear unlocks Castle Crypt + Asc 6-10 (cap %d)" % Save.asc_max_avail())
+    Save.data["stages"]["best"]["throne_of_shadows"] = {"cleared": true, "best_time": 100.0}
+    check(Save.asc_max_avail() == 15 and Save.asc_pick("clover_park") == 0, "23.5", "Throne of Shadows clear unlocks Asc 11-15 (cap %d)" % Save.asc_max_avail())
+    app.start_run({"asc": 15, "no_boon": true, "stage": "clover_park"})
+    await frames(6)
+    var run = app.run
+    run.hazard_t = 9999.0
+    run.boss_kill_targets = [9999990, 9999990, 9999990]
+    check(run.no_hearts and absf(run.edr_mul - 0.8) < 0.01 and int(run.player.revives) == 0 and run.curses_taken.size() == 1, "23.6", "asc 15 rules: no hearts, -20% enemy damage taken, no revives, random blood pact")
+    run.debug_set_time(250.0)
+    await frames(2)
+    check(absf(run.espd_mul - run.espd_base * 1.5) < 0.05, "23.7", "asc 15 rule: enemy speed ramps over time (x%.3f)" % (run.espd_mul / maxf(run.espd_base, 0.001)))
+    var j0: int = run.debug_spawn("wobble", 300.0, 0.0)
+    var hp0: float = run.ehp[j0]
+    run.damage_enemy(j0, 100.0, false, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, false)
+    check(absf((hp0 - run.ehp[j0]) - 80.0) < 0.8, "23.8", "asc 12 rule: enemies take 20%% less damage (%.1f dealt)" % (hp0 - run.ehp[j0]))
+    app.quit_to_title()
+    await frames(2)
+    app.start_run({"no_boon": true, "stage": "clover_park", "mutators": [], "asc": 0, "medal": 0})
+    await frames(6)
+    var run2 = app.run
+    run2.hazard_t = 9999.0
+    run2.boss_kill_targets = [9999990, 9999990, 9999990]
+    run2.debug_reset_weapons("zap", 1)
+    run2.player.add_weapon("bubblepipe", 5)
+    run2.player.evolve_weapon("bubblepipe", 1)
+    var fused_offered := false
+    for c in run2._build_choices():
+        if str(c["type"]) == "fuse" and str(c["id"]) == "stormpipe":
+            fused_offered = true
+    check(fused_offered, "23.9", "two evolved weapons offer a FUSION card (Storm Pipe)")
+    run2._apply_choice({"type": "fuse", "id": "stormpipe"})
+    var wz = run2._owned_weapon("zap")
+    var wb2 = run2._owned_weapon("bubblepipe")
+    check(wz != null and wz.has("fuse") and str(wz["fuse"]) == "stormpipe" and wb2 == null and run2.player.weapons.size() == 1, "23.10", "fusion consumes the partner weapon and upgrades the first")
+    check(str(run2.player._weapon_kind(wz)) == "chain" and absf(float(run2.player._weapon_stats(wz)["dmg"]) - 30.0) < 0.01, "23.11", "fused weapon fires with fusion kind + stats (%s dmg %.0f)" % [str(run2.player._weapon_kind(wz)), float(run2.player._weapon_stats(wz)["dmg"])])
+    check(D.CURSES.size() == 4 and D.CURSE_ORDER.size() == 4, "23.12", "4 blood pacts exist")
+    var bhp: float = run2.boon_hp
+    run2._apply_curse("glass")
+    run2._apply_curse("glass")
+    check(run2.curses_taken.size() == 1 and absf(run2.boon_hp - bhp * 0.8) < 0.001, "23.13", "Glass Pact: -20%% max HP, applied once")
+    run2._open_gamble()
+    var g_open: bool = run2.pick_kind == "gamble"
+    run2.resolve_pick(-1)
+    check(g_open and run2.pick_kind == "", "23.14", "Gambler's Dice mystery event opens a pick (walk away)")
+    run2._open_curse()
+    var cname: String = str(run2.pick_ctx.get("curse", ""))
+    var c_open: bool = run2.pick_kind == "curse" and cname != "" and not run2.curses_taken.has(cname)
+    run2.resolve_pick(-1)
+    check(c_open, "23.15", "shrine curse picker offers a fresh random pact (%s)" % cname)
+    app.quit_to_title()
+    await frames(2)
+    check(D.TRINKET_ORDER.size() == 10 and D.TRINKET_PASSIVE.has("clover_chain"), "23.16", "10 trinkets (4 new start-passive ones)")
+    Save.data["trinkets"]["unlocked"].append("clover_chain")
+    Save.equip_trinket("clover_chain")
+    app.start_run({"no_boon": true, "stage": "clover_park", "mutators": [], "asc": 0, "medal": 0})
+    await frames(6)
+    var run3 = app.run
+    check(int(run3.player.passives.get("clover", 0)) == 1, "23.17", "Clover Chain trinket grants Lucky Clover Lv1 at run start")
+    app.quit_to_title()
+    await frames(2)
+    Save.equip_trinket("clover_chain")
+    Save.reset_progress()
+    for iid in ["armor_4", "amulet_5", "ring_1", "boots_2"]:
+        Save.data["items"][iid] = 1
+        Save.data["items_eq"][str(D.ITEMS[iid]["slot"])] = iid
+    check(Save.item_set_count("slime") == 4 and Save.item_set_procs().has("slime_trail"), "23.18", "Slime set: 4 pieces -> slime_trail proc active")
+    Save.data["items_eq"].erase("boots")
+    Save.data["items_eq"].erase("ring")
+    var ib: Dictionary = Save.item_bonus()
+    check(Save.item_set_count("slime") == 2 and ib.has("hp") and float(ib["hp"]) >= 0.10, "23.19", "Slime set: 2 pieces give +10%% HP")
+    Save.add_coins(555)
+    var txt: String = Save.export_text()
+    Save.reset_progress()
+    var imp_ok: bool = Save.import_text(txt)
+    var imp_bad: bool = Save.import_text("not a save at all")
+    check(imp_ok and Save.coins() == 555 and not imp_bad, "23.20", "save export/import round-trips (coins %d)" % Save.coins())
+    Save.reset_progress()
+    Save.flush_run({"stage": "clover_park", "hero": "pip", "kills": 321, "level": 9, "win": true, "time": 61.0})
+    check(int(Save.data["boards"].get("clover_park", {}).get("kills", 0)) == 321 and int(Save.data["hero_boards"].get("pip", {}).get("wins", 0)) == 1, "23.21", "local leaderboards record stage + hero bests")
+    app.goto("achievements")
+    await frames(2)
+    app.screens._set_ach_tab("records")
+    await frames(2)
+    check(app.screens.ach_tab == "records", "23.22", "Records (leaderboard) tab builds")
+    app.screens._set_ach_tab("awards")
+    Save.reset_progress()
+    app.quit_to_title()
+    await frames(2)
+    app.start_run({"sandbox": true, "no_boon": true, "stage": "clover_park", "starter": "kite", "starter_evo": 2, "chaos": false, "medal": 0, "asc": 0, "mutators": []})
+    await frames(6)
+    var run4 = app.run
+    var wk4 = run4._owned_weapon("kite")
+    check(run4.sandbox and wk4 != null and int(wk4["evo"]) == 2, "23.23", "sandbox run: custom starter weapon at evolved tier")
+    run4._evolution_cutin("Test Blade", "w_spire", "EVOLVED!")
+    await frames(2)
+    check(run4.hud.evo_panel != null and run4.hud.evo_panel.visible, "23.24", "evolution cut-in banner shows")
+    run4.boss_roster = ["phantom_king"]
+    run4.boss_kill_targets = [1]
+    run4.boss_index = 0
+    run4.spawn_boss()
+    check(run4.boss_on and str(run4.boss_def["name"]) == "Phantom King", "23.25", "Phantom King boss spawns")
+    app.quit_to_title()
+    await frames(2)
+    Save.data["stages"]["best"]["sky_citadel"] = {"cleared": true, "best_time": 100.0}
+    app.start_run({"stage": "castle_crypt", "no_boon": true, "mutators": [], "asc": 0, "medal": 0})
+    await frames(6)
+    var run5 = app.run
+    check(str(run5.stage["biome"]) == "castle" and run5.hazard_kind == "bolt" and str(run5.hazard_name) == "HAUNT!" and int(run5.world.tile_names[0]) == 32 and run5.weapon_pool.has("moon"), "23.26", "Castle Crypt boots: castle biome, HAUNT! hazard, tile row 8, castle weapon pool")
+    app.quit_to_title()
+    await frames(2)
+    Save.set_setting("keys", {"ult": KEY_Q})
+    app.input_setup()
+    var kb_ok: bool = app._key_for("ult", KEY_SPACE) == KEY_Q
+    Save.set_setting("keys", {})
+    app.input_setup()
+    check(kb_ok and app._key_for("ult", KEY_SPACE) == KEY_SPACE, "23.27", "key rebinding overrides a default key and resets cleanly")
+    app.goto("settings")
+    app.screens.open_settings_tab("keys")
+    await frames(2)
+    check(app.screens.settings_tab == "keys", "23.28", "Settings > Keys tab builds")
+    app.screens.open_settings_tab("audio")
+    app.goto("title")
     Save.reset_progress()
 
 func _t_corrupt() -> void:

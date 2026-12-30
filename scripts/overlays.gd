@@ -15,6 +15,8 @@ var browser_box: Control
 var boon_box: Control
 var tutorial_box: Control
 var pick_box: Control
+var webstart_box: Control
+var _cb_web: Callable
 var _cb_pick2: Callable
 var _cb_skip2: Callable
 var _last_stats := {}
@@ -94,6 +96,8 @@ func _count_to(lbl: Label, target: float, prefix: String = "", suffix: String = 
     tw.tween_method(func(v: float): lbl.text = prefix + str(int(round(v))) + suffix, 0.0, target, 0.55).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 
 func state() -> String:
+    if webstart_box != null:
+        return "webstart"
     if levelup_box != null:
         return "levelup"
     if results_box != null:
@@ -169,6 +173,47 @@ func hide_all() -> void:
     hide_boon()
     hide_tutorial()
     hide_pick()
+
+## First-run web gate: browsers need a tap before audio can start.
+func show_web_start(on_go: Callable) -> void:
+    hide_web_start()
+    _cb_web = on_go
+    var box := _dim_box()
+    var col := Ui.vbox(16)
+    col.position = Vector2(_vs().x * 0.5 - 290.0, _vs().y * 0.5 - 300.0)
+    col.size = Vector2(580, 600)
+    box.add_child(col)
+    var logo := Ui.label("HORDE!.io", 72, Color("ffd23f"), 20)
+    logo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    col.add_child(logo)
+    var sub := Ui.label("tiny blobs, big hordes", 28, Color("ff9fd0"), 8)
+    sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    col.add_child(sub)
+    var tip1 := Ui.label("Tap the button to wake the game up!", 26, Color.WHITE, 8)
+    tip1.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    tip1.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    col.add_child(tip1)
+    var tip2 := Ui.label("Sound turns on after your first tap. On a phone, play in portrait.", 22, Color(1, 1, 1, 0.85), 6)
+    tip2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    tip2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    col.add_child(tip2)
+    var go := Ui.button("START!", Color("4caf50"), 380.0, 120.0, 44)
+    go.pressed.connect(_on_web_start_pressed)
+    var wrap := Ui.hbox(0)
+    wrap.alignment = BoxContainer.ALIGNMENT_CENTER
+    wrap.add_child(go)
+    col.add_child(wrap)
+    webstart_box = box
+    _pop(col, box)
+
+func _on_web_start_pressed() -> void:
+    if _cb_web.is_valid():
+        _cb_web.call()
+
+func hide_web_start() -> void:
+    if webstart_box != null:
+        webstart_box.queue_free()
+        webstart_box = null
 
 # ------------------------------------------------------------ boons / tutorial
 func show_boon(choices: Array, on_pick: Callable) -> void:
@@ -678,6 +723,11 @@ func show_results(stats: Dictionary, on_retry: Callable, on_return: Callable) ->
         var tl2 := Ui.label("HERO TRIAL COMPLETE! +500 coins & Trial skin", 24, Color("ff9f43"), 7)
         tl2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
         col.add_child(tl2)
+    var us: String = str(stats.get("unlocked_stage", ""))
+    if us != "":
+        var ul := Ui.label("NEW STAGE UNLOCKED:  %s" % str(D.stage(us)["name"]).to_upper(), 26, Color("ffd23f"), 8)
+        ul.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        col.add_child(ul)
     var ach: Array = stats.get("new_achievements", [])
     if not ach.is_empty():
         var names := []

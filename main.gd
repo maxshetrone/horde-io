@@ -42,14 +42,32 @@ func _ready() -> void:
         st.start(args.has("--shots"), args.has("--soak"))
     else:
         goto("title")
+        if OS.has_feature("web"):
+            overlays.visible = true
+            overlays.show_web_start(_on_web_start)
 
 func input_setup() -> void:
-    _bind_move("move_left", [KEY_A, KEY_LEFT], JOY_BUTTON_DPAD_LEFT, JOY_AXIS_LEFT_X, -1.0)
-    _bind_move("move_right", [KEY_D, KEY_RIGHT], JOY_BUTTON_DPAD_RIGHT, JOY_AXIS_LEFT_X, 1.0)
-    _bind_move("move_up", [KEY_W, KEY_UP], JOY_BUTTON_DPAD_UP, JOY_AXIS_LEFT_Y, -1.0)
-    _bind_move("move_down", [KEY_S, KEY_DOWN], JOY_BUTTON_DPAD_DOWN, JOY_AXIS_LEFT_Y, 1.0)
-    _bind_simple("pause", [KEY_ESCAPE, KEY_P], JOY_BUTTON_START)
+    _bind_move("move_left", _keys_or("move_left", [KEY_A, KEY_LEFT]), JOY_BUTTON_DPAD_LEFT, JOY_AXIS_LEFT_X, -1.0)
+    _bind_move("move_right", _keys_or("move_right", [KEY_D, KEY_RIGHT]), JOY_BUTTON_DPAD_RIGHT, JOY_AXIS_LEFT_X, 1.0)
+    _bind_move("move_up", _keys_or("move_up", [KEY_W, KEY_UP]), JOY_BUTTON_DPAD_UP, JOY_AXIS_LEFT_Y, -1.0)
+    _bind_move("move_down", _keys_or("move_down", [KEY_S, KEY_DOWN]), JOY_BUTTON_DPAD_DOWN, JOY_AXIS_LEFT_Y, 1.0)
+    var pkeys: Array = _keys_or("pause", [KEY_ESCAPE, KEY_P])
+    if not pkeys.has(KEY_ESCAPE):
+        pkeys.append(KEY_ESCAPE)
+    _bind_simple("pause", pkeys, JOY_BUTTON_START)
+    _bind_simple("ult", _keys_or("ult", [KEY_SPACE]), JOY_BUTTON_X)
+    _bind_simple("dash", _keys_or("dash", [KEY_SHIFT]), JOY_BUTTON_B)
     _bind_simple("cheat", [KEY_QUOTELEFT, KEY_ASCIITILDE], -1)
+
+## Rebindable keys: saved per action in settings.keys (defaults used otherwise).
+func _key_for(action: String, def: int) -> int:
+    return int(Save.setting("keys", {}).get(action, def))
+
+func _keys_or(action: String, def: Array) -> Array:
+    var keys: Dictionary = Save.setting("keys", {})
+    if keys.has(action):
+        return [int(keys[action])]
+    return def.duplicate()
 
 func _bind_move(action: String, keys: Array, joy_btn: int, axis: int, aval: float) -> void:
     if InputMap.has_action(action):
@@ -92,6 +110,11 @@ func goto(name: String) -> void:
 func toast(text: String) -> void:
     overlays.visible = true
     overlays.toast(text)
+
+func _on_web_start() -> void:
+    overlays.hide_web_start()
+    if screens != null and screens.cur != "":
+        screens.show_screen(screens.cur)
 
 func quit_game() -> void:
     Save.save_now()
@@ -351,6 +374,10 @@ func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventKey and event.pressed and not event.echo:
         var k: int = int(event.physical_keycode)
         var odo: String = overlays.state()
+        if odo == "webstart":
+            _on_web_start()
+            get_viewport().set_input_as_handled()
+            return
         if k == KEY_F11:
             if cur_screen == "run":
                 if odo == "":
@@ -359,12 +386,12 @@ func _unhandled_input(event: InputEvent) -> void:
                 toggle_fullscreen()
             get_viewport().set_input_as_handled()
             return
-        if odo == "" and cur_screen == "run" and k == KEY_SPACE:
+        if odo == "" and cur_screen == "run" and k == _key_for("ult", KEY_SPACE):
             if run != null:
                 run.try_ult()
             get_viewport().set_input_as_handled()
             return
-        if odo == "" and cur_screen == "run" and k == KEY_SHIFT:
+        if odo == "" and cur_screen == "run" and k == _key_for("dash", KEY_SHIFT):
             if run != null:
                 run.try_dash()
             get_viewport().set_input_as_handled()
@@ -400,11 +427,11 @@ func _unhandled_input(event: InputEvent) -> void:
                 get_viewport().set_input_as_handled()
             return
         if odo == "pause":
-            if k == KEY_ESCAPE or k == KEY_P:
+            if k == KEY_ESCAPE or k == _key_for("pause", KEY_P):
                 _resume()
             get_viewport().set_input_as_handled()
             return
-        if odo == "" and cur_screen == "run" and (k == KEY_ESCAPE or k == KEY_P):
+        if odo == "" and cur_screen == "run" and (k == KEY_ESCAPE or k == _key_for("pause", KEY_P)):
             _on_pause_pressed()
             get_viewport().set_input_as_handled()
             return

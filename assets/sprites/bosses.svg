@@ -1,5 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="2688" height="384" viewBox="0 0 2688 384">
+<svg xmlns="http://www.w3.org/2000/svg" width="3072" height="384" viewBox="0 0 3072 384">
 <defs>
+<linearGradient id="g_pk_body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D8C0FF"/><stop offset="1" stop-color="#6A3AB8"/></linearGradient>
 <linearGradient id="g_bkw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B9F78A"/><stop offset="1" stop-color="#47AC37"/></linearGradient>
 <linearGradient id="g_gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE87A"/><stop offset="1" stop-color="#FFA51E"/></linearGradient>
 <linearGradient id="g_cone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB968"/><stop offset="1" stop-color="#E2601F"/></linearGradient>
@@ -158,5 +159,26 @@
   <ellipse cx="120" cy="200" rx="13" ry="8" fill="#FF7FA8" opacity="0.45"/>
   <ellipse cx="264" cy="200" rx="13" ry="8" fill="#FF7FA8" opacity="0.45"/>
   <path d="M60 120 Q76 108 92 120 M292 120 Q308 108 324 120" fill="none" stroke="#BFF3FF" stroke-width="7" stroke-linecap="round"/>
+</g>
+<!-- PHANTOM KING -->
+<g transform="translate(2688,0)">
+  <path d="M192 60 C 118 60 94 118 94 176 L 94 296 Q 118 318 140 296 Q 164 274 184 296 Q 192 304 200 296 Q 220 274 244 296 Q 266 318 290 296 L 290 176 C 290 118 266 60 192 60 Z" fill="url(#g_pk_body)" stroke="#2B2140" stroke-width="12"/>
+  <ellipse cx="76" cy="204" rx="26" ry="36" fill="url(#g_pk_body)" stroke="#2B2140" stroke-width="11"/>
+  <ellipse cx="308" cy="204" rx="26" ry="36" fill="url(#g_pk_body)" stroke="#2B2140" stroke-width="11"/>
+  <ellipse cx="192" cy="240" rx="58" ry="38" fill="#FFFFFF" opacity="0.18"/>
+  <path d="M126 70 L142 18 L168 48 L192 6 L216 48 L242 18 L258 70 Q 226 56 192 56 Q 158 56 126 70 Z" fill="url(#g_gold)" stroke="#2B2140" stroke-width="10" stroke-linejoin="round"/>
+  <circle cx="192" cy="30" r="9" fill="#FF5F6F" stroke="#2B2140" stroke-width="5"/>
+  <ellipse cx="156" cy="152" rx="17" ry="24" fill="#FFFFFF" stroke="#2B2140" stroke-width="8"/>
+  <ellipse cx="228" cy="152" rx="17" ry="24" fill="#FFFFFF" stroke="#2B2140" stroke-width="8"/>
+  <circle cx="159" cy="160" r="10" fill="#2B2140"/>
+  <circle cx="231" cy="160" r="10" fill="#2B2140"/>
+  <circle cx="155" cy="151" r="4.5" fill="#FFFFFF"/>
+  <circle cx="227" cy="151" r="4.5" fill="#FFFFFF"/>
+  <ellipse cx="122" cy="196" rx="14" ry="9" fill="#FF8FB0" opacity="0.5"/>
+  <ellipse cx="262" cy="196" rx="14" ry="9" fill="#FF8FB0" opacity="0.5"/>
+  <path d="M158 214 Q 192 244 226 214" fill="none" stroke="#2B2140" stroke-width="9" stroke-linecap="round"/>
+  <path d="M170 226 L 176 240 M 192 232 L 192 246 M 214 226 L 208 240" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.8"/>
+  <circle cx="330" cy="120" r="20" fill="url(#g_gold)" stroke="#2B2140" stroke-width="8"/>
+  <circle cx="330" cy="120" r="8" fill="#FFE066" stroke="#2B2140" stroke-width="4"/>
 </g>
 </svg>

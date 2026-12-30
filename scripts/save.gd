@@ -52,6 +52,8 @@ func defaults() -> Dictionary:
         "starter_pick": {},
         "dgauntlet": {"date": ""},
         "rush": {"best_time": 0.0, "wins": 0},
+        "boards": {},
+        "hero_boards": {},
         "history": [],
         "challenge": {"date": "", "done": false},
         "weekly": {"key": "", "done": false},
@@ -68,7 +70,7 @@ func defaults() -> Dictionary:
             "elites": 0, "evolutions": 0, "chests_opened": 0, "dailies_done": 0, "best_level": 0,
             "best_od": 0, "daily_runs": 0, "chaos_clears": 0, "training_max": 0, "mastery_max": 0, "rush_wins": 0,
             "items_owned": 0, "item_max_level": 0, "wm_max": 0, "asc_best": 0},
-        "settings": {"music": 0.8, "sfx": 0.9, "shake": true, "damage_numbers": true, "joystick": "dynamic", "chaos": false, "fullscreen": false, "vibration": true, "pet": "", "mutators": [], "tutorial_done": false, "hints": true, "text_scale": 1.0, "recent_seeds": [], "colorblind": false, "reduce_flash": false, "auto_pick": false},
+        "settings": {"music": 0.8, "sfx": 0.9, "shake": true, "damage_numbers": true, "joystick": "dynamic", "chaos": false, "fullscreen": false, "vibration": true, "pet": "", "mutators": [], "tutorial_done": false, "hints": true, "text_scale": 1.0, "recent_seeds": [], "colorblind": false, "reduce_flash": false, "auto_pick": false, "keys": {}},
         "cheats": {"god": false, "one_hit": false, "xp_mult": 1, "gold_mult": 1, "game_speed": 1.0, "unlock_all": false},
     }
 
@@ -130,6 +132,29 @@ func touch() -> void:
     dirty = true
     _save_t = 0.25
 
+# ------------------------------------------------------------ save export / import
+## Full save as a single JSON string (for clipboard / file backups - especially handy on the web build).
+func export_text() -> String:
+    save_now()
+    return JSON.stringify(data)
+
+## Import a save from JSON text. Returns false if the text isn't a valid Horde!.io save.
+func import_text(txt: String) -> bool:
+    if txt.strip_edges() == "":
+        return false
+    var jp := JSON.new()
+    if jp.parse(txt) != OK:
+        return false
+    var parsed = jp.data
+    if typeof(parsed) != TYPE_DICTIONARY:
+        return false
+    if not parsed.has("version") or not parsed.has("settings") or not parsed.has("stages"):
+        return false
+    data = _merge(parsed, defaults())
+    ensure_daily()
+    save_now()
+    return true
+
 # ------------------------------------------------------------ coins
 func coins() -> int:
     return int(data["coins"])
@@ -171,8 +196,26 @@ func unlock_hero(id: String) -> bool:
     touch()
     return true
 
+## Chapter progression: a stage is unlocked by CLEARING the stage before it (no coin cost).
 func stage_unlocked(id: String) -> bool:
-    return data["stages"]["unlocked"].has(id) or bool(data["cheats"].get("unlock_all", false))
+    if bool(data["cheats"].get("unlock_all", false)):
+        return true
+    if data["stages"]["unlocked"].has(id):
+        return true
+    var i := D.stage_index(id)
+    if i <= 0:
+        return true
+    return stage_cleared(str(D.STAGES[i - 1]["id"]))
+
+func stage_cleared(id: String) -> bool:
+    return bool(data["stages"]["best"].get(id, {}).get("cleared", false))
+
+## Name of the stage that must be cleared to unlock the given stage ("" for the first / unlocked).
+func stage_requirement(id: String) -> String:
+    var i := D.stage_index(id)
+    if i <= 0 or stage_unlocked(id):
+        return ""
+    return str(D.STAGES[i - 1]["name"])
 
 func stage_selected() -> String:
     return str(data["stages"]["selected"])
@@ -184,14 +227,20 @@ func select_stage(id: String) -> bool:
     touch()
     return true
 
+var pending_unlock := ""
+
+## Adds a stage to the unlocked list (used by cheats / legacy saves). No coin cost.
 func unlock_stage(id: String) -> bool:
-    if stage_unlocked(id):
-        return false
-    if not spend(int(D.stage(id)["cost"])):
+    if data["stages"]["unlocked"].has(id):
         return false
     data["stages"]["unlocked"].append(id)
     touch()
     return true
+
+func take_pending_unlock() -> String:
+    var u := pending_unlock
+    pending_unlock = ""
+    return u
 
 func stage_best(id: String) -> Dictionary:
     return data["stages"]["best"].get(id, {"cleared": false, "best_time": 0.0})
@@ -203,6 +252,12 @@ func mark_stage_cleared(id: String, t: float) -> void:
         b["best_time"] = t
     b["cleared"] = true
     bests[id] = b
+    var i := D.stage_index(id)
+    if i >= 0 and i + 1 < D.STAGES.size():
+        var nid: String = str(D.STAGES[i + 1]["id"])
+        if not data["stages"]["unlocked"].has(nid):
+            data["stages"]["unlocked"].append(nid)
+            pending_unlock = nid
     touch()
 
 # ------------------------------------------------------------ training / chaos / challenge / rebirth
@@ -851,7 +906,40 @@ func item_bonus() -> Dictionary:
             var sb: Dictionary = D.ITEM_SET_BONUS[tier]
             for k in sb:
                 out[k] = float(out.get(k, 0.0)) + float(sb[k])
+    for set_id in D.ITEM_SET_ORDER:
+        if item_set_count(set_id) >= 2:
+            var b2: Dictionary = D.ITEM_SETS[set_id]["b2"]
+            for k2 in b2:
+                out[k2] = float(out.get(k2, 0.0)) + float(b2[k2])
     return out
+
+## How many pieces of a named item set are equipped right now?
+func item_set_count(set_id: String) -> int:
+    if not D.ITEM_SETS.has(set_id):
+        return 0
+    var n := 0
+    for id in D.ITEM_SETS[set_id]["pieces"]:
+        var slot: String = str(D.ITEMS[id]["slot"])
+        if item_equipped(slot) == id and item_level(id) > 0:
+            n += 1
+    return n
+
+## Active 4-piece set procs for the current equipment (read by run.gd / player.gd).
+func item_set_procs() -> Array:
+    var out := []
+    for set_id in D.ITEM_SET_ORDER:
+        if item_set_count(set_id) >= 4:
+            out.append(str(D.ITEM_SETS[set_id]["proc"]))
+    return out
+
+## Lines shown on the Items screen: legendary tiers + named set progress.
+func item_set_lines_all() -> Array:
+    var lines := item_set_lines()
+    for set_id in D.ITEM_SET_ORDER:
+        var sd: Dictionary = D.ITEM_SETS[set_id]
+        var n := item_set_count(set_id)
+        lines.append("%s (%d/4): %s | %s" % [str(sd["name"]), n, str(sd["b2_text"]), str(sd["proc_text"])])
+    return lines
 
 func equipped_legendaries() -> int:
     var n := 0
@@ -954,10 +1042,12 @@ func asc_pick(id: String) -> int:
         return 0
     return clampi(int(data["stages"].get("asc_pick", {}).get(id, 0)), 0, asc_max_avail())
 
-## Asc 1-5 unlock with Mycelium Core; Asc 6-10 need Sky Citadel cleared too.
+## Asc 1-5 unlock with Mycelium Core; Asc 6-10 need Sky Citadel cleared; Asc 11-15 need Throne of Shadows.
 func asc_max_avail() -> int:
-    if bool(data["stages"]["best"].get("sky_citadel", {}).get("cleared", false)) or bool(cheat("unlock_all", false)):
+    if bool(data["stages"]["best"].get("throne_of_shadows", {}).get("cleared", false)) or bool(cheat("unlock_all", false)):
         return D.ASC_MAX
+    if bool(data["stages"]["best"].get("sky_citadel", {}).get("cleared", false)):
+        return 10
     return 5
 
 func cycle_asc_pick(id: String) -> int:
@@ -1385,6 +1475,17 @@ func flush_run(rs: Dictionary) -> Array:
         if float(rb.get("best_time", 0.0)) <= 0.0 or rt < float(rb["best_time"]):
             rb["best_time"] = rt
     var sid: String = str(rs.get("stage", "clover_park"))
+    if not pract:
+        var bd: Dictionary = data["boards"].get(sid, {})
+        bd["kills"] = maxi(int(bd.get("kills", 0)), int(rs.get("kills", 0)))
+        bd["level"] = maxi(int(bd.get("level", 0)), int(rs.get("level", 1)))
+        data["boards"][sid] = bd
+        var hb: Dictionary = data["hero_boards"].get(hid, {})
+        hb["kills"] = maxi(int(hb.get("kills", 0)), int(rs.get("kills", 0)))
+        hb["level"] = maxi(int(hb.get("level", 0)), int(rs.get("level", 1)))
+        if rs.get("win", false):
+            hb["wins"] = int(hb.get("wins", 0)) + 1
+        data["hero_boards"][hid] = hb
     var hist: Array = data["history"]
     hist.push_front({"stage": sid, "hero": hid, "win": bool(rs.get("win", false)), "time": float(rs.get("time", 0.0)), "kills": int(rs.get("kills", 0)), "coins": int(rs.get("coins_total", 0))})
     while hist.size() > 10:

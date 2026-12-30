@@ -1,0 +1,51 @@
+# Changelog
+
+All notable changes to Horde!.io are documented here.
+The version format is **v[major].[minor].[patch]** (current version lives in `scripts/data.gd` → `VERSION`,
+`project.godot` → `config/version`, and is shown on the title screen and Settings ▸ Data).
+
+## v0.23.0 - Content & infrastructure update
+
+### New content
+- **Hero #11 "Boo"** (12,000 coins) - a friendly phantom with *Poltergeist* (dash cooldown -40%) and the
+  *Soul Swarm* ultimate (chilly burst + heal). New hero sprite column + arms added to the rounder heroes.
+- **Castle of Shadows biome** + **stages 20-22**: Castle Crypt, Haunted Halls, Throne of Shadows - new tile set,
+  four new props (candle, armor stand, cobweb, ghost crystal), the **HAUNT!** bolt hazard, its own weapon pool,
+  music variant and 3 new achievements (49 total).
+- **Boss #8 "Phantom King"** - blinks through walls, will-o-wisp fans, ghost healers, rain of soul bolts.
+  Boss Rush is now 8 bosses.
+- **Weapon FUSION (tier 3)**: combine two *evolved* weapons into a fused weapon - 8 recipes
+  (Storm Pipe, Lava Breaker, Gumball Hurricane, Petal Cyclone, Frostfire Field, Black Moon, Ricochet Top,
+  Toy Fortress). Fusion cards show up in the level-up picker with a FUSION cut-in banner.
+- **4 Blood Pacts** (was 1): Blood, Glass, Greed and Frenzy - shrines and cursed chests offer random ones.
+- **4 new trinkets** (10 total): Clover Chain, Iron Shell, Scope Sight, Zoom Springs (start with a passive Lv 1).
+- **2 new mystery events**: the Gambler's Dice (50/50 coin bet) and the Cursed Chest (+1 level-up, +coins, random pact).
+- **Named item sets with real effects** (Slime / Astro / Forge): 2 pieces give stats, 4 pieces give a unique proc
+  (goo-trail puddles on kills, a star that falls on a foe every 8s, -15% damage taken).
+
+### New systems & modes
+- **Chapter progression**: stages now unlock by *clearing the previous stage* - no coin costs. Results announce
+  "NEW STAGE UNLOCKED" and locked cards tell you what to clear.
+- **Rule-changing Ascension 11-15** (gated behind Throne of Shadows): no hearts / enemies take -20% damage /
+  revives disabled / random blood pact at start / enemy speed ramps +1% every 5s.
+- **Local leaderboards** (Awards ▸ Records): per-stage best time/medal/asc/kills/level, per-hero bests,
+  Boss Rush + Weekly Endless + Overdrive records.
+- **SANDBOX runs** on the Stages screen: pick stage, hero, starter weapon and Chaos - no rewards recorded.
+- **CHAOS LOADOUT**: one-tap random run - random hero/stage, a random EVOLVED starter weapon, 2 random mutators, Chaos.
+- **Evolution cut-in**: slow-mo, flash and a big EVOLVED! / MUTATED! / FUSED! banner with the weapon icon.
+- **Key rebinding** (Settings ▸ Keys): move, pause, ultimate and dash, saved per device; Reset to Defaults.
+- **Save export/import** (Settings ▸ Data): copy the whole save to the clipboard / import it back.
+- **First-run web gate**: a "tap to start" screen on the browser build (unlocks audio, portrait hint).
+- **PWA enabled** on the web export (installable / offline-capable).
+
+### Infrastructure
+- **CI self-test gate**: the GitHub Pages workflow now runs the headless self-test (220+ checks) before
+  exporting; a failing test blocks the deploy.
+- Fixed the prop sprite manifest so desert/snow/lava/marsh/toy/sky props reference the correct sheet cells.
+- Version numbers started at v0.23.0 (continuing the DESIGN.md log 22.x numbering).
+
+## v0.22.0 and earlier
+
+See [`DESIGN.md`](DESIGN.md) - the development log documents every earlier milestone (logs 1.x through 22.x:
+core loop, heroes, weapons, evolutions, biomes, bosses, meta progression, Overdrive, Chaos, daily/weekly
+challenges and everything else up to the sky biome update).
