@@ -1,0 +1,60 @@
+# Exports the Godot project as a Web (HTML5) build and publishes it to GitHub Pages.
+#
+# One-time setup: in the repository go to Settings > Pages and set
+# "Build and deployment > Source" to "GitHub Actions". After that every push
+# to main re-exports and redeploys the playable browser build.
+name: Deploy web build to GitHub Pages
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: "4.8"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      # Pre-built image with Godot ${GODOT_VERSION} + its web export templates.
+      image: barichello/godot-ci:4.8
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up export templates
+        run: |
+          mkdir -v -p ~/.local/share/godot/export_templates/
+          mv /root/.local/share/godot/export_templates/${GODOT_VERSION}.stable ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+
+      - name: Export web build
+        run: |
+          mkdir -v -p build/web
+          godot --headless --import
+          godot --headless --export-release "Web" build/web/index.html
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,680 @@
+# Horde!.io - Design Document (Milestone 1 build)
+
+An original, fully offline, fan-style take on the top-down horde-survival genre. No assets, names,
+UI copy or data from any commercial game are used: all art is hand-authored SVG, all audio is
+synthesized at runtime, and every hero, weapon, enemy, boss, stage and line of text is original.
+
+Engine: Godot 4.8 (GL Compatibility) - GDScript only - Portrait 720x1280 logical (canvas_items, expand).
+
+## How to run
+
+- Editor / normal play: open the project folder in Godot 4.8 and press Play (F5).
+- Headless self-test: `godot --path . --headless --fixed-fps 60 -- --selftest`
+  (exit code 0 = pass; prints `ok <id> <what>` / `FAIL <id> <what>` and `SELFTEST PASS (n checks)`).
+- Windowed self-test + screenshots: `godot --path . --fixed-fps 60 -- --selftest --shots`
+  (PNG screenshots of every screen go to `user://shots/`; in `--shots` mode the exhaustive 72-mode
+  weapon matrix (24 weapons x base/evolve/mutate) is trimmed to 3 weapons x 3 modes so the screenshot
+  pass stays quick - the headless run always covers all of them).
+- Performance soak: add `--soak` to the headless run (spawns 350+ enemies with evolved weapons).
+
+## Controls
+
+- Move: WASD / arrows / gamepad left stick + d-pad / touch-drag (or mouse-drag) the left ~64% of the screen (virtual joystick).
+- Auto-fire is always on; weapons pick the nearest targets themselves.
+- Pause: Esc / P / gamepad Start / HUD button.
+- Level-up cards: click or keys 1 / 2 / 3, reroll with R.
+- Cheats: `~` (backquote) in a run opens the cheat panel; in menus it opens Settings > Cheats. Esc closes panels.
+- Revive prompt: Enter = revive, Esc = give up.
+- Fullscreen: F11 anytime (or the Settings > Game > Fullscreen toggle). The HUD and menus rebuild themselves to fit
+  the new window size (including on manual window resizes).
+- Ultimate: Space in a run, or the round lightning button at the bottom-right of the HUD. Charge fills with kills
+  (45 kills for a full cast).
+- Dash: Shift, the boots button above the ultimate button, or gamepad B/LB. 0.16s burst with brief invulnerability,
+  2.4s cooldown (the HUD shows the remaining seconds).
+- Gamepad: left stick/D-pad move, Start pauses, X/RB casts the ultimate, B/LB dashes, A/X/Y pick boon and level-up
+  cards 1-3, RB rerolls, A/B confirm/cancel the revive prompt.
+
+## Visual direction
+
+Bright cartoony casual-mobile look. Everything visible is sprite art loaded from SVG sheets through
+`scripts/sprites.gd` (AtlasTexture regions + anchors + kit rects). Palette: ink `#2B2140`,
+sky `#4FC3F7`, grass `#7ED957`, sun yellow `#FFD23F`, candy pink `#FF6FAE`, tangerine `#FF9F43`,
+grape `#9B5DE5`, teal `#2EC4B6`. Text is a rounded system font (SystemFont fallback chain) with thick
+ink outlines. All UI uses the 9-slice kit sheet (`assets/ui/kit.svg`): chunky buttons with pressed bounce,
+cream panels/cards, rarity-tinted cards, pills, badges, slots, banners, joystick, chests, logo burst.
+
+## Heroes (9) - all playable in this build
+
+| Hero | Trait | HP | Spd | Dmg | AtkSpd | Crit | Start weapon | Unlock |
+|---|---|---|---|---|---|---|---|---|
+| Pip | Beginner's Luck: +15% XP | 100 | 260 | x1.00 | x1.00 | 5% | Gumdrop Blaster | Free |
+| Bramble | Regrowth: +0.5 HP/s | 110 | 250 | x1.00 | x1.00 | 5% | Petal Storm | 400 |
+| Volt | Overclock: -12% cooldowns | 85 | 270 | x0.95 | x1.12 | 5% | Zap Coil | 900 |
+| Mochi | Chill Aura: foes within 120px slowed 12% | 90 | 280 | x1.05 | x1.00 | 8% | Snowcone Slinger | 1,400 |
+| Boulder | Thick Skin: armor 2 | 140 | 235 | x1.10 | x0.90 | 5% | Quake Hammer | 2,200 |
+| Nyx | Night Owl: crits deal x2.5 | 80 | 275 | x1.15 | x1.05 | 15% | Moon Orb | 3,200 |
+| Honey | Sweet Aura: nearby foes slowed 15% + 0.3 HP/s regen | 95 | 255 | x1.00 | x1.00 | 5% | Bee Buddy | 4,500 |
+| Dizzy | Tricky Crits: +10% crit chance, +8% move speed | 90 | 281 | x1.00 | x1.05 | 15% | Spinning Top | 6,000 |
+| Splash | Cozy Glow: +20% XP from gems + 0.2 HP/s regen | 88 | 268 | x1.05 | x1.00 | 5% | Firefly Jar | 8,000 |
+
+Base: crit x2, pickup radius 90px, 1 free revive per run (+1 with Guardian Angel gear). Heroes can be
+trained (+2% dmg & HP per level, Upgrades > Training).
+
+## Weapons (24) + two evolution paths each (weapon Lv 5 + paired passive at max Lv -> golden EVOLVE card for the primary path, "MUTATE" card for the alternate)
+
+| Weapon | Kind | Evolution | Passive | Evolution effect |
+|---|---|---|---|---|
+| Gumdrop Blaster | pellets at nearest | Bubblegum Barrage | Trigger Finger | 3 sticky splash pellets, slow |
+| Petal Storm | orbiting petals | Hurricane Bloom | Magnet Pal | 6 giant petals, knockback, shockwave ring |
+| Zap Coil | chain lightning | Storm Spire | Lucky Clover | 6 jumps, stun, crits per jump |
+| Quake Hammer | AoE slam | Tectonic Slam | Muscle Juice | bigger slam + magma cracks |
+| Snowcone Slinger | lobbed chill AoE | Avalanche Split | Big Brain | shatters into 4 shards |
+| Moon Orb | piercing orb | Eclipse Barrage | Split Shot | 3 big orbs |
+| Bee Buddy | homing dart + gem vacuum | Hive Queen | Coin Purse | 3 bees, big vacuum |
+| Spinning Top | boomerang pierce | Tornado Top | Zoom Boots | 2 tops that pull enemies in |
+| Drip Sprinkler | drop puddles | Geyser Garden | Hard Hat | puddles erupt in geysers |
+| Firefly Jar | lobbed burn zone | Sunburst Jar | Iron Guts | bigger jar, searing burn |
+| Bubble Pipe | cone of fizzy bubbles at nearest | Bubble Storm | Chunky Rounds | wide cone, pierce 3, knockback |
+| Comet Caller | comet strike on a random foe (telegraphed blast) | Star Shower | Whetstone | 3 comets per call, bigger blasts |
+| Pocket Turret | deploys a stationary auto-turret (max 8, replaces oldest) | Gatling Nest | Trigger Finger | 2 turrets, fire every 0.3s, longer life |
+| Vortex Orb | telegraphed purple vortex that pulls foes in and grinds them | Singularity | Chunky Rounds | 2 giant vortices, crushing pull |
+| Bouncy Ball | ricochets between enemies (bounces at Lv 3 & 5, extra ball) | Pinball Panic | Zoom Boots | 2 faster balls, 6 bounces |
+| Storm Kite | chain lightning arcs | Thunder Kite | Lucky Clover | 6 arcs, stun, crits per jump |
+| Pinwheel | orbiting pinwheel blades (knockback) | Turbo Pinwheel | Trigger Finger | 4 fast blades that swat foes away |
+| Tea Kettle | drop scalding tea puddles (burn) | Boiling Over | Hard Hat | big pools, hotter burn, steam pulses |
+
+Alternate evolutions ("MUTATE" cards - same level-5 trigger, different passive):
+
+| Weapon | Alt evolution | Passive | Effect |
+|---|---|---|---|
+| Gumdrop Blaster | Gumball Gatling | Muscle Juice | relentless stream of fast pellets |
+| Petal Storm | Wide Orbit | Scope Lens | huge slow 5-petal ring (r190) |
+| Zap Coil | Chain Reaction | Whetstone | 5 jumps, no falloff, can crit |
+| Quake Hammer | Ground Zero | Zoom Boots | giant knockback slam, fast cooldown |
+| Snowcone Slinger | Frost Field | Mosquito Pal | huge splash, 55% slow for 3.5s |
+| Moon Orb | Big Moon | Chunky Rounds | one giant fast piercing orb |
+| Bee Buddy | Bee Swarm | Split Shot | 3 bees per volley, fast |
+| Spinning Top | Razor Top | Trigger Finger | fast long-range saw |
+| Drip Sprinkler | Frost Sprinkler | Scope Lens | huge freezing puddles (slow) |
+| Firefly Jar | Bonfire Blast | Firecracker | gigantic burst + long burn |
+| Bubble Pipe | Bubble Lance | Whetstone | narrow piercing bubble jet |
+| Comet Caller | Meteor Shower | Trigger Finger | 5 small comets per call |
+| Pocket Turret | Sniper Post | Scope Lens | one long-range turret, piercing shots |
+| Vortex Orb | Pulse Well | Hard Hat | rapid small vortexes that keep foes stuck |
+| Bouncy Ball | Critter Ball | Lucky Clover | always crits, 6 bounces |
+| Storm Kite | Sky Serpent | Scope Lens | 4 long arcs, no falloff |
+| Pinwheel | Windmill | Chunky Rounds | 3 huge slow blades + shockwave ring |
+| Tea Kettle | Tea Tempest | Scope Lens | massive scalding flood, slows |
+
+A weapon evolves ONCE: primary or alternate, whichever passive requirement is met first.
+Weapons level 1-5; max 6 weapons + 6 passives per run.
+
+## Passives (16, max Lv 5)
+
+Muscle Juice (+8% dmg) - Trigger Finger (+7% atk speed) - Zoom Boots (+6% move) - Iron Guts (+22 max HP) -
+Magnet Pal (+22% pickup radius) - Lucky Clover (+4% crit) - Split Shot (+1 projectile at Lv 1/3/5) -
+Big Brain (+10% XP) - Coin Purse (+8% coins) - Hard Hat (+1 armor) - Warm Cocoa (+0.4 HP/s regen) -
+Scope Lens (+9% weapon range) - Chunky Rounds (+9% shot & blast size) - Mosquito Pal (+0.15 HP per kill) -
+Firecracker (foes pop for 8 dmg on death) - Whetstone (+25% crit damage).
+
+## Enemies, elites, bosses
+
+Wobble (swarmer slime) - Grump (chunky zombie) - Zippy (zig-zag bug) - Spitter (strafes and shoots) -
+Kaboom (fuses and explodes) - Splitter (splits into 3 minis) - Mini - Chonk (heavy tank) -
+Shell (armored turtle: absorbs 45% of all damage) - Medic (keeps its distance and heals nearby foes
+for 10 HP every 3s) - Goblin (flees with a coin bag; escapes after 14s, drops a 14-28 coin bag +
+rainbow gem if killed) - Mama Slime (keeps mid range and births 2 minis every ~4s) - Bumper (coils up, flashing,
+then lunges ~130px at you). Goblins join from stage 1, Shells from stage 2, Medics from stage 3; Mama Slime and
+Bumper join the sky stages (17-19).
+Elites: x1.45 size, 8x HP, 1.5x dmg, glowing ring, big XP gem + coin bag, announced "ELITE!".
+Boss archetypes (3 phases each, pattern kits from data): King Wobble, Conezilla, Dune Maw, Slush King, Magma Golem,
+Boom Cloud (lightning rain + spitter storms; joins the rosters of Brick Boulevard and Cinder Cone as the 2nd boss),
+Kite Drake (GALE PULL! gust that drags you toward it, fans, bumper summons, rings).
+Boss spawns are KILL-DRIVEN: every stage has a roster of 3 bosses with 3 kill thresholds. When your kill count
+reaches the next threshold (and no boss is alive), the next boss enters. The first two are MINI-BOSSES (50% HP,
+0.84x size, 0.8x damage, half loot, "MINI-BOSS!" banner, field is NOT cleared); killing one announces "BOSS DOWN!"
+and gives a 2.5s breather. The third is the stage FINAL BOSS ("BOSS INCOMING!", full stats) - killing it clears the
+stage and drops the full coin/gem shower. A boss that stays alive 75s enrages (+50% speed).
+
+## Stages (19)
+
+| Stage | Biome | Diff | Unlock (coins) | Boss roster -> final (kills needed) |
+|---|---|---|---|---|
+| Clover Park | grass | x1.0 | Free | Slush King, Conezilla, **King Wobble** (800 / 2200 / 5200) |
+| Brick Boulevard | street | x1.35 | 500 | King Wobble, Dune Maw, **Conezilla** (920 / 2530 / 5980) |
+| Sunny Dunes | sand | x1.75 | 900 | Conezilla, Magma Golem, **Dune Maw** (1040 / 2860 / 6760) |
+| Frosty Fjord | snow | x2.2 | 1,400 | Dune Maw, King Wobble, **Slush King** (1160 / 3190 / 7540) |
+| Cinder Cone | lava | x2.7 | 2,000 | Slush King, Conezilla, **Magma Golem** (1280 / 3520 / 8320) |
+| Moonlit Meadow | grass (dusk tint) | x3.2 | 2,800 | Dune Maw, Magma Golem, **King Wobble** (1440 / 3960 / 9360) |
+| Midnight Boulevard | street (night tint) | x3.8 | 3,600 | Slush King, Magma Golem, **Conezilla** (1600 / 4400 / 10400) |
+| Scorched Dunes | sand (scorch tint) | x4.4 | 4,600 | Conezilla, Slush King, **Dune Maw** (1800 / 4950 / 11700) |
+| Blizzard Fjord | snow (deep-freeze tint) | x5.0 | 5,800 | Magma Golem, King Wobble, **Slush King** (2000 / 5500 / 13000) |
+| Inferno Peak | lava (inferno tint) | x5.8 | 7,200 | Dune Maw, Slush King, **Magma Golem** (2240 / 6160 / 14560) |
+| Mushroom Marsh | marsh | x6.5 | 8,600 | King Wobble, Slush King, **Dune Maw** (2560 / 7040 / 16640) |
+| Glowcap Grotto | marsh (gloom tint) | x7.4 | 10,200 | Magma Golem, Boom Cloud, **Conezilla** (2880 / 7920 / 18720) |
+| Mycelium Core | marsh (ember tint) | x8.4 | 12,000 | Slush King, Magma Golem, **Boom Cloud** (3200 / 8800 / 20800) |
+| Toybox Terrace | toy | x9.4 | 14,000 | Dune Maw, King Wobble, **Magma Golem** (3520 / 9680 / 22880) |
+| Clockwork Closet | toy (dust tint) | x10.4 | 16,200 | Slush King, Conezilla, **Boom Cloud** (3840 / 10560 / 24960) |
+| Grand Gearworks | toy (steel tint) | x11.4 | 18,600 | Magma Golem, Slush King, **Boom Cloud** (4160 / 11440 / 27040) |
+| Cumulus Crossing | sky | x12.4 | 21,000 | Kite Drake, Boom Cloud, **Dune Maw** (4480 / 12320 / 29120) |
+| Thunderhead Top | sky (storm tint) | x13.4 | 23,600 | Slush King, Kite Drake, **Conezilla** (4800 / 13200 / 31200) |
+| Sky Citadel | sky (gold tint) | x14.4 | 26,400 | Magma Golem, Boom Cloud, **Kite Drake** (5120 / 14080 / 33280) |
+
+Stages 6-10 remix the five biomes with a `tint` color (applied to tiles + props in world.gd and to the stage-select
+swatch), a harsher enemy mix (chonk/splitter/kaboom early), faster elite/horde timelines and higher boss kill
+thresholds. Stages 11-13 use a brand-new sixth biome, marsh: its own 4-tile set (marsh_a..d), 4 props
+(shroom_red, shroom_blue, reed, stump) and the SHROOM POPS! eruption hazard; 12/13 add tints. Stages 14-16 use the
+seventh biome, toy: pegboard/block tiles (toy_a..d), props block_tower/teddy/robot_toy/gear_pile and the
+WIND-UP WHIRL! gust hazard; 15/16 add tints. Stages 17-19 use the eighth biome, sky: cloud tiles (sky_a..d), props
+cloud_puff / sky_balloon / wind_vane / kite_stack and the THUNDER TROUBLE! bolt-strike hazard; Sky Citadel's final
+boss is the new Kite Drake. Unlock is purely coin-gated. Once Mycelium Core is cleared, every stage's card gains an
+ASC picker (see below).
+
+## Horde update: sky biome, weapons 22-24, new foes, Asc 6-10 (log 22.x)
+
+- 3 NEW WEAPONS (21 -> 24, 72 evo modes): Storm Kite (chain; Thunder Kite with stun+crit / Sky Serpent with no
+  falloff), Pinwheel (orbit with knockback; Turbo Pinwheel / Windmill with a shockwave ring), Tea Kettle (drop;
+  scalding tea puddles with burn; Boiling Over / Tea Tempest). Orbit weapons now take an optional "cell" and each
+  orbit bullet carries its own spin speed (two orbit weapons can coexist); _fire_drop passes burn + tint. Icons:
+  the 3 spare sheet cells became w_kite / w_pinwheel / w_tea. Pools: grass += pinwheel, street += kite,
+  snow/marsh += tea, plus a new sky pool - 8 biome pools total.
+- 2 NEW ENEMIES: Mama Slime (keeps ~170px range and births 2 minis every ~4s) and Bumper (coils for 0.5s while
+  flashing, then lunges ~130px at you). New AI kinds "summon" (7) and "lunger" (6) with t_sum_to/t_sum_n/t_lunge
+  type tables; monsters.svg grew to 13 cells.
+- BOSS #7 KITE DRAKE: new "gust" pattern - "GALE PULL!" for ~1.1s drags the player toward the boss at 200-260 px/s
+  (run.pull_v + pull_t, added to player movement), plus fans, bumper summons and rings. 7,600 HP. Boss Rush is now
+  7 bosses (RUSH_N 7) and Overdrive cycles all 7.
+- BIOME #8 "SKY KINGDOM" + STAGES 17-19: Cumulus Crossing (x12.4, 21,000), Thunderhead Top (x13.4, 23,600, storm
+  tint), Sky Citadel (x14.4, 26,400, Kite Drake final boss; clearing it unlocks Asc 6-10). Tiles sky_a..d (tiles.svg
+  row 8), props cloud_puff / sky_balloon / wind_vane / kite_stack (props.svg 12 cols), music run_sky (138 bpm, +4),
+  3 clear achievements (1,900-2,200) -> 46 achievements. Hazard: THUNDER TROUBLE! (new "bolt" kind: 5 quick
+  telegraphed lightning strikes around the player, zap sfx).
+- ASCENSION 6-10 (ASC_MAX 10, ASC_DIFF ...2.40, 2.66): A6 enemies +12% HP; A7 hazards fire 30% more often
+  (run.hazard_rate_mul); A8 hearts drop half as often; A9 elites +30% HP and ambushes send 4 elites; A10 bosses
+  +25% HP & +15% damage. A6-10 are gated behind clearing Sky Citadel (Save.asc_max_avail clamps the picker; the
+  tooltip says so). +12% coins / +6% XP per tier continues; new achievement "Ten Times the Trouble" (Asc 10 clear,
+  +1,200). The stage card ascension line lists the new tiers.
+- DAMAGE BY WEAPON: run.wdmg records damage per weapon id (damage_enemy + a wid param on hit_boss, fed by bullets,
+  zones, orbits, turrets, booms and ults). Results gain a "Top damage" row; the pause screen prints
+  "Damage: A 52% - B 31% - C 12%" (overlays.dmg_line).
+- AUTO-PICK LEVEL-UPS: Settings > Game toggle (settings.auto_pick, default off). When on, run._auto_pick_all eats
+  every pending pick instantly (evolve cards first, then rarity; overcharge > weapon > passive), still queueing
+  augment picks.
+- FIX (Toy Soldiers): Widget's ult passed 26.0 in add_turret's "size" slot, so its turrets fired gum_pellet bullets
+  at ~30x sprite scale (3,800px pink balls covering the screen, 780px hit radius). The ult now passes 0.5 (same as
+  Pocket Turret) and add_turret clamps size to 0.1-2.0. Selftest 22.14 guards the turret + bullet sizes.
+- Selftest log 22.x: content v2 counts, asc gating + cycle wrap, asc 10 stacked modifiers, per-weapon damage
+  attribution, auto-pick, Mama/Bumper AI, Kite Drake gust pull, sky stage hazard/pool/tile row, 46 achievements,
+  toy-soldier turret bullet size.
+
+## Combo removed + deadlier Overdrive (log 21.x)
+
+- COMBO REMOVED: the combo streak feature is gone - no run.combo/combo_t/combo_max fields, no HUD "xN COMBO"
+  label, no results "Best combo" row and no combo coin payout. (The payout was minting absurd coin sums: every
+  kill at streak >= 10 paid combo/10 coins - e.g. ~27.7M coins over a 23.6k-kill run.) Selftest 18.1/18.2 dropped;
+  the events screenshot is now run_events.
+- OVERDRIVE RAMP v2: D.OVERDRIVE_RAMP 0.15 -> 0.25, D.OVERDRIVE_RAMP2 0.05 -> 0.12. Ramp ratio od_mul
+  (= diff/base_diff): x1.37 @1min, x2.8 @3min, x5.25 @5min, x10.7 @8min, x15.5 @10min.
+- OVERDRIVE MENACE: new run.od_mul (= the ramp ratio, 1.0 outside Overdrive) now also multiplies enemy contact
+  damage, boss damage and overdrive boss HP - at 5 min a Wobble hits x13 harder and overdrive bosses carry x5.25
+  HP. Overdrive is now a real survival timer instead of a victory lap.
+
+## Overdrive acceleration + pick pause fix (log 20.x)
+
+- OVERDRIVE RAMP: diff now grows quadratically - base_diff * (1 + 0.15*m + 0.05*m*m), m = overdrive minutes
+  (new D.OVERDRIVE_RAMP2). Effective difficulty multiplier: x1.2 @1min, x1.5 @2min, x1.9 @3min, x2.4 @4min,
+  x3.0 @5min, x5.4 @8min, x7.5 @10min (previously linear x1.15..x2.5). Enemy HP, hazard/boss damage and the
+  spawn budget all key off diff, so overdrive now outpaces player upgrades and runs end on their own.
+- PICK PAUSE FIX: taking an EVOLVE card opened the 2-option EVOLUTION AUGMENT screen and then pick_choice
+  immediately set paused=false, so the run kept simulating under the power-up picker. run now has pick_queue:
+  picks opened while a level-up screen is in flow (choosing) are deferred with their pick_ctx and popped when the
+  level-up flow ends (_open_pick_now); resolve_pick also chains queued picks. pick_choice only unpauses when no
+  pick was queued, so the augment screen stays frozen until resolved.
+- RENAME: the project is now "Horde!.io" (was "Survivor! not io") - project.godot config/name, window title,
+  title-screen logo (HORDE!.io), copy-result share text and doc header updated; the old "not io" tagline pill on
+  the title screen now reads "tiny blobs, big hordes"; the Godot project folder is horde-io under the outer
+  Horde!.io folder, and the user data folder moved to app_userdata/Horde!.io.
+
+## Weapon expansion + overcharge (log 19.x)
+
+- 6 NEW WEAPONS (15 -> 21, 63 evo modes): Dart Bow (proj, piercing darts; Arrow Storm / Piercing Line), Acorn Lobber
+  (lob, sticky puddles; Oakheart Toss / Shatter Nut with shards), Bolt Caster (chain, 2 arcs; Storm Crown with
+  stun / Rapid Bolts), Shuriken (boomerang, 2 blades; Kunai Storm with pull / Razor Ring), Stomp Boots (slam;
+  Earthshaker with cracks / Aftershock), Sentry Pod (turret, long life; Cannon Pods with pierce / Gatling Pods).
+  Art: icons.svg extended to 8x10 (16 new cells: 12 weapon icons + 4 spare), manifest updated.
+- PER-BIOME WEAPON POOLS: D.BIOME_WEAPONS maps each biome to 6-8 weapon ids (every one of the 21 weapons appears
+  in at least one pool). run.weapon_pool is set in begin(): normal stage runs roll NEW weapon offers from their
+  biome's pool (different stages hand out different weapons); rush/endless/daily gauntlet/practice use the full
+  list. Upgrades and overcharges work for ANY owned weapon regardless of pool. Stage cards show the pool in a
+  tooltip.
+- OVERCHARGE (endless post-evo upgrades): evolved weapons keep appearing in the level-up pool as OVERCHARGE cards
+  (+8% damage per stack, unlimited to 99) - run.choices weight 20, applied in _apply_choice("weapon_oc") and
+  _weapon_stats (8% per stack, multiplicative with mastery/charms). Keeps level-ups meaningful deep into Overdrive.
+- _fire_proj now honours an optional "cell" stat; _fire_lob gives the Acorn Lobber the puddle cell and a brown
+  tint.
+
+## Mystery events, modes & goals (log 18.x)
+
+- POST-EVOLUTION AUGMENTS: evolving/mutating a weapon opens the generic pick overlay ("EVOLUTION AUGMENT!") with 2
+  random charm-style bonuses for that weapon (applied to its mods). The pick pauses the run; remaining level-up
+  picks reopen afterwards; level-up overlay replay is suppressed while a pick is open.
+- GENERIC PICK OVERLAY: overlays.show_pick + run._open_pick/resolve_pick + pick_opened signal. Used by augments,
+  the run peddler and curses. run.pick_kind prevents level-up/auto-open overlap.
+- MYSTERY EVENTS: a RUN PEDDLER pickup spawns once (70-115s, clamped into the viewport): buy Weapon Lv +1 for 35
+  run coins or a random charm for 50. A RIFT pickup (50-90s) starts a 15s spawn surge that ends with a 12-gem
+  shower. Shrines have a 35% chance (outside selftests) to offer the BLOOD PACT curse: +25% damage, enemies +10%
+  speed - take or leave. A TREASURE GOBLIN appears at 120-180s, flees for 12s, and drops a coin ring + charm (or
+  "GOBLIN ESCAPED!"). New pickup kinds 10 (coin_bag) / 11 (star).
+- BOSS PRACTICE (Stages screen card): cycles through all bosses and fights the chosen one instantly (diff 1.35,
+  no boon/mutator/medal/asc). The cleared->overdrive transition finishes practice runs instead; no stage clear,
+  medals, contracts, boss-kill stats or item drops are recorded (rs.practice guards in run + flush_run). Results
+  heading reads "BOSS DOWN!". No run bonus coins.
+- HERO TRIALS (hero card "HERO TRIAL" button): win <trial stage> as that hero in Chaos Mode (trial_stage maps hero
+  index -> stage index 0-9). First win: +500 coins + the "Trial" skin, permanent TRIAL: DONE.
+- WEEKLY ENDLESS (Stages card): "endless-<week key>" seed, Overdrive from second zero (run starts in the cleared
+  state with a 0.01s timer so _start_overdrive fires); score = kills, best stored per week (Save.endless, resets
+  in ensure_weekly), results show "Endless score" + NEW BEST!.
+- DAILY GAUNTLET: the Daily card's second row offers the same run with 2 date-seeded forced mutators
+  (daily_plus_muts); winning pays +1 Rebirth token once/day (dgauntlet date).
+- WEAPON AFFINITY: weapons at Weapon Mastery Lv 3+ unlock as starter choices for ANY hero (hero card SWAP button;
+  Save.starter_pick; validated by starter_options). player.setup uses starter_pick; Arsenal perk excludes it.
+- COMPENDIUM MILESTONES: comp_progress = owned items + heroes + cleared stages + pets over 42+10+19+6 = 77.
+  check_compendium pays 25%:+500, 50%:+1000, 75%:+2000&1 token, 100%:+5000&2 tokens (comp_claimed); runs inside
+  check_achievements. Compendium tab header shows progress + milestone marks.
+- PET LEVELING: pet XP = kills earned while selected (flush_run, rs.pet); Pet Lv = 1 + xp/400 (max 15), perk value
+  x(1 + 0.15 per level above 1). Companion card shows the level + XP bar text.
+- SKINS + COIN SHOP: 2 new skins: Neon (buy 2500 coins, skins_owned) and Trial (hero trial reward).
+- HIT-STOP + CRIT JUICE: run.hit_stop(t) freezes the sim briefly (boss death 0.14s, ult 0.06s; disabled in
+  selftests); crit damage numbers pop (1.4x scale lerping to 1.0 with a center pivot; font 44->46).
+- PER-BIOME MUSIC: run track = "run_<biome>"; D.BIOME_MUSIC maps each of the 7 biomes to bpm + melody transpose
+  (grass 128/0, street 132/-2, sand 118/+2, snow 122/+3, lava 144/-3, marsh 116/-4, toy 152/+5).
+- SEED SHARING QoL: results get a COPY RESULT button (clipboard text with stage/hero/result/kills/level/time/
+  coins/seed, button flips to COPIED!); Stages screen lists the 5 recent seeds (Save.note_seed on seeded starts)
+  as clickable chips that fill the seed box.
+- ACCESSIBILITY: Settings > Game gains "Colorblind Palette" (crit numbers cyan, low-HP bar + vignette orange) and
+  "Reduce Flashing" (no hurt-flash rect/sprite flash, steady invuln brightness, steady vignette, no banner pop).
+
+## UI rework + polish pass (log 17.x)
+
+- THEME: `assets/ui/theme.tres` is a real Godot Theme resource registered project-wide via
+  `gui/theme/custom` — its SystemFont ("Segoe UI Variable Display / Segoe UI / SF Pro Display / ...", weight 600)
+  replaces the old rounded font everywhere, and it styles LineEdit (rounded cream box with ink border, teal focus,
+  caret/selection colors) + tooltip panels/labels. `Ui.theme()` returns it.
+- WIDGETS: `scripts/ui.gd` was restyled with the same API: flat StyleBoxFlat buttons (3px ink border + a thicker
+  bottom "lip" that collapses on press, hover lightens, disabled grays, no focus ring), flat rounded panels/cards
+  with a soft drop shadow, circular flat icon buttons, slimmer text outlines.
+- TEXT SCALE: Settings > Game > "Text Size: Normal/Large" (settings.text_scale 1.0/1.25). `Ui.fs()` scales every
+  label/button font via the factory helpers; `main.apply_text_scale()` rebuilds the HUD or current screen.
+- HINTS TOGGLE: Settings > Game > "Hints & Tooltips: ON/OFF" (settings.hints). `Ui.tip(ctrl, text)` attaches
+  tooltips only while ON; the mutator/ascension inline descriptions also hide when OFF. Tips are wired on mutator
+  buttons, the stage medal + Asc buttons, and the item AWAKEN/REFORGE/SCRAP buttons.
+- READABILITY: mutator card lists the ACTIVE mutators' effects ("Swarm: 2x enemies, half HP | ...") and explains
+  when none are on; stage cards show an Ascension summary line when Asc > 0 (plus the full tier list in a tooltip);
+  HUD weapon strip shows a "+N" charm badge on weapons with mods; boss bar shows 3 (4 when Awakened) phase pips that
+  light as phases start.
+- JUICE: low-HP red vignette (shader-driven edge glow, pulses under 28% HP); stage intro banner
+  ("<STAGE> - GO!") at run start; overlay pop-in (fade + back-ease scale, skipped in selftests); results count-up
+  animation for Kills / Coins picked up / Run bonus / total coins (also skipped in selftests); HUD XP bar and coin
+  counter lerp toward their targets instead of snapping.
+- LAYOUT: Stages list is grouped under biome chapter headers (Clover Meadows, City Streets, Scorched Desert, Frozen
+  North, Inferno, The Marsh, Toy Works); hero cards show the ultimate line ("ULT - Toy Soldiers: Deploys 3
+  turrets...") and mini HP/DMG/SPD stat bars; pause overlay now shows a run summary (kills/level/coins + weapon list
+  with EVO/MUT status and charms) above slightly smaller buttons; item row buttons got bigger fonts and the SEED
+  field uses the themed LineEdit.
+- CONFIRMS: reset progress and Rebirth already double-confirm; scrapping an item above Lv 20 now needs a second tap
+  (button flips to "SURE? +N"); switching slot / any other item action cancels the confirmation.
+- FIX (hero spawn): the pool arrays are now sized by `run._init_arrays()` and the sprite pools are built by
+  `run._init_pools()` at the top of `begin()`, BEFORE the player (and starter weapon) is created. Previously
+  `player.setup()` registered orbit bullets via `set_orbit()` before the pools existed, so any hero/weapon that
+  STARTS with an orbit weapon (Bramble's Petal Storm, an Arsenal boon/perk pick) hit an out-of-bounds write and
+  spawned with no weapon at all. Selftest 4.0 now starts a run with every hero and verifies the starter weapon
+  exists (and orbit weapons have live orbit bullets).
+
+## Ascension, boons, charms, dash, mastery perks (log 16.x)
+
+- ASCENSION (not Rebirth - Rebirth stays the global prestige reset): after clearing Mycelium Core, each stage gets
+  an Asc picker (0-10, cycled on the stage card; A6-10 are gated behind clearing Sky Citadel - Save.asc_max_avail).
+  Tiers stack: A1 x1.12 difficulty & +12% coins/+6% XP; A2 +10% enemy speed; A3 healing -40%; A4 +20% enemy
+  damage; A5 1.3x spawn rate; A6 enemies +12% HP; A7 hazards fire 30% more often; A8 hearts drop half as often;
+  A9 elites +30% HP and ambushes send 4 elites; A10 bosses +25% HP & +15% damage (coin/XP bonuses scale with the
+  tier: +12%/+6% per tier). Clearing at a new best tier pays (tier - old) x 150 coins; the card shows "Best
+  Ascension", results show ASCENSION + ASC BONUS rows. "Ascender" at Asc 3+, "Ten Times the Trouble" at Asc 10.
+- RUN-START BOON: every run opens with a pick-1-of-3 boon: Vigor (+15% max HP), Quick Feet (+10% speed), Fury
+  (+12% dmg), Magnet (+50% pickup), Greed (+25% coins), Scholar (+20% XP), Second Chance (+1 reroll), Arsenal
+  (extra random starter weapon). Applied via run.boon_* multipliers read by player.recompute. Runs started with
+  {"boon": id} skip the picker; {"no_boon": true} skips boons entirely (selftests use this).
+- WEAPON CHARMS: gift chests now also drop a random charm on a random owned weapon: Power Core (+12% dmg),
+  Ticker (-14% cd), Wide Lens (+15% range), Splitter (+1 count), Drill Bit (+2 pierce); missing stats fall back to
+  +10% dmg. Stored in weapon["mods"] and applied in _weapon_stats (duplicated stats, never mutates defs).
+- DASH: see Controls. D.DASH_TIME 0.16s / D.DASH_SPEED 980 / D.DASH_CD 2.4s; brief i-frames, wind still pushes
+  during a dash.
+- WEAPON MASTERY PERKS: each mastery level now gives +1% damage with that weapon; Lv 3+ starts it at Lv 2 in-run;
+  Lv 5 starts it at Lv 3 (applies to the starter weapon and Arsenal picks; also to boon-granted weapons).
+- BOON/CHEAT rows in results: boons are announced in-run ("BOON: ..."), and rs carries asc/seed/boon.
+
+## Hero #10, gamepad, seeds, tutorial, item economy (log 16.x)
+
+- HERO #10 "Widget" (10,000 coins): Self-Repair (+0.6 HP/s regen), starts with the Pocket Turret weapon, ultimate
+  "Toy Soldiers" deploys 3 timed turrets (12s, 55 dmg, 0.35s rate, 300 range) via the existing turret system.
+  Sprites: heroes.svg grew to 10 columns (volt's 3 poses recolored gold as g_wgt_body/g_wgt_metal).
+- GAMEPAD POLISH: see Controls. _on_joy_button handles START (pause/resume), face buttons for level-up/boon
+  picks, RB reroll, revive confirm/cancel, X/RB ult, B/LB dash.
+- RUN SEEDS: the run RNG is seeded from opts["seed"] when given (rng.seed = hash("sn-seed:"+seed)), otherwise a
+  random 6-digit seed is generated and displayed. Stages screen has a SEED field that applies to Start Run; the
+  results screen shows the seed; Restart keeps it.
+- TUTORIAL: 4 first-run cards (move / auto-fire & gems / ult & dash / clear stages) shown once at the first run
+  start (settings.tutorial_done; skipped in selftests, forced via _maybe_tutorial(true)). Settings > Game >
+  "Replay Tutorial" resets the flag.
+- ITEM STARS (PRESTIGE): a Lv 100 item can AWAKEN for 2,500/4,000/6,000 coins (up to 3 stars): level resets to 1
+  and the item's stats get +15% per star (item_bonus multiplies lvl by 1 + 0.15*star). Names show "★" stars.
+- ITEM SCRAP: unequipped items can be scrapped for 25 x level + 10 coins (button in the item row).
+- ITEM REFORGE: the equipped item can be reforged (100 + 20 x level coins) into a random OTHER item of the same
+  slot, keeping its level and stars (if the new item is already owned the levels add, capped at 100).
+
+Timeline: hordes at 4:00 & 8:00 ("HORDE INCOMING!"), elites at 2:00/5:00/8:00 (time-based); bosses are kill-based.
+The HUD progress bar fills toward the final boss kill count and shows "Next boss: x / y kills" / "MINI-BOSS (n/3)".
+Pickups: XP gems (green/blue/rainbow), coins, coin bags, hearts, magnet (sucks all gems), bomb (screen nuke).
+
+## Overdrive, Chaos and the Daily Challenge
+
+- OVERDRIVE: the stage counts as CLEARED the moment the final boss dies (saved immediately). 2.2s later the run
+  rolls into OVERDRIVE instead of ending. Difficulty ramps faster and faster (+25% per minute + another +12% per
+  minute², ~x5.3 at 5 min, ~x15.5 at 10 min) and the ramp ratio (od_mul) also scales enemy contact damage, boss
+  damage and overdrive boss HP; hordes keep coming every
+  70s, and every 1,500 kills an extra full boss spawns (cycling all 7 bosses, full loot, no stage clear). Overdrive
+  pays +1.2 coins/sec survived (scaled by coin multipliers) when the run finally ends. Die (revives still apply),
+  use Pause > Finish Run & Bank, or the Complete Run cheat to bank the run - a later death never undoes the clear.
+  The HUD progress bar switches to "OVERDRIVE - next boss in N kills".
+- CHAOS MODE: toggle on the Stages screen. Difficulty x1.5, but coins x1.5 and XP x1.3. Chaos clears count for
+  the Chaos Theory achievement. The in-run HUD progress label is prefixed "CHAOS!".
+- DAILY CHALLENGE: a date-seeded card on top of the Stages list (hash of YYYYMMDD) that forces a stage (from your
+  unlocked stages), a hero (from your unlocked heroes) and CHAOS MODE. Winning pays +400 coins once per day; the
+  card flips to DONE. Tracked by the Daredevil achievement.
+
+## Medals, Boss Rush, events & hazards
+
+- STAGE MEDALS: every unlocked stage card has a medal picker (Off / Bronze x1.25 / Silver x1.6 / Gold x2.0). Clearing
+  the stage at a chosen tier earns that medal (shown as 3 stars on the card) and a one-time bounty of
+  300 / 700 / 1,500 coins, scaled +30% per stage index. Fastest medal is kept; re-clearing a lower tier pays nothing.
+  Gold on any stage unlocks "Gold Standard".
+- BOSS RUSH GAUNTLET: red card under the Daily Challenge on the Stages list. Fight all 7 bosses back-to-back on the
+  selected stage's map at fixed x2.2 difficulty - each boss +12% HP and +8% dmg over the last, normal spawns halved,
+  no stage clear/medal. Winning pays +1,000 coins (coin multipliers apply), tracks wins/best time (Stages card +
+  Stats tab) and unlocks "Gauntlet Runner". No Overdrive after a rush win.
+- IN-RUN EVENTS: a shrine star pickup every ~42-68s (random blessing: level up, heal 35%, +35 coins or a purge nuke),
+  a gift chest pickup every ~66-100s (+1 level-up pick +40 coins), and two elite AMBUSH! events (3 elites) at 3:10
+  and 6:40.
+- STAGE HAZARDS: every stage has a biome hazard that fires every ~26-35s after 0:40 - grass SPRINKLER BURST and
+  street STEAM VENTS and lava GEYSERS (4 telegraphed eruption blasts near you), snow BLIZZARD (6s, -28% move speed),
+  sand SANDSTORM (6s, wind pushes you).
+- BREAKABLE PROPS + GIFT CHESTS: stage props shatter when an enemy dies within ~52px of them; 42% of breaks drop a
+  pickup (coins, gem, magnet, heart or bomb). Shrine and gift-chest spawns are clamped into the visible viewport so
+  they always land on-screen.
+
+## Ultimates, pets, mutators, weekly, merchant, mastery
+
+- HERO ULTIMATES: kills fill an ultimate charge (45 kills). Space or the HUD's round lightning button casts a
+  hero-specific ultimate: Pip Gumball Meteor (160 AoE) - Bramble Thorn Bloom (140 AoE + 20% heal) - Volt Thunderstorm
+  (chains 85 dmg to 12 foes in 520px) - Mochi Deep Freeze (60 dmg + 2.6s freeze in 300px) - Boulder Mega Quake (220 AoE
+  + 200 knockback) - Nyx Eclipse (190 dmg, 360px) - Honey Honey Rain (70 dmg + 2s freeze + 30% heal) - Dizzy Spin Cycle
+  (150 + knock + 15% heal) - Splash Flood (130 + knockback + 25% heal). Casting also grants 1.2s invulnerability.
+  The HUD shows the charge % and pulses "ULT!" when ready.
+- COMPANION PETS (Heroes screen, CYCLE button): 6 collectible pets that follow the hero in-run (tinted sprite) and
+  give a small permanent bonus: Pip's Pup +8% pickup (clear Clover Park) - Coin Cat +5% coins (clear Brick Boulevard) -
+  Night Owl +8% XP (any Gold medal) - Buzz Buddy +4% atk speed (win the Gauntlet) - Rebirth Ghost +5% damage (Rebirth
+  once) - Master Dragon +5% HP (hero mastery Lv 10).
+- MUTATORS (Stages screen, optional toggles, normal stage runs only): Swarm (2x enemies, half HP, +15% coins) -
+  Glass (you take double damage, +25% coins) - Speed Demons (enemies +25% speed, +25% XP) - Fury (enemies +35% damage,
+  +20% coins). Stacks with Chaos; shown on the results screen.
+- WEEKLY CHALLENGE: date-seeded by ISO-style week key, same stage/hero/chaos rules as the Daily but pays +1,500 coins
+  once per week (card on the Stages screen).
+- WEEKLY CONTRACTS (Missions screen): 3 per week from 5 templates (pop N enemies - N kills with a specific weapon -
+  clear a specific stage - win the Gauntlet - survive N seconds in Overdrive). Each pays +1 Rebirth token, a second
+  source of Sanctum tokens. Progress is fed from flush_run (weapon kills come from per-weapon kill attribution).
+- TRAVELING MERCHANT (top of the Chests screen): 3 date-seeded daily deals, each buyable once: an item (90/200/450/
+  1,100 coins by rarity), a random gear level at 30% off, and a locked trinket for 800 (or coin bags once everything
+  is owned).
+- WEAPON MASTERY: kills are attributed to the weapon that landed them (bullets, zones, booms, turrets and chains all
+  carry the firing weapon's index). Per-weapon lifetime kills give mastery Lv 1-5 at 100 / 500 / 2,000 / 8,000 /
+  25,000 kills, shown in the Compendium; "Weapon Master" achievement at Lv 5.
+- BANISH + EVOLUTION HINTS: once per run, a new weapon or passive card in the level-up picker has a BANISH button -
+  it is removed from that run's offer pool and the picker rerolls. Weapon cards now also print their evolution
+  recipes ("Evo: X + Passive | Alt: Y + Passive").
+- ELITE AFFIXES: elites roll sprint (1.45x speed, yellow ring), shielded (takes 40% less damage, blue ring) or giant
+  (1.6x HP, +20% dmg, bigger, purple ring).
+- AWAKENED BOSSES: on Gold-medal runs bosses have +20% HP and unlock a 4th phase below 15% HP (faster patterns);
+  the boss bar shows *AWAKENED*.
+- MUSIC: two new synthesized tracks - "boss" (150 bpm, minor, 4-on-the-floor kicks) while a boss is alive, and
+  "overdrive" (164 bpm) in Overdrive - on top of the menu/run loops.
+- RENDERING FIXES: the world tile grid now sizes itself to the viewport every frame (no more sidebars on wide
+  windows/fullscreen), and shrine/chest spawns stay inside the visible screen.
+- ACCESSIBILITY/QOL: Vibration toggle (gamepad buzz on hurt), fixed-vs-dynamic joystick option, chest x10 open
+  buttons, chest pity counter (a coin roll after 9 coin rolls in a row is upgraded to the gear band), and a STAGE
+  RECORDS table (best time + medal per stage) on the Stats tab.
+
+## Items (equipment / character screen)
+
+- 42 ITEMS across 6 slots (Armor, Gloves, Boots, Belt, Amulet, Ring) x 7 per slot: 12 Common, 12 Rare, 12 Epic,
+  6 Legendary. Each item has 1-3 stats that scale with its level (up to Lv 100): HP%, DMG%, atk speed, move speed,
+  crit, crit mult, armor, HP/s regen, HP/kill, pickup, XP%, coins%. Examples: Patch Vest (+0.12% HP/lv), Slime Shell
+  (+0.02 armor/lv), Master Grips (+0.22% DMG +0.12% atk speed/lv), Heart of the Horde (+0.2% HP +0.006 regen
+  +0.001 HP/kill/lv), Omega Ring (+0.08% crit +0.005 crit mult/lv).
+- Items screen (title tile ITEMS): Item Machine bar at the top (x1 pull 150 coins, x10 pull 1,350), six slot tabs,
+  an "Equipped total" readout, and the full 7-item collection for the selected slot (rarity-tinted cards, level bar
+  and live stat text; unowned items shown dimmed).
+- EQUIP: one item per slot; equipped bonuses apply to every run via the hero stat recompute.
+- MERGE: duplicates auto-merge (+1 Lv on drop). On the Items screen any same-slot item can be MERGED into the
+  equipped item of that slot - its whole level is added to the equipped item (capped at Lv 100) and the fodder is
+  consumed. "MERGE ALL FODDER" feeds every other owned item in the slot at once. Rolling an item that is already
+  Lv 100 converts to +60 coins. Every stage-clear win also drops one random item (shown on the results screen).
+- Drop weights per item: Common 8, Rare 4, Epic 1.8, Legendary 0.9 (about 3% legendary per roll).
+- Rarity set bonuses (equipped): 2 Legendary +5% DMG - 4 Legendary +10% HP - 6 Legendary +15% coins & XP; the Items
+  screen shows which tiers are active.
+- Slot-focus pulls: the Item Machine's ALL button cycles to a single slot; focused pulls cost 190 / 1,690 coins and
+  only roll that slot.
+- Achievements: Hoarder (own 20 different items) and Perfect Gear (fuse an item to Lv 100).
+
+## Meta progression (offline, coins only - no servers, ads, money or timers)
+
+- Coin income (tuned slow): a full Stage 1 clear pays roughly 280-360 coins - boss shower 100 (up to 220 for the
+  biggest bosses) + elite bags 12-24 + end bonus = kills x 0.1 + 20 + 20 x stage index (+50 on a win). Losing early pays
+  very little. Per-enemy coin drop chances are ~1-20%; chest duplicate fallbacks are 1,000 / 250 / 200 coins.
+
+- Gear (permanent, Upgrades > Gear, cost = round10(base x 1.26^level)):
+  Blaster Training (+3% dmg, 14 lv, 60) - Quick Reload (+2.5% atk speed, 14 lv, 70) - Sneakers (+2% move, 12 lv, 70) -
+  Vitamins (+8 max HP, 14 lv, 50) - Lucky Charm (+1% crit, 10 lv, 110) - Coin Jar (+5% coins, 14 lv, 90) -
+  Magnet Rig (+4% pickup radius, 12 lv, 50) - Guardian Angel (+1 revive, 2 lv, 3,000).
+- Hero Training (permanent per hero, Upgrades > Training, cost = round10(200 x 1.45^level), 10 levels):
+  +2% damage & HP per level for that hero (~17.8k coins to max one hero).
+- Rebirth Sanctum (Upgrades > Sanctum, 1 token per Rebirth, 9 single-buy perks, 14 tokens total):
+  Scholar (+25% XP) - Lucky Die (+1 reroll) - Midas Touch (+15% coins) - Feather Boots (+8% speed) [1 token each] -
+  Extra Life (+1 revive) - Deep Pockets (+1 weapon slot, 7 total) - Arsenal (start with an extra Lv 2 weapon) -
+  Trinket Vault (trinkets survive Rebirth) - Drill Sergeant (gear & training -20%) [2 tokens each].
+- Hero Mastery & Skins (Heroes screen): runs earn mastery XP for the hero played (2/kill + 15/level + 150 on a win;
+  Lv 1-10 at 0/600/1,500/3,000/5,000/8,000/12,000/18,000/26,000/36,000). Gold skin unlocks at Lv 4, Shadow skin at
+  Lv 8; the skin button cycles unlocked skins and tints hero + title portrait + hero cards. "Best Friends" at Lv 10.
+- Trinkets (up to 2 equipped per run): Lucky Cat (+1 reroll), Bubble Wrap (blocks first hit), Head Start (start at level 2
+  with a free pick), Snack Pack (start with Warm Cocoa Lv1), Magnet Charm (start with Magnet Pal Lv1), Piggy Bank (+10% coins).
+  Sources: achievements (Lucky Cat, Bubble Wrap, Head Start) and chest rolls (the rest).
+- Chests (Chests screen, offline rolls): Wooden Crate 250 - Silver Chest 700 - Golden Chest 1,800.
+  Rewards: coins, random gear levels, unowned trinkets, or a hero voucher (unlocks a random locked hero).
+  History of the last 5 rolls is kept. x10 buttons open ten at once; a pity counter upgrades the roll to the gear
+  band after 9 coin rolls in a row. The Traveling Merchant's 3 daily deals sit on top of the Chests screen.
+- Daily missions: 3 per day, date-seeded (hash of YYYYMMDD), offline. 12 templates (pop enemies, collect coins, survive
+  N minutes, finish runs, pop elites, reach level, open chests, defeat bosses, own weapons, collect gems, take upgrades,
+  use bombs), rewards 90-130 coins, +150 bonus for claiming all 3.
+- Achievements (46): first run, 100/1,000/10,000 kills, 1,000 coins earned, 3,000 coins spent, level 10/25, first
+  evolution (Lucky Cat), 6 weapons in a run (Head Start), clear each of the 19 stages (Clover Park also gives Bubble
+  Wrap; stages 6-10 pay 700-1,200, 11-13 pay 1,300-1,500, 14-16 pay 1,600-1,800, 17-19 pay 1,900-2,200), clear at
+  Ascension 10 (1,200), survive 3:00 in Overdrive (400),
+  clear a stage in Chaos Mode (300), win a Daily Challenge (250), train a hero to Lv 10 (300), Rebirth once (500),
+  earn a Gold medal (400), reach hero mastery Lv 10 (500), win the Boss Rush Gauntlet (500), own 20 different items
+  (400), fuse an item to Lv 100 (600), reach weapon mastery Lv 5 (600), clear any stage at Ascension 3+ (800), all
+  heroes, 15 chests, 10 bosses, all 3 dailies.
+  Rewards are granted automatically. The Awards screen also has Compendium and Stats tabs: an encyclopedia of every
+  weapon (with both evolutions), enemy and boss, plus lifetime stats, a completion % (achievements / stages cleared /
+  medals) and the last 10 runs.
+- Rebirth (button in Upgrades > Sanctum AND Settings > Data; unlocks after clearing Inferno Peak): two-step confirm.
+  Wipes coins, heroes, stages,
+  gear, training, trinkets, chests, missions, medals, mastery and achievements, but grants Rebirth Lv +1: +10% coins
+  and +5% damage & HP per level, forever, and +1 Sanctum token (keeps settings and Sanctum perks; Trinket Vault keeps
+  trinkets; the Born Again achievement re-unlocks for +500).
+- Reset Progress: Settings > Data, two-step confirmation, wipes the save to defaults (including Rebirth level,
+  tokens and perks).
+- QoL: pause now always offers "End Run & Bank"; the game auto-pauses when the window loses focus; results show the
+  last 10 runs on the Stats tab.
+
+## Cheats (offline game - everything persists in the save)
+
+Settings > Cheats tab, AND `~` in a run for the full in-run panel:
+- God Mode - One-Hit Kills - XP x1/x2/x5/x10 - Gold x1/x2/x5/x10 - Game Speed 0.5x-3x (Engine.time_scale) -
+  Unlock All Heroes & Stages.
+- Actions: +10 Levels, Heal to Full, Summon Boss, Clear Wave, Kill All, Complete Run, +5,000 Coins, Pick Any Upgrade
+  (browser of every weapon/passive: +1 / max / evolve).
+- "CHEATS" hazard header, "CHEATS ACTIVE" tag on the HUD while any cheat is on, `~` (tilde) hotkey, Esc closes.
+
+## Save format (user://save.json, JSON, autosave on every change, debounced)
+
+Defaults-merge on load (missing keys filled, wrong types replaced, ints/floats coerced). A corrupt file is renamed to
+save.corrupt-<timestamp>.json and the game starts from defaults (logged). Selftest uses an isolated save
+(user://selftest/save.json).
+
+```
+{ version, coins, heroes:{unlocked[],selected}, stages:{unlocked[],selected,best:{id:{cleared,best_time,medal}},medal_pick:{id:tier}},
+  training:{hero:level}, mastery:{hero:xp}, skins:{hero:idx}, rush:{best_time,wins}, history:[{stage,hero,win,time,kills,coins}],
+  items:{item:level}, items_eq:{slot:item}, items_star:{item:star}, challenge:{date,done}, weekly:{key,stage,hero,done},
+  contracts:{key,list:[{id,param,target,progress,claimed}]}, merchant:{date,bought[]}, weapon_kills:{weapon:kills},
+  stages.asc_pick:{stage:0-5}, stages.best[stage].asc, skins_owned:{hero:[idx]}, trials:{hero:true},
+  pet_xp:{pet:xp}, endless:{key,best}, comp_claimed:[pct], starter_pick:{hero:weapon}, dgauntlet:{date},
+  rebirth:{level,tokens,perks:{id:true}},
+  gear:{id:level}, trinkets:{unlocked[],equipped[]}, chests:{opened:{wood,silver,gold},pity,history[]},
+  missions:{date,list:[{id,target,progress,need,claimed}],bonus_claimed}, achievements:{id:{t}},
+  stats:{runs,kills,coins_earned,coins_spent,boss_kills,elites,evolutions,chests_opened,dailies_done,best_level,
+    best_od,daily_runs,chaos_clears,training_max,mastery_max,rush_wins,items_owned,item_max_level,wm_max,asc_best},
+  settings:{music,sfx,shake,damage_numbers,joystick,chaos,fullscreen,vibration,pet,mutators[],tutorial_done,hints,text_scale,recent_seeds[],colorblind,reduce_flash}, cheats:{god,one_hit,xp_mult,gold_mult,game_speed,unlock_all} }
+```
+
+## Screens & flow
+
+Title -> Heroes (companion pet card with pet Lv/XP + mastery/skins + Neon shop + HERO TRIAL + starter SWAP) |
+Stages (start run with the optional SEED field + recent-seed chips; CHAOS toggle in the header; DAILY CHALLENGE with
+its DAILY GAUNTLET row, WEEKLY CHALLENGE, WEEKLY ENDLESS, BOSS RUSH GAUNTLET and BOSS PRACTICE cards + MUTATOR
+toggles on top of the list; per-stage medal picker, ASC picker once unlocked, + earned stars) | Upgrades
+(Gear/Loadout/Training/Sanctum) | Chests (Traveling Merchant deals + x10 buttons) | Items (item machine with
+slot-focus, 6 slot tabs, collection, equip/merge/scrap, AWAKEN at Lv 100, REFORGE the equipped item, set bonuses) |
+Missions (daily missions + weekly contracts) | Awards (Awards / Compendium with completion % + milestone marks /
+Stats incl. stage records & weapon mastery) | Settings (Audio/Game incl. vibration, joystick, Replay Tutorial, text
+size, hints, Colorblind Palette, Reduce Flashing/Cheats/Data incl. Rebirth); below the nav grid: a CHEATS shortcut and
+a QUIT button (saves, then quits). Runs open with the boon picker (first-run tutorial cards show once before it on a
+brand-new save).
+Run overlays: Level-Up picker (3 rarity-tinted cards, pips, key hints, reroll), Pause (Resume, End Run & Bank,
+Restart/Cheats/Quit),
+Revive (5s countdown), Results (win/lose, stat rows, coin breakdown, achievements, Retry/Return), in-run Cheat panel,
+Upgrade browser, toast. HUD: XP bar + level badge, timer + stage progress, kills/coins, pause button, boss HP bar + name,
+weapon strip with levels, magnet/bomb indicators, announcement banner, hurt vignette, virtual joystick + hint.
+The hero also has a floating HP bar (112x22, turns red below 35%) drawn on the HUD layer above the hero's head so
+no world art (enemies, petals, projectiles) can ever cover it.
+
+## Architecture & performance
+
+- Autoloads: `Save` (save + meta + cheat flags), `Audio` (procedural synth + buses + music).
+- `run.gd`: Structure-of-Arrays pools (enemies 420, bullets/petals/orbs 300, pickups 320, zones 28) with pooled Sprite2Ds,
+  swap-remove, a rebuilt-each-frame spatial hash (64px cells, reused arrays) for bullet/petal collision, brute-force
+  nearest-target search, manual contact/AoE math, no physics bodies anywhere, no per-frame allocations in hot loops.
+- Fixed 60Hz simulation in `_physics_process`; pausing is a run flag (no SceneTree pause), overlays and tweens keep running.
+- World: pooled 256px ground tiles (hash-chosen variants per biome) and pooled props (deterministic per 512px chunk),
+  Y-sorted entities, camera follow + shake.
+- FX: pooled particles (200), floating damage labels (44), rings/telegraphs (22), lightning Line2Ds (10).
+- Audio: `AudioStreamWAV` buffers synthesized at boot (36 SFX + 4 original music loops: relaxed menu (112 bpm) and
+  run (128 bpm), plus minor-key boss (150 bpm) and overdrive (164 bpm) tracks; 8 bars, triangle bass, arp, square
+  lead, noise drums; boss/overdrive use 4-on-the-floor kicks). Music is generated lazily and skipped in selftest.
+- Swapping art: replace the SVG/PNG at the same path and keep the grid layout; `scripts/sprites.gd` is the single manifest.
+
+## Sprite manifest (scripts/sprites.gd is the source of truth)
+
+| Sheet | File | Pixels | Grid / cell | Anchor | Cell names (row-major) |
+|---|---|---|---|---|---|
+| heroes | assets/sprites/heroes.svg | 1152x576 | 6x3, 192px | (0.5, 0.86) | cols: pip, bramble, volt, mochi, boulder, nyx; rows: down, up, side (flip for left) |
+| monsters | assets/sprites/monsters.svg | 2080x160 | 13x1, 160px | (0.5, 0.85) | wobble, grump, zippy, spitter, kaboom, splitter, mini, chonk, shell, medic, goblin, mama, bumper |
+| bosses | assets/sprites/bosses.svg | 2688x384 | 7x1, 384px | (0.5, 0.88) | king_wobble, conezilla, dune_maw, slush_king, magma_golem, boom_cloud, kite_drake |
+| items | assets/sprites/items.svg | 1280x384 | 10x3, 128px | (0.5, 0.5) | row0 projectiles: gum_pellet, gum_bomb, petal, spark, snowcone, moon_orb, top, puddle, firefly_jar, hammer_wave; row1 fx: bee, shockwave_ring, warning_circle, shadow_blob, elite_ring, boss_shot, sand_globe, snowball, meteor, fire_ring; row2 pickups: gem_green, gem_blue, gem_rainbow, coin, coin_bag, heart, magnet, bomb, star, sparkle |
+| tiles | assets/sprites/tiles.svg | 1024x2048 | 4x8, 256px | (0, 0) | grass_a..d, street_a..d, sand_a..d, snow_a..d, lava_a..d, marsh_a..d, toy_a..d, sky_a..d |
+| props | assets/sprites/props.svg | 1920x576 | 12x3, 160x192px | (0.5, 0.92) | row0: bush_berry, flower_tuft, tree_round, rock_small, trash_can, hydrant, bench, cone, crate, street_lamp; row1: cactus, desert_rock, tumbleweed, pine_snow, snowman, ice_crystal, lava_rock, geyser, dead_tree, skull_sign; row2: shroom_red, shroom_blue, reed, stump, block_tower, teddy, robot_toy, gear_pile, cloud_puff, sky_balloon, wind_vane, kite_stack |
+| icons | assets/sprites/icons.svg | 1024x1280 | 8x10, 128px | (0.5, 0.5) | row0: w_gumdrop, w_bubblegum, w_petal, w_hurricane, w_zap, w_spire, w_quake, w_tectonic; row1: w_snowcone, w_avalanche, w_moon, w_eclipse, w_bee, w_hive, w_top, w_tornado; row2: w_sprinkler, w_geyser, w_jar, w_sunjar, p_muscle, p_trigger, p_boots, p_iron; row3: p_magnet, p_clover, p_split, p_brain, p_purse, p_hat, p_cocoa, t_trinket; row4: nav_hero, nav_stage, nav_upgrade, nav_chest, nav_mission, nav_achieve, nav_settings, nav_play; row5: ui_skull, ui_clock, ui_lock, ui_check, ui_star, ui_heart, ui_bomb, ui_gift; row6: w_bubblepipe, w_bubblestorm, w_comet, w_starshower, p_scope, p_chunky, p_leech, p_nova; row7: p_whet, w_turret, w_vortex, w_bounce, i_armor, i_belt, i_amulet, i_ring; row8: w_dart, w_arrowstorm, w_acorn, w_oak, w_boltcaster, w_stormcrown, w_shuriken, w_kunai; row9: w_stomp, w_quaker, w_sentry, w_cannon, w_kite, w_pinwheel, w_tea, w_spare4 |
+| kit (UI) | assets/ui/kit.svg | 1280x832 | explicit rects | center/9-slice | btn, btn_round, pill, tab_on, tab_off, slot, badge, panel, card, card_frame, bar_back, bar_fill, banner, chest_wood, chest_silver, chest_gold, logo_burst, shadow, ring, spark, glow, joystick_base, joystick_knob, chevron, btn_s (compact 9-slice button for heights < 96px) (rects + 9-slice margins in KIT) |
+| app icon | assets/icon.svg | 128x128 | - | - | crowned slime mascot |
+
+## File layout (authored files)
+
+```
+horde-io/
+  project.godot  main.tscn  main.gd  DESIGN.md
+  scripts/data.gd      content tables + helpers
+  scripts/save.gd      [autoload Save] save/merge/corrupt fallback, coins, heroes, stages, gear, trinkets,
+                       chests, dailies, achievements, run flush, cheat flags, settings
+  scripts/audio.gd     [autoload Audio] synth (36 SFX + 2 music loops), voice pool, buses, volumes
+  scripts/sprites.gd   sprite manifest + AtlasTexture/kit/stylebox helpers
+  scripts/ui.gd        UI kit: fonts, labels, buttons (bounce), nav buttons, panels, Bar widget
+  scripts/fx.gd        pooled particles, damage numbers, rings/telegraphs, lightning lines
+  scripts/world.gd     pooled ground tiles, prop chunks, camera follow + shake
+  scripts/player.gd    hero controller, stats recompute, weapon runtime, XP/level state
+  scripts/run.gd       run orchestrator: SoA pools, spatial hash, spawner, events, boss AI, pickups, zones,
+                       level-up choices, revive, results, cheat actions, selftest hooks
+  scripts/hud.gd       in-run HUD + virtual joystick + pause button + banners
+  scripts/overlays.gd  level-up picker, pause, revive, results, in-run cheat panel, upgrade browser, toast
+  scripts/screens.gd   title, heroes, stages, upgrades/loadout, chests, missions, awards, settings (incl. cheats tab)
+  scripts/selftest.gd  automated harness (--selftest, --shots, --soak)
+  assets/icon.svg
+  assets/sprites/{heroes,monsters,bosses,items,tiles,props,icons}.svg
+  assets/ui/kit.svg
+```
+
+(Plus Godot-generated `*.import` files next to each asset.)
+
+## Audio
+
+36 synthesized SFX (click, back, hover, card_pick, reroll, levelup, evolve, pew, pew_big, zap, petal, pop_s/m/l, coin,
+gem, heart, magnet, bomb, explosion, spitter_shot, fuse, boss_roar, boss_slam, boss_shot, horde_warn, hurt, die, revive,
+chest_rattle, chest_open, purchase, deny, stage_clear, defeat, summon) and 2 original loops (`menu` 112 BPM, `run`
+128 BPM; 8 bars of I-V-vi-IV with bass bounce, arpeggio, lead melody and noise drums). Everything is generated at
+runtime - no audio files.
+
+## Self-test coverage (--selftest)
+
+boot + isolated save - data/manifest integrity - all meta screens - run start, auto-fire kills, gems, level-up
+(+reroll, pick, resume), magnet suck regression, pause/resume - all 72 weapon modes fire and kill (trimmed to 9 in
+--shots) - cheat panel toggles + persistence, game speed, upgrade browser - kill-threshold bosses: mini-boss 1/3
+spawns at its kill count and the stage continues when it dies, final boss spawns at the final kill count, HP
+bar/patterns/clear -> results -> coins/achievement/stage clear -> retry - death -> revive -> death -> defeat results
+-> return - save reload (coins, cheats, stats, achievements) - gear, hero unlock/select, chest roll, mission claim,
+achievement, trinket, reset progress - corrupt save backup + defaults-merge - feature suites: Chaos/Daily/training,
+Rebirth/Sanctum, items/machine/merge, events/hazards, mastery/skins, Boss Rush, Compendium/Stats, props/chests,
+fullscreen - log 15.x: ultimates (charge/cast), per-weapon kill attribution, banish + evo hints, elite affixes,
+awakened bosses (Gold medal, phase 4), Legendary set bonuses, slot-focus pulls, merchant, weekly challenge,
+contracts (+1 token), pets, mutators (+pet+set in-run), chest x10 + pity, marsh biome/stages, tile-grid coverage
+(no holes) - log 16.x: dash (distance + cooldown), weapon charms, run seeds, mastery perks (Lv 2 start + 4% dmg,
+thresholds), boon picker + preset boon, ascension (lock/unlock/effects/record), item awaken + star math, scrap,
+reforge, toy biome/stages/hero, Widget's 3-turret ult, gamepad buttons (X ult, B dash), tutorial show-once flow -
+log 17.x: text-scale font math, hints toggle gating tooltips, theme.tres loads, high-level scrap double-tap, stage
+intro banner, low-HP vignette strength, boss phase pips, pause summary overlay, description data -
+log 18.x: evolution augment pick, peddler purchase, curse tradeoff, treasure goblin
+spawn/kill, rift surge reward, crit number pop, hit-stop selftest gate, weekly endless start + score record, boss
+practice spawn + no-clear guard, trial skin grant, Neon skin purchase, weapon affinity starter in-run, pet level
+scaling, compendium milestone claims, daily gauntlet token, seed history + accessibility toggles, biome music
+table - log 19.x: 21-weapon/biome-pool coverage, stage pool follows biome, OVERCHARGE cards offered for fully
+evolved builds, overcharge +8% damage math (and the 63-mode weapon matrix) - log 20.x: evolve pick defers the
+augment screen and keeps the run frozen, resolving resumes, overdrive quadratic ramp (~x3.0 at 5 min) - log 21.x:
+combo feature gone (no fields/HUD/payout), steeper overdrive ramp (>x5 at 5 min), od_mul scales enemy/boss damage
+and overdrive boss HP - log 22.x: content v2 (24 weapons / 72 modes, 8 biome pools, 13 enemies, 7 bosses, 19 stages,
+sky biome), ascension 6-10 gating + cycle wrap + asc-10 stacked modifiers, per-weapon damage attribution, auto-pick
+level-ups, Mama Slime / Bumper AI, Kite Drake gust pull, sky stage hazard/pool/tile row, 46 achievements - optional
+--soak 350 enemies.
+
+## Milestone plan
+
+- M1 (this build): full playable loop with all 6 heroes, 10 weapons + 10 evolutions, 11 passives, 8 enemy types,
+  elites, 5 bosses, 5 stages, pickups, level-up picker, HUD + joystick, pause/revive/results, save, gear/loadout,
+  chests, dailies, achievements, settings, cheats (settings tab + `~` panel), procedural audio, sprite-art sheets,
+  selftest + shots harness.
+- Later passes: more polish (chest opening animation, screen transitions, extra SFX variation), balance tuning,
+  optional joystick-fixed mode, more trinkets/events, optional real PNG art replacement (same manifest paths).

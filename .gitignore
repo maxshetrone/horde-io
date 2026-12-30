@@ -1,0 +1,11 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+
+# Web export output (used by the GitHub Pages workflow)
+/build/
+
+# OS junk
+.DS_Store
+Thumbs.db
+desktop.ini

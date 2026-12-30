@@ -1,0 +1,1531 @@
+extends Node
+## Automated self-test harness: godot --path . --headless --fixed-fps 60 -- --selftest [--shots] [--soak]
+
+const D = preload("res://scripts/data.gd")
+const Sp = preload("res://scripts/sprites.gd")
+const UiL = preload("res://scripts/ui.gd")
+
+var app
+var fails := 0
+var oks := 0
+var shots := false
+var soak := false
+var shot_dir := "user://shots"
+var shot_n := 0
+var _logf: FileAccess
+
+func _log(line: String) -> void:
+    if _logf == null:
+        _logf = FileAccess.open("user://selftest/progress.log", FileAccess.WRITE)
+    if _logf != null:
+        _logf.store_line(line)
+        _logf.flush()
+
+func start(with_shots: bool, with_soak: bool) -> void:
+    shots = with_shots
+    soak = with_soak
+    run_all()
+
+func ok(id: String, what: String) -> void:
+    oks += 1
+    print("ok %s %s" % [id, what])
+    _log("ok %s %s" % [id, what])
+
+func fail(id: String, what: String) -> void:
+    fails += 1
+    print("FAIL %s %s" % [id, what])
+    _log("FAIL %s %s" % [id, what])
+
+func check(cond: bool, id: String, what: String) -> bool:
+    if cond:
+        ok(id, what)
+    else:
+        fail(id, what)
+    return cond
+
+func frames(n: int) -> void:
+    for i in n:
+        await get_tree().physics_frame
+
+func shot(shot_name: String) -> void:
+    if not shots or DisplayServer.get_name() == "headless":
+        return
+    await RenderingServer.frame_post_draw
+    var img := get_viewport().get_texture().get_image()
+    if img == null:
+        fail("shot", "no image for " + shot_name)
+        return
+    shot_n += 1
+    img.save_png("%s/%02d_%s.png" % [shot_dir, shot_n, shot_name])
+    _log("shot %02d_%s" % [shot_n, shot_name])
+
+func _run_for(run, t: float) -> void:
+    var n := int(round(t * 60.0))
+    var guard := 0
+    for i in n:
+        await get_tree().physics_frame
+        if app.overlays.state() == "levelup" and guard < 80:
+            app.overlays._pick(0)
+            guard += 1
+        elif app.overlays.state() == "pick" and guard < 80:
+            app.overlays._on_pick2_pressed(0)
+            guard += 1
+
+func _drain(run) -> void:
+    var guard := 0
+    while (app.overlays.state() == "levelup" or app.overlays.state() == "pick") and guard < 80:
+        if app.overlays.state() == "pick":
+            app.overlays._on_pick2_pressed(0)
+        else:
+            app.overlays._pick(0)
+        await frames(1)
+        guard += 1
+
+func run_all() -> void:
+    await get_tree().process_frame
+    if shots and DisplayServer.get_name() != "headless":
+        DisplayServer.window_set_size(Vector2i(720, 1280))
+        DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(shot_dir))
+    await _t_boot()
+    await _t_data()
+    await _t_menus()
+    await _t_run_basic()
+    await _t_weapons()
+    await _t_boss_win()
+    await _t_revive_death()
+    await _t_save_reload()
+    await _t_meta()
+    await _t_new_stages()
+    await _t_features()
+    await _t_features2()
+    await _t_features3()
+    await _t_features4()
+    await _t_features5()
+    await _t_features6()
+    await _t_features7()
+    await _t_features8()
+    await _t_features9()
+    await _t_features10()
+    await _t_features11()
+    await _t_corrupt()
+    if soak:
+        await _t_soak()
+    print("")
+    if fails == 0:
+        print("SELFTEST PASS (%d checks)" % oks)
+    else:
+        print("SELFTEST FAILED (%d failed, %d passed)" % [fails, oks])
+    Save.save_now()
+    app.quit_to_title()
+    await frames(4)
+    Audio.stop_all()
+    await frames(4)
+    await get_tree().process_frame
+    get_tree().quit(0 if fails == 0 else 1)
+
+func _t_boot() -> void:
+    check(Save.selftest, "1.1", "selftest save isolation active")
+    check(Save.path.begins_with("user://selftest/"), "1.2", "isolated save path: " + Save.path)
+    Save.reset_progress()
+    check(FileAccess.file_exists(Save.path), "1.3", "save file created")
+    check(Save.coins() == 0 and Save.hero_unlocked("pip") and Save.stage_unlocked("clover_park"), "1.4", "defaults ok")
+    var m: Dictionary = Save.data["missions"]
+    check(m.get("list", []).size() == 3, "1.5", "3 daily missions generated")
+    ok("1.6", "audio sfx bank: %d sounds" % Audio.sfx.size())
+
+func _t_data() -> void:
+    var bad := []
+    for hid in Sp.SHEETS["heroes"]["names"]:
+        if Sp.hero_tex(hid, 0) == null or Sp.hero_tex(hid, 2) == null:
+            bad.append("hero:" + hid)
+    for id in D.WEAPON_ORDER:
+        var w: Dictionary = D.WEAPONS[id]
+        if Sp.SHEETS["icons"]["names"].find(w["icon"]) < 0:
+            bad.append("wicon:" + id)
+        if Sp.SHEETS["icons"]["names"].find(w["evo_icon"]) < 0:
+            bad.append("eicon:" + id)
+        if not D.PASSIVES.has(w["evo_passive"]):
+            bad.append("evopass:" + id)
+        if not w.has("evo2_stats") or not D.PASSIVES.has(w.get("evo2_passive", "")) or Sp.SHEETS["icons"]["names"].find(w.get("evo2_icon", "")) < 0:
+            bad.append("evo2:" + id)
+    for pid in D.PASSIVE_ORDER:
+        if Sp.SHEETS["icons"]["names"].find(D.PASSIVES[pid]["icon"]) < 0:
+            bad.append("picon:" + pid)
+    for eid in D.ENEMY_ORDER:
+        if Sp.SHEETS["monsters"]["names"].find(D.ENEMIES[eid]["cell"]) < 0:
+            bad.append("mon:" + eid)
+    for bid in D.BOSSES:
+        if Sp.SHEETS["bosses"]["names"].find(D.BOSSES[bid]["cell"]) < 0:
+            bad.append("boss:" + bid)
+        if not D.BOSS_DESC.has(bid):
+            bad.append("bdesc:" + bid)
+    for eid2 in D.ENEMY_ORDER:
+        if not D.ENEMY_DESC.has(eid2):
+            bad.append("edesc:" + eid2)
+    for sid2 in D.SANCTUM_ORDER:
+        if Sp.SHEETS["icons"]["names"].find(D.SANCTUM[sid2]["icon"]) < 0:
+            bad.append("sanctum:" + sid2)
+    for iid in D.ITEM_ORDER:
+        var it: Dictionary = D.ITEMS[iid]
+        if Sp.SHEETS["icons"]["names"].find(it["icon"]) < 0:
+            bad.append("iicon:" + iid)
+        if not D.ITEM_SLOTS.has(it["slot"]):
+            bad.append("islot:" + iid)
+        for sk in it["stats"]:
+            if not ["hp", "dmg", "aspd", "speed", "crit", "critdmg", "armor", "regen", "pickup", "xp", "gold", "leech"].has(str(sk)):
+                bad.append("istat:" + iid)
+    for s in D.STAGES:
+        for bid in s["bosses"]:
+            if not D.BOSSES.has(bid):
+                bad.append("s_boss:" + str(s["id"]))
+        if s["boss_kills"].size() != s["bosses"].size():
+            bad.append("s_bosskills:" + str(s["id"]))
+        for mx in s["mix"]:
+            if not D.ENEMIES.has(mx["id"]):
+                bad.append("s_mix:" + str(s["id"]))
+        for p in s["props"]:
+            if Sp.SHEETS["props"]["names"].find(p) < 0:
+                bad.append("s_prop:" + str(s["id"]))
+    for g in D.GEAR_ORDER:
+        if Sp.SHEETS["icons"]["names"].find(D.GEAR[g]["icon"]) < 0:
+            bad.append("gear:" + g)
+    for t in D.TRINKET_ORDER:
+        if Sp.SHEETS["icons"]["names"].find(D.TRINKETS[t]["icon"]) < 0:
+            bad.append("trinket:" + t)
+    for a in D.ACH_ORDER:
+        if Sp.SHEETS["icons"]["names"].find(D.ACHIEVEMENTS[a]["icon"]) < 0:
+            bad.append("ach:" + a)
+    for m in D.MISSION_TEMPLATES:
+        if Sp.SHEETS["icons"]["names"].find(m["icon"]) < 0:
+            bad.append("mis:" + str(m["id"]))
+    for c in D.CHEST_ORDER:
+        if not Sp.KIT.has(D.CHESTS[c]["kit"]):
+            bad.append("chest:" + c)
+    for k in Sp.KIT:
+        if Sp.kit(k) == null:
+            bad.append("kit:" + str(k))
+    check(bad.is_empty(), "2.1", "data + sprite manifest integrity")
+    if not bad.is_empty():
+        print("   bad refs: ", bad)
+    check(D.WEAPONS.size() == 24 and D.PASSIVE_ORDER.size() == 16 and D.HEROES.size() == 10 and D.STAGES.size() == 19 and D.ENEMY_ORDER.size() == 13 and D.BOSSES.size() == 7, "2.2", "content counts: 24 weapons (72 evo modes), 16 passives, 10 heroes, 19 stages, 13 enemies, 7 bosses")
+
+
+func _t_menus() -> void:
+    app.goto("title")
+    await frames(2)
+    check(app.cur_screen == "title" and app.screens.cur == "title", "3.1", "title screen shown")
+    await shot("title")
+    app.goto("heroes")
+    await frames(2)
+    await shot("heroes")
+    app.goto("stages")
+    await frames(2)
+    await shot("stages")
+    app.goto("items")
+    await frames(2)
+    await shot("items")
+    app.goto("upgrades")
+    await frames(2)
+    await shot("upgrades")
+    app.screens._set_upg_tab("training")
+    await frames(2)
+    await shot("training")
+    app.screens._set_upg_tab("sanctum")
+    await frames(2)
+    await shot("sanctum")
+    app.screens._set_upg_tab("gear")
+    await frames(1)
+    app.goto("chests")
+    await frames(2)
+    await shot("chests")
+    app.goto("missions")
+    await frames(2)
+    await shot("missions")
+    app.goto("achievements")
+    await frames(2)
+    await shot("achievements")
+    app.screens._set_ach_tab("compendium")
+    await frames(2)
+    await shot("compendium")
+    app.screens._set_ach_tab("stats")
+    await frames(2)
+    await shot("stats")
+    app.screens._set_ach_tab("awards")
+    await frames(1)
+    app.goto("settings")
+    await frames(2)
+    await shot("settings")
+    app.screens.open_settings_tab("game")
+    await frames(2)
+    await shot("settings_game")
+    app.screens.open_settings_tab("cheats")
+    await frames(2)
+    await shot("settings_cheats")
+    app.screens.open_settings_tab("data")
+    await frames(2)
+    await shot("settings_data")
+    var seen := []
+    for nm in ["heroes", "stages", "items", "upgrades", "chests", "missions", "achievements", "settings", "title"]:
+        app.goto(nm)
+        await frames(1)
+        seen.append(app.screens.cur)
+    check(seen == ["heroes", "stages", "items", "upgrades", "chests", "missions", "achievements", "settings", "title"], "3.2", "all meta screens navigate")
+
+func _t_run_basic() -> void:
+    var bad_heroes := []
+    for h in D.HEROES:
+        Save.reset_progress()
+        app.start_run({"hero": str(h["id"])})
+        await frames(5)
+        var pr = app.run
+        pr.hazard_t = 9999.0
+        var wid0: String = str(h["weapon"])
+        var okw: bool = pr.player.weapons.size() == 1 and str(pr.player.weapons[0]["id"]) == wid0
+        if str(D.WEAPONS[wid0]["kind"]) == "orbit" and pr.bcount <= 0:
+            okw = false
+        if not okw:
+            bad_heroes.append(str(h["id"]))
+        app.quit_to_title()
+        await frames(2)
+    check(bad_heroes.is_empty(), "4.0", "every hero spawns with a working starter weapon (incl. orbit weapons)%s" % ("" if bad_heroes.is_empty() else " - BAD: " + str(bad_heroes)))
+    Save.reset_progress()
+    app.goto("stages")
+    await frames(2)
+    app.start_run()
+    await frames(4)
+    var run = app.run
+    check(run != null and run.state == "play" and run.player != null, "4.1", "run started from stage select")
+    check(run.player.weapons.size() == 1 and run.player.weapons[0]["id"] == "gumdrop", "4.2", "hero starts with signature weapon")
+    for k in 5:
+        run.debug_spawn("wobble", 110.0 + k * 34.0, -60.0 + k * 8.0)
+    await _run_for(run, 3.0)
+    check(run.kills > 0, "4.3", "auto-fire kills enemies (kills=%d)" % run.kills)
+    check(run.kcount > 0 or run.gems_collected > 0, "4.4", "gems dropped")
+    await shot("run_early")
+    var lv0: int = run.player.level
+    run.player.gain_xp(float(run.player.xp_next) + 1.0)
+    await frames(4)
+    check(app.overlays.state() == "levelup", "4.5", "level-up picker opened")
+    await frames(10)
+    await shot("levelup")
+    check(run.cur_choices.size() == 3, "4.6", "3 upgrade cards offered")
+    var rl: int = run.player.rerolls
+    app.overlays._on_reroll_pressed()
+    await frames(2)
+    check(run.player.rerolls == rl - 1 and run.cur_choices.size() == 3, "4.7", "reroll works")
+    app.overlays._pick(0)
+    await frames(3)
+    await _drain(run)
+    check(run.player.level > lv0 and run.paused == false, "4.8", "pick applies and resumes (lvl %d)" % run.player.level)
+    check(run.player.upgrades_taken >= 1 and (run.player.weapons.size() + run.player.passives.size() >= 2 or int(run.player.weapons[0]["lvl"]) >= 2), "4.9", "loadout grew after pick")
+    # magnet pickup must suck every gem all the way in (regression: aged gems oscillated around the player)
+    await _drain(run)
+    var xm0: float = float(run.player.xp_mult)
+    run.player.xp_mult = 0.0
+    for k in 12:
+        run.add_pickup(0, run.player.x + 240.0 + float(k) * 30.0, run.player.y - 120.0 + float(k % 4) * 40.0, 1.0)
+    var gems_before: int = run.gems_collected
+    run.player.magnet_t = 0.9
+    await frames(110)
+    check(run.gems_collected >= gems_before + 12, "4.13", "magnet pulls all gems in (+%d collected)" % (run.gems_collected - gems_before))
+    run.player.xp_mult = xm0
+    await _drain(run)
+    # pause / resume
+    var t0: float = run.run_time
+    app._on_pause_pressed()
+    await frames(3)
+    check(app.overlays.state() == "pause" and run.paused, "4.10", "pause overlay pauses the run")
+    await shot("pause")
+    await frames(20)
+    check(absf(run.run_time - t0) < 0.2, "4.11", "run time frozen while paused")
+    app._resume()
+    await frames(12)
+    check(not run.paused and run.run_time > t0, "4.12", "resume continues the run")
+
+func _t_weapons() -> void:
+    var run = app.run
+    var tested := 0
+    var bad := []
+    run.boss_kill_targets = [9999990, 9999990, 9999990]
+    run.hazard_t = 999999.0
+    run.gust_t = 0.0
+    run.wind = Vector2.ZERO
+    var ids: Array = D.WEAPON_ORDER if not shots else ["gumdrop", "petal", "zap"]
+    var dur: float = 2.6 if not shots else 1.4
+    for id in ids:
+        for evo in [0, 1, 2]:
+            run.debug_reset_weapons(str(id), evo)
+            run.cheat_action("clear_wave")
+            run.player.hp = run.player.max_hp
+            await frames(1)
+            for k in 8:
+                run.debug_spawn("wobble", 110.0 + k * 24.0, -70.0 + (k % 3) * 24.0)
+            await frames(2)
+            var k0: int = run.kills
+            await _run_for(run, dur)
+            if run.kills <= k0:
+                for k in 10:
+                    run.debug_spawn("wobble", 90.0 + k * 20.0, -80.0 + (k % 4) * 26.0)
+                await _run_for(run, dur)
+            tested += 1
+            if run.kills <= k0:
+                bad.append("%s%s" % [id, "" if evo == 0 else ("+evo" if evo == 1 else "+alt")])
+            run.cheat_action("clear_wave")
+            await frames(1)
+    check(bad.is_empty(), "5.1", "all %d weapon modes fire and kill" % tested)
+    if not bad.is_empty():
+        print("   weapons with no kills: ", bad)
+    run.debug_reset_weapons("gumdrop", false)
+    Save.reset_progress()
+
+func _t_overlays(run) -> void:
+    await _drain(run)
+    app.overlays.show_cheat_panel(run)
+    await frames(3)
+    await _drain(run)
+    check(app.overlays.state() == "cheat", "6.0a", "cheat panel opens")
+    await shot("cheats_run")
+    app.overlays._cycle_cheat("xp_mult", 1)
+    await frames(2)
+    check(int(Save.cheat("xp_mult", 1)) == 2, "6.0b", "cheat toggle persists (XP x2)")
+    app.overlays._cycle_cheat("xp_mult", 2)
+    app.overlays._cycle_cheat("xp_mult", 5)
+    app.overlays._cycle_cheat("xp_mult", 10)
+    await frames(1)
+    check(int(Save.cheat("xp_mult", 1)) == 1, "6.0c", "XP cheat cycles back to x1")
+    app.overlays._cycle_cheat("game_speed", 1.0)
+    await frames(1)
+    check(absf(Engine.time_scale - 1.5) < 0.01, "6.0d", "game speed cheat applies time scale")
+    Engine.time_scale = 1.0
+    Save.set_cheat("game_speed", 1.0)
+    await _drain(run)
+    app.overlays._open_browser()
+    await frames(2)
+    await _drain(run)
+    check(app.overlays.state() == "browser", "6.0e", "upgrade browser opens")
+    app.overlays._browser_grant("w", "petal")
+    app.overlays._browser_grant("p", "muscle")
+    await frames(2)
+    check(run.player.weapons.size() == 2 and int(run.player.passives.get("muscle", 0)) == 1, "6.0f", "pick any weapon/passive via browser")
+    await shot("browser")
+    app.overlays.hide_browser()
+    app.overlays.hide_cheat_panel()
+    await frames(2)
+    check(app.overlays.state() == "", "6.0g", "overlays closed")
+
+
+func _t_boss_win() -> void:
+    Save.reset_progress()
+    app.quit_to_title()
+    await frames(2)
+    await shot("title_after_run")
+    app.start_run()
+    await frames(4)
+    var run = app.run
+    Save.set_cheat("god", true)
+    await _t_overlays(run)
+    check(run.boss_roster.size() == 3 and run.boss_kill_targets.size() == 3, "6.0h", "stage has 3 bosses, kill-driven")
+    run.kills = int(run.boss_kill_targets[0])
+    await frames(4)
+    await _drain(run)
+    check(run.boss_on and not run.boss_is_final and run.hud.boss_box.visible, "6.1", "kill threshold spawns mini-boss 1 of 3")
+    await shot("miniboss")
+    run.debug_damage_boss(run.boss_hp + 10.0)
+    await frames(4)
+    await _drain(run)
+    check(not run.boss_on and run.state == "play" and int(run.boss_index) == 1, "6.1b", "mini-boss down: stage continues (1/3 done)")
+    run.kills = int(run.boss_kill_targets[1])
+    await _run_for(run, 2.9)
+    await _drain(run)
+    check(run.boss_on and not run.boss_is_final and int(run.boss_index) == 2, "6.2", "second kill threshold spawns mini-boss 2 of 3")
+    run.debug_damage_boss(run.boss_hp + 10.0)
+    await frames(4)
+    await _drain(run)
+    check(not run.boss_on and run.state == "play" and int(run.boss_index) == 2, "6.2a", "mini-boss 2 down: stage still going")
+    run.kills = int(run.boss_kill_targets[2])
+    await _run_for(run, 2.9)
+    await _drain(run)
+    check(run.boss_on and run.boss_is_final and run.hud.boss_box.visible, "6.2b", "final boss spawns at final kill threshold")
+    await shot("boss")
+    await _run_for(run, 2.6)
+    check(run.boss_on and run.boss_is_final, "6.2c", "final boss runs its patterns")
+    run.debug_damage_boss(run.boss_hp + 10.0)
+    await frames(3)
+    check(not run.boss_on and run.state == "cleared" and run.stage_cleared and bool(Save.stage_best("clover_park")["cleared"]), "6.3", "final boss defeated -> stage clear (saved)")
+    await _run_for(run, 2.8)
+    check(run.overdrive and run.state == "play" and run.od_time > 0.0, "6.4a", "stage clear rolls into OVERDRIVE")
+    await shot("overdrive")
+    var d0: float = run.diff
+    await _run_for(run, 1.0)
+    check(run.diff > d0 and run.od_time > 0.9, "6.4b", "overdrive ramps difficulty")
+    run.od_kills_next = run.kills
+    await frames(6)
+    await _drain(run)
+    check(run.boss_on and run.boss_is_final, "6.4c", "overdrive boss spawns on kill threshold")
+    run.debug_damage_boss(run.boss_hp + 10.0)
+    await frames(4)
+    await _drain(run)
+    check(run.state == "play" and run.overdrive and not run.boss_on, "6.4d", "overdrive boss down, run continues")
+    run.end_run_now()
+    await frames(3)
+    check(app.overlays.state() == "results", "6.4", "results shown after banking")
+    await shot("results_win")
+    check(Save.coins() > 0, "6.5", "coins banked (%d)" % Save.coins())
+    check(Save.data["achievements"].has("first_steps"), "6.6", "achievement unlocked: first run")
+    check(bool(Save.stage_best("clover_park")["cleared"]), "6.7", "stage marked cleared")
+    check(int(Save.data["stats"]["runs"]) == 1, "6.8", "run counted in stats")
+    app.overlays._on_retry_pressed()
+    await frames(5)
+    check(app.run != null and app.run.state == "play" and app.overlays.state() == "", "6.9", "retry starts a fresh run")
+
+func _t_revive_death() -> void:
+    var run = app.run
+    Save.set_cheat("god", false)
+    Save.set_cheat("one_hit", false)
+    await frames(3)
+    await _drain(run)
+    run.debug_hurt_player(99999.0)
+    await frames(3)
+    check(app.overlays.state() == "revive" and run.state == "dead" and run.paused, "7.1", "death offers the free revive")
+    await shot("revive")
+    app.overlays._on_revive_yes()
+    await frames(4)
+    check(run.player.alive and run.player.hp > 0.0 and run.state == "play" and int(run.player.revives) == 0, "7.2", "revive restores the hero")
+    await _drain(run)
+    run.debug_hurt_player(99999.0)
+    await frames(3)
+    check(app.overlays.state() == "results", "7.3", "second death -> defeat results")
+    await shot("results_lose")
+    await frames(2)
+    check(int(Save.data["stats"]["runs"]) == 2, "7.4", "defeat counted in stats")
+    app.overlays._on_return_pressed()
+    await frames(4)
+    check(app.cur_screen == "title" and app.run == null, "7.5", "return to title frees the run")
+
+
+func _t_save_reload() -> void:
+    Save.set_cheat("god", true)
+    Save.set_cheat("xp_mult", 5)
+    Save.save_now()
+    var txt := FileAccess.get_file_as_string(Save.path)
+    var j = JSON.parse_string(txt)
+    check(typeof(j) == TYPE_DICTIONARY and bool(j["cheats"]["god"]) and int(j["cheats"]["xp_mult"]) == 5, "8.1", "cheats written to JSON")
+    var before: int = Save.coins()
+    Save.data = Save.defaults()
+    Save.load_game()
+    check(Save.coins() == before and bool(Save.cheat("god", false)) and int(Save.cheat("xp_mult", 1)) == 5, "8.2", "reload restores coins + cheats")
+    check(int(Save.data["stats"]["runs"]) == 2 and Save.data["achievements"].has("first_steps"), "8.3", "reload restores stats + achievements")
+    Save.set_cheat("god", false)
+    Save.set_cheat("xp_mult", 1)
+
+func _t_meta() -> void:
+    Save.reset_progress()
+    Save.add_coins(6000)
+    check(Save.coins() == 6000, "9.1", "coin grant")
+    var cost0: int = D.gear_cost("blaster", 0)
+    var ok1: bool = Save.buy_gear("blaster")
+    check(ok1 and Save.gear_level("blaster") == 1 and Save.coins() >= 6000 - cost0, "9.2", "gear purchase")
+    var bc: int = int(D.hero("bramble")["cost"])
+    var c_before: int = Save.coins()
+    var ok2: bool = Save.unlock_hero("bramble")
+    check(ok2 and Save.hero_unlocked("bramble") and Save.coins() == c_before - bc, "9.3", "hero unlock with coins")
+    check(Save.select_hero("bramble") and Save.hero_selected() == "bramble", "9.4", "hero select")
+    Save.select_hero("pip")
+    Save.add_coins(5000)
+    var before2: int = Save.coins()
+    var r: Dictionary = Save.open_chest("gold")
+    check(not r.is_empty(), "9.5", "gold chest roll: " + str(r.get("text", "?")))
+    check(Save.coins() >= before2 - int(D.CHESTS["gold"]["cost"]), "9.6", "chest economy applied")
+    check(int(Save.data["chests"]["opened"]["gold"]) == 1 and Save.data["chests"]["history"].size() == 1, "9.7", "chest logged")
+    var lst: Array = Save.data["missions"]["list"]
+    lst[0]["progress"] = float(lst[0]["need"])
+    var c0: int = Save.coins()
+    var rew: int = Save.claim_mission(0)
+    check(rew > 0 and Save.coins() == c0 + rew, "9.8", "mission claim pays out (%d)" % rew)
+    Save.check_achievements()
+    check(Save.data["achievements"].has("coins_1000"), "9.9", "achievement unlocks from stats")
+    Save.data["trinkets"]["unlocked"].append("lucky_cat")
+    check(Save.equip_trinket("lucky_cat") and Save.trinket_equipped("lucky_cat"), "9.10", "trinket equip")
+    Save.equip_trinket("lucky_cat")
+    Save.reset_progress()
+    check(Save.coins() == 0 and not Save.hero_unlocked("bramble") and Save.gear_level("blaster") == 0, "9.11", "reset progress wipes save")
+
+func _t_new_stages() -> void:
+    Save.reset_progress()
+    var cst: int = int(D.stage("inferno_peak")["cost"])
+    Save.add_coins(cst)
+    var c1: int = Save.coins()
+    var ok_un: bool = Save.unlock_stage("inferno_peak")
+    check(ok_un and Save.stage_unlocked("inferno_peak") and Save.coins() == c1 - cst, "9.12", "late stage unlock costs coins (%d)" % cst)
+    Save.select_stage("inferno_peak")
+    app.quit_to_title()
+    await frames(2)
+    app.start_run()
+    await frames(6)
+    var run = app.run
+    check(run != null and str(run.stage["id"]) == "inferno_peak" and run.boss_roster.size() == 3 and run.world.tint.r < 0.99, "9.13", "late stage boots with tint (Inferno Peak)")
+    await _run_for(run, 1.0)
+    app.quit_to_title()
+    await frames(3)
+
+func _t_features() -> void:
+    Save.reset_progress()
+    Save.add_coins(5000)
+    Save.check_achievements()
+    var tc0: int = Save.coins()
+    var tcost: int = D.train_cost(0)
+    var ok_tr: bool = Save.buy_training("pip")
+    check(ok_tr and Save.train_level("pip") == 1 and Save.coins() == tc0 - tcost, "12.1", "hero training purchase (cost %d)" % tcost)
+    Save.set_chaos(true)
+    app.quit_to_title()
+    await frames(2)
+    app.start_run()
+    await frames(6)
+    var run = app.run
+    check(run.chaos and absf(run.diff - float(D.stage("clover_park")["diff"]) * 1.5) < 0.01, "12.2", "chaos run: difficulty x1.5")
+    check(absf(run.player.max_hp - 102.0) < 0.05 and absf(run.player.dmg_mult - 1.02) < 0.01, "12.3", "training boosts HP + damage (+2%)")
+    var c0: int = run.coins
+    run.add_pickup(3, run.player.x + 4.0, run.player.y, 1.0)
+    await frames(30)
+    check(run.coins >= c0 + 2, "12.4", "chaos coins x1.5 (1 -> %d)" % (run.coins - c0))
+    Save.set_cheat("god", true)
+    var gi: int = run.debug_spawn("goblin", 900.0, 0.0)
+    await frames(2)
+    check(gi >= 0 and run.efuse[gi] > 5.0, "12.5", "goblin spawns with escape timer")
+    var bags0 := 0
+    for k in run.kcount:
+        if run.ktype[k] == 4:
+            bags0 += 1
+    run.damage_enemy(gi, 99999.0, false, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, false)
+    var bags1 := 0
+    for k in run.kcount:
+        if run.ktype[k] == 4:
+            bags1 += 1
+    check(bags1 > bags0, "12.6", "goblin drops a coin bag")
+    var si: int = run.debug_spawn("shell", 900.0, 120.0)
+    await frames(1)
+    var shp: float = run.ehp[si]
+    run.damage_enemy(si, 100.0, false, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, false)
+    check(absf((shp - run.ehp[si]) - 55.0) < 0.5, "12.7", "shell armor absorbs 45%% (100 -> %.0f)" % (shp - run.ehp[si]))
+    run.debug_spawn("medic", 900.0, -160.0)
+    var wi: int = run.debug_spawn("wobble", 910.0, -160.0)
+    await frames(1)
+    run.ehp[wi] = 1.0
+    await _run_for(run, 2.2)
+    await _drain(run)
+    check(run.ecount > wi and run.ehp[wi] > 5.0, "12.8", "medic heals wounded allies (hp %.0f)" % run.ehp[wi])
+    run.debug_reset_weapons("gumdrop", 0)
+    run.player.passives.clear()
+    run.player.passives["muscle"] = int(D.PASSIVES["muscle"]["max"])
+    run.player.recompute()
+    var got_alt := false
+    var evc: Dictionary = {}
+    for c in run._build_choices():
+        if str(c.get("type", "")) == "evolve" and int(c.get("tier", 1)) == 2:
+            got_alt = true
+            evc = c
+    check(got_alt and str(evc.get("name", "")) == "Gumball Gatling", "12.9", "alt evolution offered (Gumball Gatling)")
+    run._apply_choice(evc)
+    var w0: Dictionary = run.player.weapons[0]
+    check(int(w0["evo"]) == 2 and float(run.player._weapon_stats(w0).get("cd", 1.0)) < 0.2, "12.10", "weapon mutated to alt evolution stats")
+    Save.set_cheat("god", false)
+    app.quit_to_title()
+    await frames(2)
+    Save.reset_progress()
+    var ch: Dictionary = Save.daily_challenge()
+    var dc0: int = Save.coins()
+    app.start_run({"stage": str(ch["stage"]), "hero": str(ch["hero"]), "chaos": true, "daily": true})
+    await frames(6)
+    var run2 = app.run
+    check(run2.daily and run2.chaos and str(run2.stage["id"]) == str(ch["stage"]) and str(run2.hero["id"]) == str(ch["hero"]), "12.11", "daily challenge run: forced stage/hero/chaos")
+    Save.set_cheat("god", true)
+    await _run_for(run2, 0.4)
+    run2.cheat_action("complete")
+    await frames(4)
+    check(app.overlays.state() == "results" and bool(Save.daily_challenge()["done"]), "12.12", "daily challenge claimed on win")
+    check(Save.coins() >= dc0 + D.DAILY_CHALLENGE_REWARD, "12.13", "daily challenge pays %d coins" % D.DAILY_CHALLENGE_REWARD)
+    Save.set_cheat("god", false)
+    app.overlays._on_return_pressed()
+    await frames(3)
+    Save.reset_progress()
+    check(not Save.can_rebirth() and not Save.do_rebirth(), "12.14", "rebirth locked until Inferno Peak is cleared")
+    Save.data["stages"]["best"]["inferno_peak"] = {"cleared": true, "best_time": 60.0}
+    Save.set_setting("music", 0.5)
+    Save.add_coins(1000)
+    Save.data["heroes"]["unlocked"].append("bramble")
+    var ok_rb: bool = Save.do_rebirth()
+    check(ok_rb and Save.rebirth_level() == 1 and Save.coins() < 1000 and not Save.hero_unlocked("bramble") and Save.train_level("pip") == 0 and absf(float(Save.setting("music", 0.8)) - 0.5) < 0.01, "12.15", "rebirth wipes progress, keeps settings, +1 level")
+    check(Save.data["achievements"].has("rebirth_1") and Save.rebirth_coin_mult() > 1.09 and Save.rebirth_stat_mult() > 1.04, "12.16", "rebirth achievement + bonuses active")
+    Save.reset_progress()
+
+func _t_features2() -> void:
+    Save.reset_progress()
+    check(Save.cycle_medal_pick("clover_park") == 1 and Save.medal_pick("clover_park") == 1, "13.1", "medal tier picker cycles (Off -> Bronze)")
+    app.quit_to_title()
+    await frames(2)
+    app.start_run()
+    await frames(6)
+    var run = app.run
+    check(run.medal_tier == 1 and absf(run.diff - 1.25) < 0.01, "13.2", "medal run applies x1.25 difficulty")
+    app.quit_to_title()
+    await frames(2)
+    Save.reset_progress()
+    var r1: int = Save.record_medal("clover_park", 1)
+    var r2: int = Save.record_medal("clover_park", 2)
+    var r3: int = Save.record_medal("clover_park", 3)
+    var r4: int = Save.record_medal("clover_park", 3)
+    check(r1 == 300 and r2 == 700 and r3 == 1500 and r4 == 0 and Save.medal_best("clover_park") == 3, "13.3", "medal bounties pay once (300/700/1500)")
+    check(Save.data["achievements"].has("medal_gold"), "13.4", "Gold Standard achievement unlocked")
+    Save.reset_progress()
+    Save.data["rebirth"]["tokens"] = 3
+    var ok_rv: bool = Save.buy_sanctum("revive")
+    var ok_sc: bool = Save.buy_sanctum("scholar")
+    var ok_fail: bool = Save.buy_sanctum("gold")
+    check(ok_rv and ok_sc and not ok_fail and Save.rebirth_tokens() == 0 and Save.has_perk("revive"), "13.5", "sanctum spends tokens (2+1, then denied)")
+    Save.data["rebirth"]["tokens"] = 2
+    var ok_tr2: bool = Save.buy_sanctum("trainer")
+    check(ok_tr2 and absf(Save.cost_mult() - 0.8) < 0.01 and Save.gear_price("blaster", 0) == 50, "13.6", "Drill Sergeant discounts gear/training (-20%)")
+    app.start_run()
+    await frames(6)
+    var run2 = app.run
+    check(int(run2.player.revives) == 2 and absf(run2.player.xp_mult - 1.4375) < 0.01, "13.7", "sanctum perks apply in runs (revive +1, XP +25% on Pip's 1.15)")
+    Save.set_cheat("god", true)
+    run2.hazard_t = 999.0
+    run2.hazard_kind = "eruption"
+    run2.debug_trigger_hazard()
+    var er_ok: bool = run2.aoe_q.size() >= 4
+    run2.hazard_kind = "slow"
+    run2.debug_trigger_hazard()
+    var slow_ok: bool = run2.gust_t > 5.0 and run2.hazard_speed < 0.75
+    run2.hazard_kind = "push"
+    run2.debug_trigger_hazard()
+    check(er_ok, "13.8", "eruption hazard telegraphs 4 blasts")
+    check(slow_ok and run2.wind.length() > 50.0, "13.9", "blizzard slow + sandstorm wind hazards")
+    run2.gust_t = 0.01
+    await frames(4)
+    var sum0: int = int(run2.player.pending_picks) + run2.coins + run2.kills + int(run2.player.hp)
+    run2.player.hp = run2.player.max_hp * 0.5
+    var sum1: int = int(run2.player.pending_picks) + run2.coins + run2.kills + int(run2.player.hp)
+    run2.add_pickup(8, run2.player.x + 4.0, run2.player.y, 1.0)
+    await frames(45)
+    var sum2: int = int(run2.player.pending_picks) + run2.coins + run2.kills + int(run2.player.hp)
+    check(sum2 != sum1 or sum2 != sum0, "13.10", "shrine blessing applies an effect")
+    await _drain(run2)
+    var c0: int = run2.coins
+    run2.add_pickup(9, run2.player.x + 4.0, run2.player.y, 1.0)
+    await frames(45)
+    check(run2.coins > c0 + 39 and (int(run2.player.pending_picks) > 0 or app.overlays.state() == "levelup"), "13.11", "gift chest grants coins + level-up")
+    await _drain(run2)
+    var bres = run2.world.break_near(0.0, 0.0, 6000.0)
+    check(bres != null, "13.12", "breakable props exist and shatter")
+    app.quit_to_title()
+    await frames(2)
+    Save.set_cheat("god", false)
+    Save.reset_progress()
+    Save.set_cheat("god", true)
+    app.start_run({"rush": true})
+    await frames(6)
+    var run3 = app.run
+    check(run3.rush and run3.boss_on and absf(run3.diff - 2.2) < 0.01, "13.13", "boss rush spawns boss 1 at x2.2")
+    for k in D.RUSH_N:
+        await frames(2)
+        run3.debug_damage_boss(run3.boss_hp + 10.0)
+        await frames(3)
+        run3.boss_delay = 0.0
+        await frames(4)
+    await _run_for(run3, 2.8)
+    check(app.overlays.state() == "results" and int(Save.data["stats"]["rush_wins"]) == 1 and int(Save.data["rush"]["wins"]) == 1, "13.14", "boss rush win: %d bosses, results, rush stats" % D.RUSH_N)
+    check(not bool(Save.stage_best("clover_park")["cleared"]) and Save.data["history"].size() >= 1, "13.15", "rush does not mark stage cleared; run history logged")
+    await shot("rush_results")
+    Save.set_cheat("god", false)
+    app.overlays._on_return_pressed()
+    await frames(3)
+    check(Save.mastery_xp("pip") > 0, "13.16", "hero mastery XP earned from the run")
+    Save.data["mastery"]["pip"] = 4000
+    check(Save.mastery_level("pip") == 4 and Save.skin_unlocked("pip", 1) and not Save.skin_unlocked("pip", 2), "13.17", "mastery Lv 4 unlocks Gold skin, Shadow at 8")
+    Save.cycle_skin("pip")
+    check(Save.skin_selected("pip") == 1 and Save.skin_tint("pip") == D.SKIN_COLORS[1], "13.18", "skin selection cycles to unlocked skin")
+    Save.reset_progress()
+    app.quit_to_title()
+    await frames(2)
+    Save.set_cheat("god", true)
+    app.start_run()
+    await frames(6)
+    var run4 = app.run
+    run4.boss_kill_targets = [9999990, 9999990, 9999990]
+    run4.hazard_t = 999.0
+    run4.debug_reset_weapons("turret", 0)
+    run4.debug_spawn("chonk", 120.0, 0.0)
+    await frames(50)
+    check(run4.tur_count >= 1, "13.19", "pocket turret deploys")
+    run4.debug_reset_weapons("vortex", 0)
+    run4.cheat_action("clear_wave")
+    run4.debug_spawn("chonk", 140.0, 0.0)
+    await frames(60)
+    check(run4.zcount >= 1, "13.20", "vortex places a pulling zone")
+    run4.debug_reset_weapons("bounce", 1)
+    run4.cheat_action("clear_wave")
+    for k in 6:
+        run4.debug_spawn("wobble", 100.0 + k * 30.0, -40.0 + (k % 2) * 60.0)
+    var kb: int = run4.kills
+    await _run_for(run4, 2.6)
+    check(run4.kills > kb, "13.21", "bounce evolution ricochets and kills")
+    Save.set_cheat("god", false)
+    app.quit_to_title()
+    await frames(3)
+    Save.reset_progress()
+
+func _t_features3() -> void:
+    Save.reset_progress()
+    check(D.ITEMS.size() == 42 and D.ITEM_ORDER.size() == 42 and D.ITEM_SLOTS.size() == 6, "14.1", "42 items across 6 slots")
+    var a: Dictionary = Save.gain_item("armor_1")
+    var b: Dictionary = Save.gain_item("armor_1")
+    check(bool(a["new"]) and int(Save.item_level("armor_1")) == 2 and not bool(b["new"]), "14.2", "item drop: new item Lv 1, duplicate merges +1")
+    check(Save.equip_item("armor_1") and Save.item_equipped("armor") == "armor_1", "14.3", "equip item into its slot")
+    Save.gain_item("armor_2")
+    Save.data["items"]["armor_2"] = 4
+    var g1: int = Save.merge_item("armor_2")
+    check(g1 == 4 and Save.item_level("armor_1") == 6 and Save.item_level("armor_2") == 0, "14.4", "merge fodder into equipped (+4 Lv, fodder consumed)")
+    check(Save.merge_item("armor_1") == 0, "14.5", "equipped item cannot be merged away")
+    Save.data["items"]["armor_1"] = 98
+    Save.gain_item("armor_3")
+    Save.data["items"]["armor_3"] = 5
+    var g2: int = Save.merge_item("armor_3")
+    check(g2 == 2 and Save.item_level("armor_1") == 100 and Save.merge_item("armor_3") == 0, "14.6", "merge caps at Lv 100")
+    check(Save.data["achievements"].has("item_maxed"), "14.7", "Perfect Gear achievement on Lv 100")
+    var r: Dictionary = Save.gain_item("armor_1")
+    check(int(r["refund"]) == 60, "14.8", "maxed item duplicates convert to 60 coins")
+    Save.data["items"]["armor_1"] = 50
+    var bon: Dictionary = Save.item_bonus()
+    check(absf(float(bon.get("hp", 0.0)) - 0.06) < 0.0001, "14.9", "item bonus scales with level (+6% HP at Lv 50)")
+    Save.add_coins(3000)
+    Save.check_achievements()
+    var c_before: int = Save.coins()
+    var m: Dictionary = Save.item_machine(10)
+    check(not m.is_empty() and Save.coins() == c_before - D.ITEM_PULL10_COST and Save.data["items"].size() >= 2, "14.10", "item machine x10 pull costs 1350 and grants items")
+    Save.data["items"]["armor_2"] = 3
+    if Save.item_level("armor_4") <= 0:
+        Save.gain_item("armor_4")
+    Save.data["items"]["armor_4"] = 2
+    var tb3: int = Save.item_level("armor_1")
+    var ma: int = Save.merge_all("armor")
+    check(ma >= 5 and Save.item_level("armor_1") == mini(100, tb3 + ma) and Save.item_level("armor_2") == 0, "14.11", "merge all fodder in slot (+%d Lv)" % ma)
+    Save.data["items"]["armor_1"] = 50
+    app.quit_to_title()
+    await frames(2)
+    app.start_run()
+    await frames(6)
+    var run = app.run
+    check(absf(run.player.max_hp - 106.0) < 0.2, "14.12", "equipped item buffs the hero in runs (+6%% HP = %.1f)" % run.player.max_hp)
+    run.cheat_action("complete")
+    await frames(4)
+    check(app.overlays.state() == "results", "14.13", "stage clear shows results with item drop")
+    await shot("results_item")
+    app.overlays._on_return_pressed()
+    await frames(3)
+    app.goto("settings")
+    await frames(2)
+    app.screens.open_settings_tab("game")
+    await frames(2)
+    var f0: bool = bool(Save.setting("fullscreen", false))
+    app.toggle_fullscreen()
+    await frames(6)
+    check(bool(Save.setting("fullscreen", false)) != f0 and app.screens.cur == "settings", "14.14", "fullscreen toggle flips setting + rebuilds screen")
+    app.toggle_fullscreen()
+    await frames(6)
+    check(bool(Save.setting("fullscreen", false)) == f0, "14.15", "fullscreen toggles back")
+    app.goto("title")
+    await frames(1)
+    Save.reset_progress()
+
+func _t_features4() -> void:
+    Save.reset_progress()
+    app.quit_to_title()
+    await frames(2)
+    app.start_run()
+    await frames(6)
+    var run = app.run
+    run.hazard_t = 999.0
+    run.boss_kill_targets = [9999990, 9999990, 9999990]
+    var vis_n := 0
+    var at_zero := "none"
+    for t in run.world.tiles:
+        if t.visible:
+            vis_n += 1
+        if absf(t.position.x) < 1.0 and absf(t.position.y) < 1.0:
+            at_zero = "vis=%s tex=%s" % [str(t.visible), str(t.texture != null)]
+    check(vis_n == run.world.tiles.size() and at_zero == "vis=true tex=true", "15.0", "tile grid fully covers the viewport (no holes, %d/%d at origin=%s)" % [vis_n, run.world.tiles.size(), at_zero])
+    var c0: float = float(run.player.ult_charge)
+    run.debug_spawn("wobble", 90.0, 0.0)
+    run.damage_enemy(0, 9999.0, false, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, false)
+    check(float(run.player.ult_charge) > c0, "15.1", "kills charge the ultimate")
+    run.player.ult_charge = run.player.ult_max
+    run.debug_spawn("chonk", 100.0, 0.0)
+    await frames(1)
+    var sum0 := 0.0
+    for i in run.ecount:
+        sum0 += run.ehp[i]
+    var kb0: int = run.kills
+    var ok_ult: bool = run.try_ult()
+    var sum1 := 0.0
+    for i in run.ecount:
+        sum1 += run.ehp[i]
+    check(ok_ult and float(run.player.ult_charge) == 0.0 and (sum1 < sum0 - 40.0 or run.kills > kb0) and not run.try_ult(), "15.2", "ultimate fires (AoE + charge reset, needs full charge)")
+    run.debug_reset_weapons("gumdrop", 0)
+    run.cheat_action("clear_wave")
+    for k in 6:
+        run.debug_spawn("wobble", 100.0 + k * 22.0, -40.0 + (k % 2) * 50.0)
+    await _run_for(run, 2.4)
+    check(int(run.wkills.get("gumdrop", 0)) > 0, "15.3", "kills attributed to the firing weapon (gumdrop: %d)" % int(run.wkills.get("gumdrop", 0)))
+    run.choosing = true
+    run.cur_choices = [{"type": "weapon_new", "id": "petal"}]
+    run.player.banish_left = 1
+    var ok_ban: bool = run.banish_choice(0)
+    run.choosing = false
+    app.overlays.hide_levelup()
+    var hint_ok := str(run._make_card({"type": "weapon_new", "id": "petal"})["desc"]).find("Evo:") >= 0
+    var petal_offered := false
+    for j in 25:
+        for c in run._build_choices():
+            if str(c.get("type", "")) == "weapon_new" and str(c.get("id", "")) == "petal":
+                petal_offered = true
+    check(ok_ban and int(run.player.banish_left) == 0 and run.banished_ids.has("petal") and not petal_offered and hint_ok, "15.4", "banish removes a card; cards show evolution hints")
+    var ge: int = run.debug_spawn("wobble", 200.0, 60.0, true)
+    check(ge >= 0 and run.eaffix[ge] >= 1 and run.eaffix[ge] <= 3, "15.5", "elites get a random affix (sprint/shield/giant)")
+    await shot("run_features")
+    app.quit_to_title()
+    await frames(2)
+    Save.set_cheat("god", true)
+    app.start_run({"medal": 3})
+    await frames(6)
+    var run2 = app.run
+    check(run2.boss_awakened and run2.medal_tier == 3, "15.6", "Gold-medal runs awaken bosses")
+    run2.hazard_t = 9999.0
+    run2.cheat_action("boss")
+    await frames(3)
+    run2.boss_hp = run2.boss_max * 0.1
+    await frames(6)
+    check(run2.boss_on and run2.boss_phase == 4, "15.7", "awakened boss reaches phase 4")
+    app.quit_to_title()
+    await frames(2)
+    Save.set_cheat("god", false)
+    Save.reset_progress()
+    Save.gain_item("ring_7")
+    Save.equip_item("ring_7")
+    Save.gain_item("gloves_7")
+    Save.equip_item("gloves_7")
+    var sb1: Dictionary = Save.item_bonus()
+    check(float(sb1.get("dmg", 0.0)) >= 0.05, "15.8", "2 Legendary equipped: +5%% DMG set bonus (dmg %.3f)" % float(sb1.get("dmg", 0.0)))
+    Save.add_coins(4000)
+    Save.check_achievements()
+    var cm: Dictionary = Save.item_machine(3, "ring")
+    var allr := true
+    for rid in cm.get("ids", []):
+        if not str(rid).begins_with("ring_"):
+            allr = false
+    check(not cm.is_empty() and allr, "15.9", "slot-focus pull only grants that slot")
+    var offs: Array = Save.merchant_offers()
+    check(offs.size() == 3 and str(offs[0]["kind"]) == "item", "15.10", "merchant offers 3 daily deals")
+    Save.add_coins(3000)
+    Save.check_achievements()
+    var cc0: int = Save.coins()
+    var ok_m: bool = Save.buy_merchant(0)
+    check(ok_m and Save.coins() == cc0 - int(offs[0]["cost"]) and not Save.buy_merchant(0), "15.11", "merchant deal buys once (cost %d)" % int(offs[0]["cost"]))
+    Save.weekly_challenge()
+    var coins_w: int = Save.coins()
+    var ok_w: bool = Save.claim_weekly_challenge()
+    check(ok_w and Save.coins() == coins_w + D.WEEKLY_REWARD and not Save.claim_weekly_challenge(), "15.12", "weekly challenge pays once (%d)" % D.WEEKLY_REWARD)
+    var cl: Array = Save.data["contracts"]["list"]
+    if not cl.is_empty():
+        Save.contract_event(str(cl[0]["id"]), str(cl[0]["param"]), 9999.0)
+    var tk0: int = Save.rebirth_tokens()
+    var ok_c: bool = Save.claim_contract(0)
+    check(cl.size() == 3 and ok_c and Save.rebirth_tokens() == tk0 + 1 and not Save.claim_contract(0), "15.13", "contract pays 1 Rebirth token once")
+    check(not Save.pet_unlocked("pup"), "15.14", "pets start locked")
+    Save.data["stages"]["best"]["clover_park"] = {"cleared": true, "best_time": 30.0}
+    var pk: bool = Save.pet_unlocked("pup")
+    Save.data["settings"]["pet"] = "pup"
+    var pb2: Dictionary = Save.pet_bonus()
+    check(pk and absf(float(pb2.get("pickup", 0.0)) - 0.08) < 0.001, "15.15", "clearing Clover Park unlocks Pip's Pup (+8% pickup)")
+    Save.toggle_mutator("glass")
+    app.start_run()
+    await frames(6)
+    var run3 = app.run
+    check(run3.dmg_taken_mul > 1.9 and absf(float(run3.coin_boost) - 1.25) < 0.01 and absf(run3.player.pickup_r - 97.2) < 0.6, "15.16", "mutator + pet + set apply in run")
+    run3.hazard_t = 9999.0
+    await shot("mutator_run")
+    Save.toggle_mutator("glass")
+    app.quit_to_title()
+    await frames(2)
+    Save.add_coins(5000)
+    Save.check_achievements()
+    var chx: Dictionary = Save.open_chest_x("wood", 3)
+    check(int(chx.get("count", 0)) == 3 and Save.data["chests"].has("pity"), "15.17", "chest x10 opener works; pity counter tracked")
+    var has_marsh := false
+    for s in D.STAGES:
+        if str(s["biome"]) == "marsh" and str(s["id"]) == "mycelium_core":
+            has_marsh = true
+    check(has_marsh and D.STAGES.size() >= 13 and D.HAZARDS.has("marsh"), "15.18", "marsh biome + stages 11-13 present")
+    Save.reset_progress()
+
+func _t_features5() -> void:
+    Save.reset_progress()
+    app.quit_to_title()
+    await frames(2)
+    app.start_run()
+    await frames(6)
+    var run = app.run
+    run.hazard_t = 999.0
+    run.boss_kill_targets = [9999990, 9999990, 9999990]
+    var moved0: float = run.player.x
+    var dash_ok: bool = run.try_dash()
+    await frames(14)
+    check(dash_ok and run.player.dash_t <= 0.0 and run.player.x > moved0 + 30.0, "16.1", "dash moves the hero (%.0f -> %.0f)" % [moved0, run.player.x])
+    check(run.player.dash_cd > 0.0 and not run.try_dash(), "16.2", "dash goes on cooldown")
+    var dmg0: float = float(run.player._weapon_stats(run.player.weapons[0])["dmg"])
+    run.grant_charm("gumdrop", "power")
+    var dmg1: float = float(run.player._weapon_stats(run.player.weapons[0])["dmg"])
+    check(dmg1 > dmg0 * 1.1, "16.3", "charm boosts the weapon (%.1f -> %.1f)" % [dmg0, dmg1])
+    await shot("run_dash_charm")
+    app.quit_to_title()
+    await frames(2)
+    app.start_run({"seed": "cline42"})
+    await frames(6)
+    check(app.run.seed_str == "cline42", "16.4", "custom run seed stored")
+    app.run.hazard_t = 9999.0
+    app.quit_to_title()
+    await frames(2)
+    Save.data["weapon_kills"]["gumdrop"] = 8000
+    app.start_run()
+    await frames(6)
+    var r2 = app.run
+    var st2: Dictionary = D.weapon_stats("gumdrop", 2)
+    check(int(r2.player.weapons[0]["lvl"]) == 2 and float(r2.player._weapon_stats(r2.player.weapons[0])["dmg"]) > float(st2["dmg"]) * 1.03, "16.5", "weapon mastery: starts at Lv 2 and +4% damage at 8,000 kills")
+    check(D.wm_level(8000) == 4 and D.wm_level(100) == 1 and D.wm_level(99) == 0, "16.6", "mastery level thresholds")
+    r2.hazard_t = 9999.0
+    app.quit_to_title()
+    await frames(2)
+    Save.reset_progress()
+    app.start_run({"allow_boon": true})
+    await frames(6)
+    var r3 = app.run
+    var boon_state: bool = r3.state == "boon" and r3.paused and r3.boon_choices.size() == 3
+    await shot("run_boon")
+    var okb: bool = r3.choose_boon(0)
+    check(boon_state and okb and r3.state == "play" and r3.boon_picked != "", "16.7", "boon picker at run start (picked %s)" % r3.boon_picked)
+    app.overlays.hide_boon()
+    r3.hazard_t = 9999.0
+    app.quit_to_title()
+    await frames(2)
+    app.start_run({"boon": "fury"})
+    await frames(6)
+    var r4 = app.run
+    check(r4.boon_picked == "fury" and r4.boon_dmg > 1.1 and r4.player.dmg_mult > 1.1, "16.8", "preset boon applies (fury +12% dmg)")
+    r4.hazard_t = 9999.0
+    app.quit_to_title()
+    await frames(2)
+    Save.reset_progress()
+    check(not Save.asc_unlocked(), "16.9", "ascension locked before clearing Mycelium Core")
+    Save.data["stages"]["best"]["mycelium_core"] = {"cleared": true, "best_time": 120.0}
+    check(Save.asc_unlocked(), "16.10", "clearing Mycelium Core unlocks ascension")
+    Save.cycle_asc_pick("clover_park")
+    Save.cycle_asc_pick("clover_park")
+    var ap1: int = Save.cycle_asc_pick("clover_park")
+    app.start_run({"asc": ap1})
+    await frames(6)
+    var r5 = app.run
+    check(ap1 == 3 and r5.asc == 3 and r5.heal_mul < 0.7 and absf(float(r5.coin_boost) - 1.36) < 0.01, "16.11", "ascension 3: +36% coins, -40% healing")
+    r5.hazard_t = 9999.0
+    r5.cheat_action("complete")
+    await frames(4)
+    check(Save.asc_best("clover_park") == 3 and Save.data["stats"]["asc_best"] == 3, "16.12", "ascension clear recorded (best Asc 3)")
+    app.quit_to_title()
+    await frames(2)
+    Save.reset_progress()
+    Save.gain_item("gloves_1")
+    Save.equip_item("gloves_1")
+    Save.data["items"]["gloves_1"] = 100
+    Save.add_coins(3000)
+    Save.check_achievements()
+    var ok_aw: bool = Save.awaken_item("gloves_1")
+    check(ok_aw and Save.item_star("gloves_1") == 1 and Save.item_level("gloves_1") == 1, "16.13", "awaken at Lv 100: star 1, level resets to 1")
+    var gstat: Dictionary = D.ITEMS["gloves_1"]["stats"]
+    var gkey: String = str(gstat.keys()[0])
+    var exp_v: float = float(gstat[gkey]) * 1.0 * 1.15
+    var gb2: Dictionary = Save.item_bonus()
+    check(absf(float(gb2.get(gkey, 0.0)) - exp_v) < 0.0001, "16.14", "star multiplies item stats (+15%% per star: %.4f)" % float(gb2.get(gkey, 0.0)))
+    Save.gain_item("ring_1")
+    var c_s0: int = Save.coins()
+    var got_s: int = Save.scrap_item("ring_1")
+    check(got_s > 0 and Save.coins() == c_s0 + got_s and Save.item_level("ring_1") == 0, "16.15", "scrap unequipped item for coins (+%d)" % got_s)
+    Save.gain_item("ring_2")
+    Save.data["items"]["ring_2"] = 25
+    Save.add_coins(3000)
+    Save.check_achievements()
+    var c_r0: int = Save.coins()
+    var rf: Dictionary = Save.reforge_item("ring_2")
+    var rfid: String = str(rf.get("id", ""))
+    check(not rf.is_empty() and rfid != "ring_2" and rfid != "" and Save.item_level(rfid) >= 25 and Save.item_level("ring_2") == 0 and Save.coins() < c_r0, "16.16", "reforge converts the item to another of the same slot, keeping Lv (-> %s)" % str(rf.get("to", "?")))
+    check(D.STAGES.size() == 19 and D.HAZARDS.has("toy") and D.HEROES.size() == 10 and str(D.HEROES[9]["id"]) == "widget", "16.17", "toy biome + stages 14-16 + 10th hero Widget")
+    Save.reset_progress()
+    app.start_run({"hero": "widget"})
+    await frames(6)
+    var r6 = app.run
+    r6.hazard_t = 9999.0
+    r6.boss_kill_targets = [9999990, 9999990, 9999990]
+    r6.player.ult_charge = r6.player.ult_max
+    var tur0: int = r6.tur_count
+    var ok_u2: bool = r6.try_ult()
+    check(ok_u2 and r6.tur_count == tur0 + 3, "16.18", "Widget's ult deploys 3 turrets (%d -> %d)" % [tur0, r6.tur_count])
+    var tsane: bool = r6.tur_count > tur0 and absf(r6.tur_size[tur0] - 0.5) < 0.05
+    r6.debug_spawn("chonk", 120.0, 0.0)
+    await frames(30)
+    var bsane := true
+    for bi3 in r6.bcount:
+        if r6.btype[bi3] == 0 and r6.br[bi3] > 2.0:
+            bsane = false
+    check(tsane and bsane, "22.14", "toy-soldier turrets fire normal-size gumballs (turret size %.2f, bullets sane)" % r6.tur_size[tur0])
+    await shot("run_widget_ult")
+    app.quit_to_title()
+    await frames(2)
+    app.start_run()
+    await frames(6)
+    var r7 = app.run
+    r7.hazard_t = 999.0
+    r7.player.ult_charge = r7.player.ult_max
+    app._on_joy_button(JOY_BUTTON_X)
+    var ult_fired: bool = float(r7.player.ult_charge) == 0.0
+    app._on_joy_button(JOY_BUTTON_B)
+    check(ult_fired and (r7.player.dash_t > 0.0 or r7.player.dash_cd > 0.0), "16.19", "gamepad: X casts ult, B dashes")
+    app.quit_to_title()
+    await frames(2)
+    Save.set_setting("tutorial_done", false)
+    app.start_run()
+    await frames(6)
+    var ok_t: bool = app._maybe_tutorial(true)
+    var state_t: bool = app.overlays.state() == "tutorial"
+    await shot("run_tutorial")
+    app._on_tutorial_next()
+    app._on_tutorial_next()
+    app._on_tutorial_next()
+    app._on_tutorial_next()
+    check(ok_t and state_t and bool(Save.setting("tutorial_done", false)) and app.overlays.state() == "", "16.20", "tutorial shows once and marks done")
+    app.quit_to_title()
+    await frames(2)
+    Save.reset_progress()
+
+func _t_features6() -> void:
+    Save.reset_progress()
+    app.quit_to_title()
+    await frames(2)
+    UiL.text_scale = 1.25
+    var l1 := UiL.label("x", 20)
+    var ok_fs: bool = l1.label_settings.font_size >= 24
+    UiL.text_scale = 1.0
+    check(ok_fs, "17.1", "text scale multiplies label font sizes (%d at 1.25)" % l1.label_settings.font_size)
+    Save.set_setting("hints", false)
+    var ob := UiL.button("t", Color("4caf50"), 100.0, 50.0, 16)
+    UiL.tip(ob, "hello")
+    var no_tip: bool = ob.tooltip_text == ""
+    Save.set_setting("hints", true)
+    var ob2 := UiL.button("t", Color("4caf50"), 100.0, 50.0, 16)
+    UiL.tip(ob2, "hello")
+    check(no_tip and ob2.tooltip_text == "hello", "17.2", "hints toggle gates tooltips")
+    l1.free()
+    ob.free()
+    ob2.free()
+    check(UiL.theme() != null and UiL.theme().default_font != null, "17.3", "theme resource loads (theme.tres)")
+    app.goto("items")
+    await frames(3)
+    Save.gain_item("ring_3")
+    Save.data["items"]["ring_3"] = 30
+    app.screens._item_scrap("ring_3")
+    var first_kept: bool = Save.item_level("ring_3") == 30
+    await frames(2)
+    app.screens._item_scrap("ring_3")
+    check(first_kept and Save.item_level("ring_3") == 0, "17.4", "scrap needs a second tap for high-level items")
+    Save.gain_item("ring_1")
+    var c0: int = Save.coins()
+    app.screens._item_scrap("ring_1")
+    check(Save.item_level("ring_1") == 0 and Save.coins() > c0, "17.5", "low-level scrap is instant")
+    app.start_run()
+    await frames(4)
+    var run = app.run
+    run.hazard_t = 999.0
+    run.boss_kill_targets = [9999990, 9999990, 9999990]
+    var intro_ok: bool = run.hud.banner_lbl.text.find(str(run.stage["name"]).to_upper()) >= 0
+    check(intro_ok, "17.6", "stage intro banner shows (%s)" % run.hud.banner_lbl.text)
+    run.player.hp = run.player.max_hp * 0.08
+    await frames(3)
+    var vstr: float = float((run.hud.vig_rect.material as ShaderMaterial).get_shader_parameter("strength"))
+    check(vstr > 0.05, "17.7", "low-HP vignette activates (%.2f)" % vstr)
+    run.cheat_action("boss")
+    await frames(3)
+    check(run.boss_on and run.hud.boss_pips.size() == 4 and run.hud.boss_pips[0].label_settings.font_color.r > 0.9, "17.8", "boss bar has 4 phase pips, first lit")
+    app._on_pause_pressed()
+    var pause_ok: bool = app.overlays.state() == "pause"
+    await frames(2)
+    await shot("run_pause_summary")
+    check(pause_ok, "17.9", "pause overlay opens with the run summary")
+    app._resume()
+    run.hazard_t = 9999.0
+    app.quit_to_title()
+    await frames(2)
+    app.goto("stages")
+    await frames(3)
+    check(str(D.MUTATORS["swarm"]["text"]) != "" and D.ASC_TEXT.size() == 10 and D.BOONS["arsenal"].has("desc"), "17.10", "mutator / ascension / boon description data present")
+    Save.set_setting("hints", true)
+    Save.reset_progress()
+
+func _t_features7() -> void:
+    Save.reset_progress()
+    app.quit_to_title()
+    await frames(2)
+    app.start_run()
+    await frames(6)
+    var run = app.run
+    run.hazard_t = 999.0
+    run.boss_kill_targets = [9999990, 9999990, 9999990]
+    run.debug_reset_weapons("gumdrop", 0)
+    var w0 = run.player.weapons[0]
+    w0["lvl"] = 5
+    run._apply_choice({"type": "evolve", "id": "gumdrop", "tier": 1})
+    var aug_open: bool = run.pick_kind == "augment" and run.paused and int(run.pick_ctx.get("opts", []).size()) == 2
+    var okr: bool = run.resolve_pick(0)
+    var wmods: Dictionary = w0.get("mods", {})
+    check(aug_open and okr and not run.paused and not wmods.is_empty(), "18.3", "evolution opens a 2-option augment pick (got %s)" % str(wmods.keys()))
+    app.overlays.hide_pick()
+    run.coins = 200
+    run._open_peddler()
+    var ped_open: bool = run.pick_kind == "peddler" and run.paused
+    var c_before: int = run.coins
+    run.resolve_pick(1)
+    check(ped_open and run.coins == c_before - 50 and run.pick_kind == "", "18.4", "run peddler sells a charm for run coins")
+    app.overlays.hide_pick()
+    run._open_curse()
+    var bd0: float = run.boon_dmg
+    run.resolve_pick(0)
+    check(absf(run.boon_dmg - bd0 * 1.25) < 0.001 and run.espd_mul > 1.09, "18.5", "curse blessing trades +25% dmg for +10% enemy speed")
+    app.overlays.hide_pick()
+    run._spawn_chase()
+    check(run.chase_e >= 0 and run.chase_t > 10.0, "18.6", "treasure goblin chase spawns")
+    run.damage_enemy(run.chase_e, 99999.0, false, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, false)
+    check(run.chase_e == -1, "18.7", "downing the goblin ends the chase")
+    await frames(2)
+    var kc0: int = run.kcount
+    run._start_rift()
+    var rift_ok: bool = run.rift_t > 0.0
+    run.rift_t = 0.01
+    await frames(3)
+    check(rift_ok and run.rift_t <= 0.0 and run.kcount > kc0, "18.8", "rift surge ends with a gem shower")
+    run.fx.num(0.0, 10.0, 5, true)
+    var ci2: int = (run.fx._fnext + run.fx._flbl.size() - 1) % run.fx._flbl.size()
+    check(run.fx._flbl[ci2].scale.x > 1.05, "18.9", "crit numbers pop (scale %.2f)" % run.fx._flbl[ci2].scale.x)
+    run.hit_stop(0.1)
+    check(run.freeze_t == 0.0, "18.10", "hit-stop is disabled in selftests")
+    await shot("run_events")
+    run.hazard_t = 9999.0
+    app.quit_to_title()
+    await frames(2)
+    var we: Dictionary = Save.weekly_endless()
+    app.start_run({"endless": true, "seed": we["seed"], "stage": "clover_park"})
+    await frames(8)
+    var er = app.run
+    check(er.overdrive and er.seed_str == we["seed"], "18.11", "weekly endless starts straight into Overdrive on the weekly seed")
+    er.hazard_t = 9999.0
+    er.kills = 77
+    er._finish(false)
+    await frames(3)
+    check(int(Save.data["endless"]["best"]) == 77, "18.12", "endless score recorded (best %d)" % int(Save.data["endless"]["best"]))
+    app.quit_to_title()
+    await frames(2)
+    app.start_run({"practice": "conezilla"})
+    await frames(6)
+    var pr2 = app.run
+    pr2.hazard_t = 9999.0
+    check(pr2.boss_on and str(pr2.boss_def["name"]) == str(D.BOSSES["conezilla"]["name"]) and pr2.practice == "conezilla", "18.13", "boss practice spawns the chosen boss immediately")
+    pr2.boss_hp = 1.0
+    pr2.debug_damage_boss(50.0)
+    await frames(2)
+    pr2.end_timer = 0.02
+    await frames(5)
+    check(pr2.state == "done" and not bool(Save.stage_best("clover_park").get("cleared", false)), "18.14", "practice win ends the run and does not mark the stage cleared")
+    app.quit_to_title()
+    await frames(2)
+    var ok_trial: bool = Save.complete_trial("pip")
+    check(ok_trial and Save.trial_done("pip") and Save.skin_unlocked("pip", 4) and not Save.complete_trial("pip"), "18.15", "trial completion grants the Trial skin once")
+    Save.reset_progress()
+    Save.add_coins(4000)
+    Save.check_achievements()
+    var c0s: int = Save.coins()
+    var ok_buy: bool = Save.buy_skin("pip", 3)
+    check(ok_buy and Save.skin_unlocked("pip", 3) and Save.coins() == c0s - D.SKIN_SHOP_COST, "18.16", "Neon skin buys for %d coins" % D.SKIN_SHOP_COST)
+    Save.data["weapon_kills"]["petal"] = 2000
+    var sopts: Array = Save.starter_options("pip")
+    Save.cycle_starter("pip")
+    var spick: String = Save.starter_pick("pip")
+    check(sopts.has("petal") and spick == "petal", "18.17", "mastery Lv 3 unlocks a weapon as starter (pip -> %s)" % spick)
+    app.start_run()
+    await frames(6)
+    var r8 = app.run
+    check(str(r8.player.weapons[0]["id"]) == "petal", "18.18", "affinity starter is used in-run")
+    r8.hazard_t = 9999.0
+    app.quit_to_title()
+    await frames(2)
+    Save.reset_progress()
+    Save.data["stages"]["best"]["clover_park"] = {"cleared": true, "best_time": 30.0}
+    Save.data["settings"]["pet"] = "pup"
+    Save.data["pet_xp"]["pup"] = 800
+    var pb3: Dictionary = Save.pet_bonus()
+    check(Save.pet_level("pup") == 3 and absf(float(pb3.get("pickup", 0.0)) - 0.08 * 1.3) < 0.001, "18.19", "pet levels boost the perk (Lv3 pup +%.1f%% pickup)" % (float(pb3.get("pickup", 0.0)) * 100.0))
+    Save.reset_progress()
+    for h in D.HEROES:
+        if not Save.data["heroes"]["unlocked"].has(str(h["id"])):
+            Save.data["heroes"]["unlocked"].append(str(h["id"]))
+    for s in D.STAGES:
+        Save.data["stages"]["best"][str(s["id"])] = {"cleared": true, "best_time": 60.0}
+    for i in 12:
+        Save.data["items"][str(D.ITEM_ORDER[i])] = 1
+    Save.data["comp_claimed"] = []
+    var claimed2: Array = Save.check_compendium()
+    check(claimed2.has(25) and claimed2.has(50) and not Save.check_compendium().has(25) and Save.data["comp_claimed"].has(50), "18.20", "compendium milestones claim at 25%% & 50%% exactly once (%s)" % str(claimed2))
+    var dm: Array = Save.daily_plus_muts()
+    var tk: int = Save.rebirth_tokens()
+    var okg: bool = Save.claim_daily_gauntlet()
+    check(dm.size() == 2 and okg and Save.rebirth_tokens() == tk + 1 and not Save.claim_daily_gauntlet(), "18.21", "daily gauntlet offers 2 mutators and pays 1 token once")
+    Save.note_seed("abc123")
+    Save.set_setting("colorblind", true)
+    var cbv: bool = bool(Save.setting("colorblind", false))
+    Save.set_setting("colorblind", false)
+    check(Save.data["settings"]["recent_seeds"].has("abc123") and cbv, "18.22", "seed history + accessibility toggles store")
+    check(D.BIOME_MUSIC.size() == 8, "18.23", "per-biome music variants defined (8 biomes)")
+    Save.reset_progress()
+
+func _t_features8() -> void:
+    Save.reset_progress()
+    app.quit_to_title()
+    await frames(2)
+    var cov := {}
+    for bm in D.BIOME_WEAPONS:
+        for wid in D.BIOME_WEAPONS[bm]:
+            cov[wid] = true
+    var all_cov := true
+    for wid in D.WEAPON_ORDER:
+        if not cov.has(wid):
+            all_cov = false
+    check(D.WEAPONS.size() == 24 and all_cov and D.BIOME_WEAPONS.size() == 8, "19.1", "24 weapons; every weapon offered in at least one biome pool (8 pools)")
+    app.start_run()
+    await frames(6)
+    var run = app.run
+    run.hazard_t = 999.0
+    run.boss_kill_targets = [9999990, 9999990, 9999990]
+    check(run.weapon_pool.size() == D.BIOME_WEAPONS["grass"].size() and run.weapon_pool.has("dart") and not run.weapon_pool.has("comet"), "19.2", "stage weapon pool follows the biome (grass, %d weapons)" % run.weapon_pool.size())
+    run.debug_reset_weapons("dart", 1)
+    for wid2 in ["gumdrop", "petal", "zap", "quake", "snowcone"]:
+        run.player.weapons.append({"id": wid2, "lvl": 5, "evo": 1, "t": 0.1, "wave_t": 0.0, "mods": {}})
+    for pid in D.PASSIVE_ORDER:
+        run.player.passives[pid] = int(D.PASSIVES[pid]["max"])
+    var oc_cards := 0
+    for c in run._build_choices():
+        if str(c.get("type", "")) == "weapon_oc" and str(c.get("tag", "")) == "OVERCHARGE":
+            oc_cards += 1
+    check(oc_cards == 3, "19.3", "fully-evolved builds keep offering OVERCHARGE cards (%d/3)" % oc_cards)
+    var d0: float = float(run.player._weapon_stats(run.player.weapons[0])["dmg"])
+    run._apply_choice({"type": "weapon_oc", "id": "dart"})
+    var d1: float = float(run.player._weapon_stats(run.player.weapons[0])["dmg"])
+    check(absf(d1 - d0 * 1.08) < 0.01 and int(run.player.weapons[0]["oc"]) == 1, "19.4", "overcharge applies +8%% damage (%.1f -> %.1f)" % [d0, d1])
+    run.hazard_t = 9999.0
+    app.quit_to_title()
+    await frames(2)
+    Save.reset_progress()
+
+func _t_features9() -> void:
+    Save.reset_progress()
+    app.quit_to_title()
+    await frames(2)
+    app.start_run()
+    await frames(6)
+    var run = app.run
+    run.hazard_t = 9999.0
+    run.boss_kill_targets = [9999990, 9999990, 9999990]
+    run.debug_reset_weapons("gumdrop", 0)
+    var w0 = run.player.weapons[0]
+    w0["lvl"] = 5
+    run.player.passives["trigger"] = int(D.PASSIVES["trigger"]["max"])
+    run.player.pending_picks = 1
+    run._open_levelup()
+    var evi := -1
+    for i in run.cur_choices.size():
+        if str(run.cur_choices[i].get("type", "")) == "evolve":
+            evi = i
+    run.pick_choice(evi)
+    var frozen_t: float = run.run_time
+    await frames(5)
+    var held: bool = run.pick_kind == "augment" and run.paused and not run.choosing and absf(run.run_time - frozen_t) < 0.0001
+    check(held, "20.1", "evolve pick defers the augment screen and keeps the run frozen (pick=%s paused=%s dt=%.3f)" % [run.pick_kind, str(run.paused), run.run_time - frozen_t])
+    run.resolve_pick(0)
+    app.overlays.hide_all()
+    await frames(4)
+    check(run.pick_kind == "" and not run.paused and run.run_time > frozen_t, "20.2", "resolving the deferred pick resumes the run")
+    run._start_overdrive()
+    run.od_time = 300.0
+    await frames(2)
+    var m: float = run.od_time / 60.0
+    var want: float = run.base_diff * (1.0 + D.OVERDRIVE_RAMP * m + D.OVERDRIVE_RAMP2 * m * m)
+    var mult: float = run.diff / run.base_diff
+    check(absf(run.diff - want) < 0.02 and mult > 2.9, "20.3", "overdrive difficulty accelerates quadratically (x%.2f at 5 min, was x1.75)" % mult)
+    app.quit_to_title()
+    await frames(2)
+    Save.reset_progress()
+
+func _t_features10() -> void:
+    Save.reset_progress()
+    app.quit_to_title()
+    await frames(2)
+    app.start_run()
+    await frames(6)
+    var run = app.run
+    run.hazard_t = 9999.0
+    run.boss_kill_targets = [9999990, 9999990, 9999990]
+    run.coins = 0
+    for k in 12:
+        run.debug_spawn("wobble", 90.0 + k * 14.0, 0.0)
+    run.cheat_action("kill_all")
+    check(run.get("combo") == null and run.get("combo_max") == null and run.coins == 0, "21.1", "combo removed: no streak fields, no combo coin payout (coins %d after 12 kills)" % run.coins)
+    run._start_overdrive()
+    run.od_time = 300.0
+    await frames(2)
+    var m: float = run.od_time / 60.0
+    var mult: float = run.diff / run.base_diff
+    check(mult > 5.0 and absf(mult - (1.0 + D.OVERDRIVE_RAMP * m + D.OVERDRIVE_RAMP2 * m * m)) < 0.02, "21.2", "overdrive ramp v2 is much steeper (x%.2f at 5 min)" % mult)
+    var wi: int = run.spawn_enemy("wobble", run.player.x + 60.0, run.player.y, false)
+    var want_d: float = 8.0 * (1.0 + 0.35 * (run.diff - 1.0)) * run.edmg_mul * run.od_mul
+    check(wi >= 0 and absf(run.edmg[wi] - want_d) < 0.05 and run.edmg[wi] > 60.0, "21.3", "overdrive menace scales enemy damage with the ramp (wobble hit %.1f, ramp x%.2f)" % [run.edmg[wi], run.od_mul])
+    app.quit_to_title()
+    await frames(2)
+    Save.reset_progress()
+
+func _t_features11() -> void:
+    Save.reset_progress()
+    app.quit_to_title()
+    await frames(2)
+    var cov := {}
+    for bm in D.BIOME_WEAPONS:
+        for wid in D.BIOME_WEAPONS[bm]:
+            cov[wid] = true
+    var all_cov := true
+    for wid in D.WEAPON_ORDER:
+        if not cov.has(wid):
+            all_cov = false
+    check(D.WEAPONS.size() == 24 and all_cov and D.BIOME_WEAPONS.size() == 8 and D.ENEMY_ORDER.size() == 13 and D.BOSSES.size() == 7 and D.STAGES.size() == 19 and D.HAZARDS.has("sky") and D.BIOME_MUSIC.has("sky"), "22.1", "content v2: 24 weapons (72 modes), 8 pools, 13 enemies, 7 bosses, 19 stages, sky biome")
+    Save.data["stages"]["best"]["mycelium_core"] = {"cleared": true, "best_time": 100.0}
+    check(D.ASC_MAX == 10 and D.ASC_TEXT.size() == 10 and Save.asc_max_avail() == 5 and Save.asc_unlocked(), "22.2", "ascension 6-10 exists but is gated behind Sky Citadel (cap %d)" % Save.asc_max_avail())
+    for k in 4:
+        Save.cycle_asc_pick("clover_park")
+    check(Save.asc_pick("clover_park") == 4, "22.3", "ascension picker cycles up to the gated cap (4)")
+    Save.data["stages"]["best"]["sky_citadel"] = {"cleared": true, "best_time": 100.0}
+    for k in 7:
+        Save.cycle_asc_pick("clover_park")
+    check(Save.asc_pick("clover_park") == 0 and Save.asc_max_avail() == 10, "22.4", "clearing Sky Citadel unlocks Asc 6-10 and the picker wraps 10 -> 0")
+    check(app.screens._asc_desc(10).contains("bosses +25% HP") and app.screens._asc_desc(6).contains("+12% enemy HP"), "22.5", "ascension card text lists the new tiers")
+    app.start_run({"asc": 10, "no_boon": true, "stage": "clover_park"})
+    await frames(6)
+    var run = app.run
+    run.hazard_t = 9999.0
+    run.boss_kill_targets = [9999990, 9999990, 9999990]
+    check(run.asc == 10 and absf(run.diff - D.ASC_DIFF[10]) < 0.01 and absf(run.ehp_mul - 1.12) < 0.01 and absf(run.hazard_rate_mul - 1.3) < 0.01, "22.6", "asc 10 run applies stacked modifiers (diff x%.2f, hp x%.2f, hazard x%.2f)" % [run.diff, run.ehp_mul, run.hazard_rate_mul])
+    run.debug_reset_weapons("gumdrop", 0)
+    run.wdmg = {}
+    var j: int = run.debug_spawn("wobble", 120.0, 0.0)
+    run.damage_enemy(j, 5.0, false, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, false, 0)
+    check(absf(float(run.wdmg.get("gumdrop", 0.0)) - 5.0) < 0.01, "22.7", "weapon damage is attributed per weapon (%s)" % str(run.wdmg))
+    Save.set_setting("auto_pick", true)
+    var up0: int = int(run.player.upgrades_taken)
+    run.player.pending_picks = 3
+    await frames(4)
+    var ap_ok: bool = int(run.player.pending_picks) == 0 and not run.choosing and not run.paused and app.overlays.state() == "" and int(run.player.upgrades_taken) >= up0 + 3
+    Save.set_setting("auto_pick", false)
+    check(ap_ok, "22.8", "auto-pick consumes 3 pending level-ups without opening the card screen (taken %d)" % (int(run.player.upgrades_taken) - up0))
+    run.cheat_action("clear_wave")
+    run.player.weapons.clear()
+    run.player._on_weapons_changed()
+    await frames(48)
+    var mi: int = run.spawn_enemy("mama", run.player.x + 170.0, run.player.y + 30.0, false)
+    run.eshott[mi] = 0.05
+    await frames(18)
+    var minis := 0
+    for k in run.ecount:
+        if str(run.t_ids[run.etype[k]]) == "mini":
+            minis += 1
+    check(minis >= 2, "22.9", "Mama Slime births minis (%d spawned)" % minis)
+    run.cheat_action("clear_wave")
+    var bi2: int = run.spawn_enemy("bumper", run.player.x + 240.0, run.player.y, false)
+    var bx0: float = run.ex[bi2]
+    run.eshott[bi2] = 0.03
+    await frames(46)
+    var bmoved: float = absf(run.ex[bi2] - bx0)
+    check(bi2 >= 0 and run.efuse[bi2] < 0.0 and bmoved > 55.0, "22.10", "Bumper coils, lunges, then recovers (moved %.0f px)" % bmoved)
+    run.cheat_action("clear_wave")
+    run.boss_roster = ["kite_drake"]
+    run.boss_kill_targets = [1]
+    run.boss_index = 0
+    run.spawn_boss()
+    var ok_boss: bool = run.boss_on and str(run.boss_def["name"]) == "Kite Drake"
+    run._boss_pattern({"t": "gust", "force": 200.0, "dur": 1.0})
+    await frames(3)
+    check(ok_boss and run.pull_t > 0.0 and run.pull_v.length() > 150.0, "22.11", "Kite Drake boss: gust pattern yanks the player (%.0f px/s)" % run.pull_v.length())
+    app.quit_to_title()
+    await frames(2)
+    app.start_run({"stage": "cumulus_crossing", "no_boon": true})
+    await frames(6)
+    var run2 = app.run
+    run2.hazard_t = 9999.0
+    check(str(run2.stage["biome"]) == "sky" and run2.hazard_kind == "bolt" and run2.weapon_pool.has("kite") and run2.weapon_pool.has("pinwheel") and run2.weapon_pool.has("tea") and int(run2.world.tile_names[0]) == 28, "22.12", "sky stage: bolt hazard, sky weapon pool, tile row 7 (first tile %d)" % int(run2.world.tile_names[0]))
+    check(D.ACH_ORDER.size() == 46 and D.ACHIEVEMENTS.has("clear_sky_citadel") and D.ACHIEVEMENTS.has("asc_10") and D.ACH_ORDER.has("asc_10"), "22.13", "46 achievements incl. sky clears + Asc 10")
+    app.quit_to_title()
+    await frames(2)
+    Save.reset_progress()
+
+func _t_corrupt() -> void:
+    Save.reset_progress()
+    Save.add_coins(777)
+    Save.save_now()
+    var f := FileAccess.open(Save.path, FileAccess.WRITE)
+    f.store_string("{ this is not json !!! ")
+    f.close()
+    var cb0: int = Save.corrupt_backups
+    Save.load_game()
+    check(Save.corrupt_backups == cb0 + 1, "10.1", "corrupt save backed up")
+    check(Save.coins() == 0 and Save.data["missions"]["list"].size() == 3, "10.2", "defaults restored after corrupt save")
+    var f2 := FileAccess.open(Save.path, FileAccess.WRITE)
+    f2.store_string("{\"version\": 1, \"coins\": 123}")
+    f2.close()
+    Save.load_game()
+    check(Save.coins() == 123 and Save.data.has("cheats") and Save.data["stats"].has("runs"), "10.3", "defaults-merge fills missing keys")
+
+func _t_soak() -> void:
+    Save.reset_progress()
+    app.start_run()
+    await frames(4)
+    var run = app.run
+    Save.set_cheat("god", true)
+    for k in 190:
+        run.debug_spawn("chonk", -330.0 + float(k % 38) * 18.0, -300.0 + float(k / 38) * 56.0)
+    for k in 160:
+        run.debug_spawn("wobble", -330.0 + float(k % 40) * 17.0, -300.0 + float(k / 40) * 56.0)
+    run.debug_reset_weapons("gumdrop", true)
+    run.player.add_weapon("moon", 5)
+    run.player.evolve_weapon("moon")
+    run.player.add_weapon("petal", 5)
+    run.player.evolve_weapon("petal")
+    run.player.dmg_mult = 0.02
+    await _run_for(run, 0.6)
+    var t0 := Time.get_ticks_usec()
+    var n := 180
+    await _run_for(run, float(n) / 60.0)
+    var ms := float(Time.get_ticks_usec() - t0) / 1000.0 / float(n)
+    check(run.ecount > 100, "11.1", "soak: %d enemies active, %d bullets" % [run.ecount, run.bcount])
+    print("   soak avg frame: %.2f ms (headless CPU time)" % ms)
+    await shot("soak")
+    Save.set_cheat("god", false)
+

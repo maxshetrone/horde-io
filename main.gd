@@ -1,0 +1,437 @@
+extends Node
+## App root: boot, state machine, input routing, run lifecycle.
+
+const D = preload("res://scripts/data.gd")
+const ScreensScript = preload("res://scripts/screens.gd")
+const OverlaysScript = preload("res://scripts/overlays.gd")
+const RunScript = preload("res://scripts/run.gd")
+const SelftestScript = preload("res://scripts/selftest.gd")
+
+var screens
+var overlays
+var run = null
+var cur_screen := "title"
+var selftest_mode := false
+var last_opts: Dictionary = {}
+
+var tut_i := 0
+const UIX = preload("res://scripts/ui.gd")
+
+func _ready() -> void:
+    UIX.text_scale = float(Save.setting("text_scale", 1.0))
+    process_mode = Node.PROCESS_MODE_ALWAYS
+    get_window().title = "Horde!.io"
+    input_setup()
+    Save.load_game()
+    Audio.apply_volumes()
+    apply_fullscreen()
+    get_window().size_changed.connect(_on_window_size)
+    Engine.time_scale = float(Save.cheat("game_speed", 1.0))
+    screens = ScreensScript.new()
+    screens.app = self
+    add_child(screens)
+    overlays = OverlaysScript.new()
+    add_child(overlays)
+    overlays.visible = false
+    var args := OS.get_cmdline_user_args()
+    selftest_mode = args.has("--selftest")
+    if selftest_mode:
+        var st = SelftestScript.new()
+        st.app = self
+        add_child(st)
+        st.start(args.has("--shots"), args.has("--soak"))
+    else:
+        goto("title")
+
+func input_setup() -> void:
+    _bind_move("move_left", [KEY_A, KEY_LEFT], JOY_BUTTON_DPAD_LEFT, JOY_AXIS_LEFT_X, -1.0)
+    _bind_move("move_right", [KEY_D, KEY_RIGHT], JOY_BUTTON_DPAD_RIGHT, JOY_AXIS_LEFT_X, 1.0)
+    _bind_move("move_up", [KEY_W, KEY_UP], JOY_BUTTON_DPAD_UP, JOY_AXIS_LEFT_Y, -1.0)
+    _bind_move("move_down", [KEY_S, KEY_DOWN], JOY_BUTTON_DPAD_DOWN, JOY_AXIS_LEFT_Y, 1.0)
+    _bind_simple("pause", [KEY_ESCAPE, KEY_P], JOY_BUTTON_START)
+    _bind_simple("cheat", [KEY_QUOTELEFT, KEY_ASCIITILDE], -1)
+
+func _bind_move(action: String, keys: Array, joy_btn: int, axis: int, aval: float) -> void:
+    if InputMap.has_action(action):
+        InputMap.erase_action(action)
+    InputMap.add_action(action, 0.25)
+    for k in keys:
+        var ev := InputEventKey.new()
+        ev.physical_keycode = k
+        InputMap.action_add_event(action, ev)
+    var jb := InputEventJoypadButton.new()
+    jb.button_index = joy_btn
+    InputMap.action_add_event(action, jb)
+    var jm := InputEventJoypadMotion.new()
+    jm.axis = axis
+    jm.axis_value = aval
+    InputMap.action_add_event(action, jm)
+
+func _bind_simple(action: String, keys: Array, joy_btn: int) -> void:
+    if InputMap.has_action(action):
+        InputMap.erase_action(action)
+    InputMap.add_action(action, 0.5)
+    for k in keys:
+        var ev := InputEventKey.new()
+        ev.physical_keycode = k
+        InputMap.action_add_event(action, ev)
+    if joy_btn >= 0:
+        var jb := InputEventJoypadButton.new()
+        jb.button_index = joy_btn
+        InputMap.action_add_event(action, jb)
+
+# ------------------------------------------------------------ screens
+func goto(name: String) -> void:
+    cur_screen = name
+    overlays.visible = false
+    screens.visible = true
+    screens.show_screen(name)
+    if not selftest_mode:
+        Audio.music("run" if name == "run" else "menu")
+
+func toast(text: String) -> void:
+    overlays.visible = true
+    overlays.toast(text)
+
+func quit_game() -> void:
+    Save.save_now()
+    get_tree().quit()
+
+# ------------------------------------------------------------ fullscreen / window
+func apply_fullscreen() -> void:
+    if DisplayServer.get_name() == "headless":
+        return
+    var want: int = Window.MODE_FULLSCREEN if bool(Save.setting("fullscreen", false)) else Window.MODE_WINDOWED
+    var w := get_window()
+    if w.mode != want:
+        w.mode = want
+
+func toggle_fullscreen() -> void:
+    Save.set_setting("fullscreen", not bool(Save.setting("fullscreen", false)))
+    apply_fullscreen()
+    await get_tree().process_frame
+    await get_tree().process_frame
+    _on_window_size()
+
+func _on_window_size() -> void:
+    if cur_screen == "run" and run != null:
+        if run.hud != null:
+            run.hud.rebuild()
+    elif cur_screen != "run" and screens != null and screens.cur != "":
+        screens.show_screen(screens.cur)
+
+# ------------------------------------------------------------ run lifecycle
+func apply_text_scale() -> void:
+    UIX.text_scale = float(Save.setting("text_scale", 1.0))
+    if cur_screen == "run" and run != null and run.hud != null:
+        run.hud.rebuild()
+    elif screens != null and screens.cur != "":
+        screens.show_screen(screens.cur)
+
+func start_run(opts: Dictionary = {}) -> void:
+    _free_run()
+    var o := opts.duplicate()
+    if o.has("practice"):
+        o["chaos"] = false
+        o["medal"] = 0
+        o["mutators"] = []
+        o["asc"] = 0
+        o["no_boon"] = true
+    if o.get("endless", false):
+        if not o.has("medal"):
+            o["medal"] = 0
+        if not o.has("mutators"):
+            o["mutators"] = []
+        if not o.has("asc"):
+            o["asc"] = 0
+        if not o.has("chaos"):
+            o["chaos"] = false
+    if o.has("trial"):
+        o["chaos"] = true
+        o["medal"] = 0
+        if not o.has("mutators"):
+            o["mutators"] = []
+        if not o.has("asc"):
+            o["asc"] = 0
+    if not o.has("chaos"):
+        o["chaos"] = Save.chaos_on()
+    if not o.has("medal"):
+        if o.get("rush", false) or o.get("daily", false) or o.get("weekly", false):
+            o["medal"] = 0
+        else:
+            o["medal"] = Save.medal_pick(str(o.get("stage", Save.stage_selected())))
+    if not o.has("mutators"):
+        if o.get("rush", false) or o.get("daily", false) or o.get("weekly", false):
+            o["mutators"] = []
+        else:
+            o["mutators"] = Save.mutators().duplicate()
+    if not o.has("asc"):
+        if o.get("rush", false) or o.get("daily", false) or o.get("weekly", false):
+            o["asc"] = 0
+        else:
+            o["asc"] = Save.asc_pick(str(o.get("stage", Save.stage_selected())))
+    last_opts = o
+    if not o.has("no_boon") and not o.has("boon"):
+        if selftest_mode and not bool(o.get("allow_boon", false)):
+            o["no_boon"] = true
+    var stage_data := D.stage(str(o.get("stage", Save.stage_selected())))
+    var hero_data := D.hero(str(o.get("hero", Save.hero_selected())))
+    screens.visible = false
+    overlays.visible = true
+    run = RunScript.new()
+    add_child(run)
+    run.levelup_opened.connect(_on_levelup)
+    run.results_ready.connect(_on_results)
+    run.revive_offered.connect(_on_revive)
+    run.pick_opened.connect(_on_pick_opened)
+    run.begin(stage_data, hero_data, o)
+    run.hud.pause_requested.connect(_on_pause_pressed)
+    cur_screen = "run"
+    if not selftest_mode:
+        Audio.music("run_" + str(stage_data.get("biome", "grass")))
+    if run.state == "boon":
+        overlays.show_boon(run.boon_choices, _on_boon_pick)
+    else:
+        _maybe_tutorial()
+
+func _free_run() -> void:
+    if run != null:
+        run.queue_free()
+        run = null
+    overlays.hide_all()
+
+func restart_run() -> void:
+    start_run(last_opts)
+
+func quit_to_title() -> void:
+    Save.save_now()
+    _free_run()
+    overlays.visible = false
+    goto("title")
+
+func _on_levelup(choices: Array, pending: int, rerolls: int) -> void:
+    overlays.visible = true
+    var bl: int = int(run.player.banish_left) if run != null else 0
+    overlays.show_levelup(choices, pending, rerolls, _on_pick, _on_reroll, _on_banish, bl)
+
+func _on_pick(idx: int) -> void:
+    if run != null:
+        run.pick_choice(idx)
+        if not run.choosing:
+            overlays.hide_levelup()
+
+func _on_banish(idx: int) -> void:
+    if run != null:
+        run.banish_choice(idx)
+
+func _on_reroll() -> void:
+    if run != null and run.reroll():
+        overlays.show_levelup(run.cur_choices, int(run.player.pending_picks), int(run.player.rerolls), _on_pick, _on_reroll, _on_banish, int(run.player.banish_left))
+
+func _on_pause_pressed() -> void:
+    if run == null or run.state == "done":
+        return
+    if overlays.state() == "pause":
+        _resume()
+        return
+    if overlays.state() != "":
+        return
+    run.set_paused(true)
+    Audio.play("click")
+    overlays.show_pause(run, _resume, restart_run, quit_to_title)
+
+func _resume() -> void:
+    overlays.hide_pause()
+    overlays.hide_cheat_panel()
+    if run != null:
+        run.set_paused(false)
+
+func _on_revive(left: int) -> void:
+    overlays.visible = true
+    overlays.show_revive(left, D.REVIVE_SECONDS, _on_revive_yes, _on_revive_no)
+
+func _on_revive_yes() -> void:
+    overlays.hide_revive()
+    if run != null:
+        run.do_revive()
+
+func _on_revive_no() -> void:
+    overlays.hide_revive()
+    if run != null:
+        run.give_up()
+
+func _on_results(stats: Dictionary) -> void:
+    overlays.visible = true
+    overlays.show_results(stats, restart_run, quit_to_title)
+    if not selftest_mode:
+        Audio.music("menu")
+
+# ------------------------------------------------------------ boons / tutorial / gamepad
+func _on_pick_opened(title: String, sub: String, opts: Array, skip_label: String) -> void:
+    overlays.visible = true
+    overlays.show_pick(title, sub, opts, _on_pick_result, _on_pick_result.bind(-1), skip_label)
+
+func _on_pick_result(idx: int) -> void:
+    if run != null:
+        run.resolve_pick(idx)
+    overlays.hide_pick()
+
+func _on_boon_pick(idx: int) -> void:
+    if run != null and run.choose_boon(idx):
+        overlays.hide_boon()
+        _maybe_tutorial()
+
+func _maybe_tutorial(force: bool = false) -> bool:
+    if not force:
+        if selftest_mode or bool(Save.setting("tutorial_done", false)):
+            return false
+        if overlays.state() != "":
+            return false
+    tut_i = 0
+    overlays.visible = true
+    overlays.show_tutorial(0, _on_tutorial_next)
+    if run != null:
+        run.set_paused(true)
+    return true
+
+func _on_tutorial_next() -> void:
+    tut_i += 1
+    if tut_i >= D.TUTORIAL.size():
+        overlays.hide_tutorial()
+        Save.set_setting("tutorial_done", true)
+        if run != null and run.state == "play":
+            run.set_paused(false)
+        return
+    overlays.show_tutorial(tut_i, _on_tutorial_next)
+
+func _on_joy_button(jb: int) -> void:
+    var odo: String = overlays.state()
+    if jb == JOY_BUTTON_START:
+        if odo == "" and cur_screen == "run":
+            _on_pause_pressed()
+        elif odo == "pause":
+            _resume()
+        return
+    if odo == "levelup":
+        if jb == JOY_BUTTON_A:
+            overlays._pick(0)
+        elif jb == JOY_BUTTON_X:
+            overlays._pick(1)
+        elif jb == JOY_BUTTON_Y:
+            overlays._pick(2)
+        elif jb == JOY_BUTTON_RIGHT_SHOULDER:
+            overlays._on_reroll_pressed()
+        return
+    if odo == "boon":
+        if jb == JOY_BUTTON_A:
+            overlays._boon_pick(0)
+        elif jb == JOY_BUTTON_X:
+            overlays._boon_pick(1)
+        elif jb == JOY_BUTTON_Y:
+            overlays._boon_pick(2)
+        return
+    if odo == "tutorial":
+        if jb == JOY_BUTTON_A:
+            _on_tutorial_next()
+        return
+    if odo == "revive":
+        if jb == JOY_BUTTON_A:
+            overlays._on_revive_yes()
+        elif jb == JOY_BUTTON_B:
+            overlays._on_revive_no()
+        return
+    if odo == "" and cur_screen == "run" and run != null:
+        if jb == JOY_BUTTON_X or jb == JOY_BUTTON_RIGHT_SHOULDER:
+            run.try_ult()
+        elif jb == JOY_BUTTON_B or jb == JOY_BUTTON_LEFT_SHOULDER:
+            run.try_dash()
+
+# ------------------------------------------------------------ input routing
+func _unhandled_input(event: InputEvent) -> void:
+    if event is InputEventKey and event.pressed and not event.echo:
+        var k: int = int(event.physical_keycode)
+        var odo: String = overlays.state()
+        if k == KEY_F11:
+            if cur_screen == "run":
+                if odo == "":
+                    toggle_fullscreen()
+            else:
+                toggle_fullscreen()
+            get_viewport().set_input_as_handled()
+            return
+        if odo == "" and cur_screen == "run" and k == KEY_SPACE:
+            if run != null:
+                run.try_ult()
+            get_viewport().set_input_as_handled()
+            return
+        if odo == "" and cur_screen == "run" and k == KEY_SHIFT:
+            if run != null:
+                run.try_dash()
+            get_viewport().set_input_as_handled()
+            return
+        if k == KEY_QUOTELEFT or k == KEY_ASCIITILDE:
+            _on_cheat_key()
+            get_viewport().set_input_as_handled()
+            return
+        if odo == "levelup":
+            if k == KEY_1:
+                overlays._pick(0)
+            elif k == KEY_2:
+                overlays._pick(1)
+            elif k == KEY_3:
+                overlays._pick(2)
+            elif k == KEY_R:
+                overlays._on_reroll_pressed()
+            get_viewport().set_input_as_handled()
+            return
+        if odo == "revive":
+            if k == KEY_ENTER or k == KEY_KP_ENTER:
+                overlays._on_revive_yes()
+            elif k == KEY_ESCAPE:
+                overlays._on_revive_no()
+            get_viewport().set_input_as_handled()
+            return
+        if odo == "cheat" or odo == "browser":
+            if k == KEY_ESCAPE:
+                if odo == "browser":
+                    overlays.hide_browser()
+                else:
+                    overlays.hide_cheat_panel()
+                get_viewport().set_input_as_handled()
+            return
+        if odo == "pause":
+            if k == KEY_ESCAPE or k == KEY_P:
+                _resume()
+            get_viewport().set_input_as_handled()
+            return
+        if odo == "" and cur_screen == "run" and (k == KEY_ESCAPE or k == KEY_P):
+            _on_pause_pressed()
+            get_viewport().set_input_as_handled()
+            return
+    if event is InputEventJoypadButton and event.pressed:
+        _on_joy_button(int(event.button_index))
+        get_viewport().set_input_as_handled()
+
+func _on_cheat_key() -> void:
+    var odo: String = overlays.state()
+    if odo == "cheat":
+        overlays.hide_cheat_panel()
+        return
+    if odo == "browser":
+        overlays.hide_browser()
+        return
+    if cur_screen == "run" and run != null:
+        overlays.visible = true
+        overlays.show_cheat_panel(run)
+    else:
+        goto("settings")
+        screens.open_settings_tab("cheats")
+
+func _notification(what: int) -> void:
+    if what == NOTIFICATION_APPLICATION_FOCUS_OUT and not selftest_mode:
+        if cur_screen == "run" and run != null and run.state == "play" and overlays != null and overlays.state() == "":
+            _on_pause_pressed()
+
+func _exit_tree() -> void:
+    if not Save.data.is_empty():
+        Save.save_now()

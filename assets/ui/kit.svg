@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="832" viewBox="0 0 1280 832">
+<defs>
+<radialGradient id="g_kshadow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#000000" stop-opacity="0.55"/><stop offset="0.65" stop-color="#000000" stop-opacity="0.32"/><stop offset="1" stop-color="#000000" stop-opacity="0"/></radialGradient>
+<radialGradient id="g_kglow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.9"/><stop offset="0.55" stop-color="#FFFFFF" stop-opacity="0.45"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>
+</defs>
+<!-- btn (0,0,160,128) m 56,48,56,64 -->
+<g transform="translate(0,0)">
+  <rect x="6" y="26" width="148" height="96" rx="42" fill="#C4CADB" stroke="#2B2140" stroke-width="8"/>
+  <rect x="6" y="6" width="148" height="90" rx="40" fill="#F2F3F8" stroke="#2B2140" stroke-width="8"/>
+  <rect x="26" y="15" width="108" height="13" rx="6.5" fill="#FFFFFF" opacity="0.85"/>
+</g>
+<!-- btn_round (160,0,128,128) m 64,52,64,68 -->
+<g transform="translate(160,0)">
+  <rect x="10" y="30" width="108" height="84" rx="40" fill="#C4CADB" stroke="#2B2140" stroke-width="8"/>
+  <rect x="10" y="10" width="108" height="82" rx="38" fill="#F2F3F8" stroke="#2B2140" stroke-width="8"/>
+  <rect x="30" y="19" width="68" height="11" rx="5.5" fill="#FFFFFF" opacity="0.85"/>
+</g>
+<!-- pill (288,0,128,64) m 32,18,32,26 -->
+<g transform="translate(288,0)">
+  <rect x="6" y="14" width="116" height="44" rx="22" fill="#C4CADB" stroke="#2B2140" stroke-width="7"/>
+  <rect x="6" y="4" width="116" height="42" rx="21" fill="#F2F3F8" stroke="#2B2140" stroke-width="7"/>
+</g>
+<!-- tab_on (416,0,128,96) m 40,32,40,40 -->
+<g transform="translate(416,0)">
+  <rect x="8" y="36" width="112" height="48" rx="24" fill="#D9DEEC" stroke="#2B2140" stroke-width="8"/>
+  <rect x="8" y="8" width="112" height="72" rx="24" fill="#FFFFFF" stroke="#2B2140" stroke-width="8"/>
+  <rect x="26" y="16" width="76" height="11" rx="5.5" fill="#FFFFFF" opacity="0.9"/>
+</g>
+<!-- tab_off (544,0,128,96) m 40,32,40,40 -->
+<g transform="translate(544,0)">
+  <rect x="8" y="36" width="112" height="48" rx="24" fill="#8E96B0" stroke="#2B2140" stroke-width="8"/>
+  <rect x="8" y="8" width="112" height="72" rx="24" fill="#B9C0D4" stroke="#2B2140" stroke-width="8"/>
+</g>
+<!-- slot (672,0,128,128) m 40,32,40,44 -->
+<g transform="translate(672,0)">
+  <rect x="8" y="8" width="112" height="112" rx="32" fill="#3A3050" opacity="0.5" stroke="#2B2140" stroke-width="7"/>
+  <rect x="18" y="14" width="92" height="18" rx="9" fill="#000000" opacity="0.28"/>
+</g>
+<!-- badge (800,0,128,128) plain -->
+<g transform="translate(800,0)">
+  <circle cx="64" cy="64" r="54" fill="#FFD23F" stroke="#2B2140" stroke-width="9"/>
+  <circle cx="64" cy="64" r="40" fill="#FFE066"/>
+  <path d="M34 42 Q40 28 54 22" fill="none" stroke="#FFFFFF" stroke-width="8" opacity="0.7" stroke-linecap="round"/>
+</g>
+<!-- panel (0,128,192,192) m 64,56,64,72 -->
+<g transform="translate(0,128)">
+  <rect x="6" y="26" width="180" height="160" rx="48" fill="#C9CEDC" stroke="#2B2140" stroke-width="8"/>
+  <rect x="6" y="6" width="180" height="162" rx="46" fill="#FFFDF6" stroke="#2B2140" stroke-width="8"/>
+  <rect x="34" y="16" width="124" height="12" rx="6" fill="#FFFFFF" opacity="0.9"/>
+</g>
+<!-- card (192,128,192,256) m 64,52,64,72 -->
+<g transform="translate(192,128)">
+  <rect x="6" y="22" width="180" height="228" rx="40" fill="#C4CADB" stroke="#2B2140" stroke-width="8"/>
+  <rect x="6" y="6" width="180" height="230" rx="38" fill="#FFFDF6" stroke="#2B2140" stroke-width="8"/>
+  <rect x="34" y="15" width="124" height="12" rx="6" fill="#FFFFFF" opacity="0.9"/>
+</g>
+<!-- card_frame (384,128,192,256) m 64,52,64,72 -->
+<g transform="translate(384,128)">
+  <rect x="16" y="16" width="160" height="224" rx="32" fill="none" stroke="#2B2140" stroke-width="22"/>
+  <rect x="16" y="16" width="160" height="224" rx="32" fill="none" stroke="#FFFFFF" stroke-width="11"/>
+</g>
+<!-- bar_back (576,128,160,64) m 30,18,30,26 -->
+<g transform="translate(576,128)">
+  <rect x="4" y="2" width="152" height="56" rx="28" fill="#3A3050" opacity="0.72" stroke="#2B2140" stroke-width="7"/>
+  <rect x="14" y="8" width="132" height="12" rx="6" fill="#000000" opacity="0.25"/>
+</g>
+<!-- bar_fill (736,128,160,64) m 30,18,30,26 -->
+<g transform="translate(736,128)">
+  <rect x="4" y="2" width="152" height="56" rx="28" fill="#FFFFFF" stroke="#2B2140" stroke-width="6"/>
+  <rect x="16" y="10" width="128" height="13" rx="6.5" fill="#FFFFFF" opacity="0.9"/>
+</g>
+<!-- banner (576,192,384,128) m 96,44,96,60 -->
+<g transform="translate(576,192)">
+  <rect x="20" y="34" width="344" height="80" rx="30" fill="#C4CADB" stroke="#2B2140" stroke-width="8"/>
+  <rect x="20" y="14" width="344" height="80" rx="30" fill="#F6F7FA" stroke="#2B2140" stroke-width="8"/>
+  <rect x="130" y="22" width="124" height="11" rx="5.5" fill="#FFFFFF" opacity="0.9"/>
+</g>
+<!-- chest_wood (576,320,160,160) -->
+<g transform="translate(576,320)">
+  <rect x="22" y="72" width="116" height="66" rx="14" fill="#B7773C" stroke="#2B2140" stroke-width="8"/>
+  <path d="M22 80 Q24 34 80 34 Q136 34 138 80 Z" fill="#D99C62" stroke="#2B2140" stroke-width="8" stroke-linejoin="round"/>
+  <rect x="20" y="72" width="120" height="14" rx="7" fill="#FFD23F" stroke="#2B2140" stroke-width="6"/>
+  <rect x="68" y="74" width="24" height="24" rx="7" fill="#FFD23F" stroke="#2B2140" stroke-width="6"/>
+  <circle cx="80" cy="84" r="4.5" fill="#2B2140"/>
+  <ellipse cx="52" cy="50" rx="14" ry="6" fill="#FFFFFF" opacity="0.45" transform="rotate(-18 52 50)"/>
+</g>
+<!-- chest_silver (736,320,160,160) -->
+<g transform="translate(736,320)">
+  <rect x="22" y="72" width="116" height="66" rx="14" fill="#8A9BB8" stroke="#2B2140" stroke-width="8"/>
+  <path d="M22 80 Q24 34 80 34 Q136 34 138 80 Z" fill="#C4D0E2" stroke="#2B2140" stroke-width="8" stroke-linejoin="round"/>
+  <rect x="20" y="72" width="120" height="14" rx="7" fill="#E8EEF8" stroke="#2B2140" stroke-width="6"/>
+  <rect x="68" y="74" width="24" height="24" rx="7" fill="#4FC3F7" stroke="#2B2140" stroke-width="6"/>
+  <circle cx="80" cy="84" r="4.5" fill="#2B2140"/>
+  <ellipse cx="52" cy="50" rx="14" ry="6" fill="#FFFFFF" opacity="0.55" transform="rotate(-18 52 50)"/>
+</g>
+<!-- chest_gold (896,320,160,160) -->
+<g transform="translate(896,320)">
+  <rect x="22" y="72" width="116" height="66" rx="14" fill="#E8A83C" stroke="#2B2140" stroke-width="8"/>
+  <path d="M22 80 Q24 34 80 34 Q136 34 138 80 Z" fill="#FFD23F" stroke="#2B2140" stroke-width="8" stroke-linejoin="round"/>
+  <rect x="20" y="72" width="120" height="14" rx="7" fill="#FFF07A" stroke="#2B2140" stroke-width="6"/>
+  <rect x="68" y="74" width="24" height="24" rx="7" fill="#FF6FAE" stroke="#2B2140" stroke-width="6"/>
+  <circle cx="80" cy="84" r="4.5" fill="#2B2140"/>
+  <ellipse cx="52" cy="50" rx="14" ry="6" fill="#FFFFFF" opacity="0.6" transform="rotate(-18 52 50)"/>
+  <path d="M116 22 L119 31 L128 34 L119 37 L116 46 L113 37 L104 34 L113 31 Z" fill="#FFF6C9" stroke="#2B2140" stroke-width="4"/>
+  <path d="M36 20 L38 27 L45 29 L38 31 L36 38 L34 31 L27 29 L34 27 Z" fill="#FFF6C9" stroke="#2B2140" stroke-width="4"/>
+</g>
+<!-- logo_burst (0,448,640,384) -->
+<g transform="translate(0,448)">
+  <path d="M620 192 L520 241 L532 318 L403 310 L320 370 L237 310 L108 318 L120 241 L20 192 L120 143 L108 66 L237 74 L320 14 L403 74 L532 66 L520 143 Z" fill="#FFF3B0" stroke="#2B2140" stroke-width="12" stroke-linejoin="round"/>
+  <circle cx="320" cy="192" r="124" fill="#FFE066" opacity="0.7"/>
+  <circle cx="320" cy="130" r="12" fill="#FFFFFF" opacity="0.8"/>
+</g>
+<!-- shadow (640,448,128,64) -->
+<g transform="translate(640,448)">
+  <ellipse cx="64" cy="32" rx="62" ry="30" fill="url(#g_kshadow)"/>
+</g>
+<!-- ring (768,448,128,128) -->
+<g transform="translate(768,448)">
+  <circle cx="64" cy="64" r="52" fill="none" stroke="#FFFFFF" stroke-width="12"/>
+  <circle cx="64" cy="64" r="42" fill="none" stroke="#FFFFFF" stroke-width="5" opacity="0.5"/>
+</g>
+<!-- spark (896,448,64,64) -->
+<g transform="translate(896,448)">
+  <path d="M32 4 L39 25 L60 32 L39 39 L32 60 L25 39 L4 32 L25 25 Z" fill="#FFFFFF"/>
+</g>
+<!-- glow (960,448,128,128) -->
+<g transform="translate(960,448)">
+  <circle cx="64" cy="64" r="60" fill="url(#g_kglow)"/>
+</g>
+<!-- joystick_base (640,576,224,224) -->
+<g transform="translate(640,576)">
+  <circle cx="112" cy="112" r="100" fill="#FFFFFF" opacity="0.22"/>
+  <circle cx="112" cy="112" r="100" fill="none" stroke="#FFFFFF" stroke-width="10" opacity="0.6"/>
+  <circle cx="112" cy="112" r="56" fill="none" stroke="#FFFFFF" stroke-width="6" opacity="0.3"/>
+</g>
+<!-- joystick_knob (864,576,128,128) -->
+<g transform="translate(864,576)">
+  <circle cx="64" cy="68" r="50" fill="#9AA2BC" stroke="#2B2140" stroke-width="7"/>
+  <circle cx="64" cy="62" r="50" fill="#F6F8FC" stroke="#2B2140" stroke-width="7"/>
+  <ellipse cx="48" cy="44" rx="14" ry="7" fill="#FFFFFF" opacity="0.85" transform="rotate(-24 48 44)"/>
+</g>
+<!-- chevron (992,576,64,64) -->
+<g transform="translate(992,576)">
+  <path d="M22 12 L44 32 L22 52" fill="none" stroke="#2B2140" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M22 12 L44 32 L22 52" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g transform="translate(1088,448)">
+  <rect x="4" y="16" width="120" height="76" rx="26" fill="#C4CADB" stroke="#2B2140" stroke-width="7"/>
+  <rect x="4" y="4" width="120" height="68" rx="24" fill="#F2F3F8" stroke="#2B2140" stroke-width="7"/>
+  <rect x="18" y="9" width="92" height="8" rx="4" fill="#FFFFFF" opacity="0.85"/>
+</g>
+</svg>

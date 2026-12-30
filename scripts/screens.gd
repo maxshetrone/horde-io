@@ -1,0 +1,1927 @@
+extends CanvasLayer
+## Meta screens: title, heroes, stages, upgrades, chests, missions, achievements, settings.
+
+const D = preload("res://scripts/data.gd")
+const Sp = preload("res://scripts/sprites.gd")
+const Ui = preload("res://scripts/ui.gd")
+
+var app
+var root: Control
+var content: Control
+var cur := ""
+var settings_tab := "audio"
+var upg_tab := "gear"
+var ach_tab := "awards"
+var items_slot := "armor"
+var items_msg := ""
+var items_focus := ""
+var seed_text := ""
+var _confirm_scrap := ""
+var boss_pick_idx := 0
+const BIOME_TITLES := {"grass": "CLOVER MEADOWS", "street": "CITY STREETS", "sand": "SCORCHED DESERT", "snow": "FROZEN NORTH", "lava": "INFERNO", "marsh": "THE MARSH", "toy": "TOY WORKS", "sky": "SKY KINGDOM"}
+var last_reward: Dictionary = {}
+var last_roll_text := ""
+var _confirm_reset := false
+var _confirm_rebirth := false
+
+func _ready() -> void:
+    layer = 20
+    process_mode = Node.PROCESS_MODE_ALWAYS
+    root = Control.new()
+    root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    add_child(root)
+    root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    var grad := Gradient.new()
+    grad.set_color(0, Color("63ccff"))
+    grad.set_color(1, Color("d6f6ff"))
+    var gt := GradientTexture2D.new()
+    gt.gradient = grad
+    gt.fill_from = Vector2(0, 0)
+    gt.fill_to = Vector2(0, 1)
+    gt.width = 32
+    gt.height = 64
+    var bg := TextureRect.new()
+    bg.texture = gt
+    bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    bg.stretch_mode = TextureRect.STRETCH_SCALE
+    bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    root.add_child(bg)
+    bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    content = Control.new()
+    content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    root.add_child(content)
+    content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+func _vs() -> Vector2:
+    return get_viewport().get_visible_rect().size
+
+func _clear() -> void:
+    for c in content.get_children():
+        content.remove_child(c)
+        c.queue_free()
+
+func show_screen(name: String) -> void:
+    if name != "items":
+        _confirm_scrap = ""
+    cur = name
+    _confirm_reset = false
+    _confirm_rebirth = false
+    _clear()
+    if name == "missions":
+        Save.ensure_daily()
+    match name:
+        "title":
+            _build_title()
+        "heroes":
+            _build_heroes()
+        "stages":
+            _build_stages()
+        "upgrades":
+            _build_upgrades()
+        "items":
+            _build_items()
+        "chests":
+            _build_chests()
+        "missions":
+            _build_missions()
+        "achievements":
+            _build_achievements()
+        "settings":
+            _build_settings()
+
+func open_settings_tab(tab: String) -> void:
+    settings_tab = tab
+    if cur == "settings":
+        _clear()
+        _build_settings()
+
+func _dark(text: String, fsize: int, color: Color = Color("2b2140")) -> Label:
+    var l := Ui.label(text, fsize, color, 0)
+    l.label_settings.outline_size = 0
+    l.label_settings.shadow_size = 0
+    return l
+
+func _header(title: String, back: String = "title") -> void:
+    var vs := _vs()
+    var h := Ui.hbox(14)
+    h.position = Vector2(16, 16)
+    h.size = Vector2(vs.x - 32.0, 92)
+    content.add_child(h)
+    var b := Ui.button("<", Color("8fd0ff"), 84.0, 84.0, 40, "back")
+    b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    b.pressed.connect(_go_back.bind(back))
+    h.add_child(b)
+    var tl := Ui.label(title, 42, Color.WHITE, 12)
+    tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    tl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    h.add_child(tl)
+    var pill := Ui.panel(Color("ffd23f"), 12.0, "pill")
+    pill.custom_minimum_size = Vector2(176, 60)
+    pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    var ph := Ui.hbox(8)
+    ph.add_child(Ui.tex_rect(Sp.tex("items", "coin"), 34.0))
+    ph.add_child(Ui.label(str(Save.coins()), 27, Color.WHITE, 8))
+    pill.add_child(ph)
+    h.add_child(pill)
+
+func _go_back(target: String) -> void:
+    app.goto(target)
+
+func _scroll(y: float, bottom_pad: float = 24.0) -> ScrollContainer:
+    var vs := _vs()
+    var sc := ScrollContainer.new()
+    sc.position = Vector2(18, y)
+    sc.size = Vector2(vs.x - 36.0, vs.y - y - bottom_pad)
+    sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+    content.add_child(sc)
+    return sc
+
+func _open_settings_cheats() -> void:
+    app.goto("settings")
+    open_settings_tab("cheats")
+
+
+# ------------------------------------------------------------ title
+func _build_title() -> void:
+    var vs := _vs()
+    var W := vs.x
+    var H := vs.y
+    var burst := Ui.tex_rect(Sp.kit("logo_burst"), 600.0, 360.0)
+    burst.position = Vector2(W * 0.5 - 300.0, 50.0)
+    burst.size = Vector2(600, 360)
+    content.add_child(burst)
+    var logo := Ui.label("HORDE!.io", 90, Color.WHITE, 24)
+    logo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    logo.position = Vector2(0, 136)
+    logo.size = Vector2(W, 120)
+    content.add_child(logo)
+    var sub := Ui.panel(Color("ff6fae"), 10.0, "pill")
+    sub.position = Vector2(W * 0.5 - 240.0, 258)
+    sub.custom_minimum_size = Vector2(480, 58)
+    sub.size = Vector2(480, 58)
+    var sl := Ui.label("tiny blobs, big hordes", 34, Color.WHITE, 10)
+    sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    sub.add_child(sl)
+    content.add_child(sub)
+    var hero_id: String = Save.hero_selected()
+    var mascot := Ui.tex_rect(Sp.hero_tex(hero_id, 0), 300.0, 300.0)
+    mascot.position = Vector2(W * 0.5 - 150.0, 326.0)
+    mascot.size = Vector2(300, 300)
+    mascot.modulate = Save.skin_tint(hero_id)
+    content.add_child(mascot)
+    var ms := _dark("%s  -  %s" % [str(D.hero(hero_id)["name"]), str(D.stage(Save.stage_selected())["name"])], 24, Color("2b2140"))
+    ms.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    ms.position = Vector2(0, 606)
+    ms.size = Vector2(W, 34)
+    content.add_child(ms)
+    var play := Ui.button("PLAY!", Color("4caf50"), 420.0, 128.0, 56)
+    play.position = Vector2(W * 0.5 - 210.0, 652)
+    play.size = Vector2(420.0, 128.0)
+    play.pressed.connect(_go_to.bind("stages"))
+    content.add_child(play)
+    var grid := GridContainer.new()
+    grid.columns = 4
+    grid.add_theme_constant_override("h_separation", 10)
+    grid.add_theme_constant_override("v_separation", 10)
+    grid.position = Vector2(W * 0.5 - 339.0, 812)
+    content.add_child(grid)
+    _title_nav(grid, "nav_hero", "Heroes", Color("ff9f43"), "heroes")
+    _title_nav(grid, "nav_stage", "Stages", Color("5fc77a"), "stages")
+    _title_nav(grid, "nav_upgrade", "Upgrades", Color("ffb03c"), "upgrades")
+    _title_nav(grid, "nav_chest", "Chests", Color("e8a83c"), "chests")
+    _title_nav(grid, "i_ring", "Items", Color("2ec4b6"), "items")
+    _title_nav(grid, "nav_mission", "Missions", Color("5fa8e8"), "missions")
+    _title_nav(grid, "nav_achieve", "Awards", Color("ff6fae"), "achievements")
+    _title_nav(grid, "nav_settings", "Settings", Color("8a9bb8"), "settings")
+    var pill := Ui.panel(Color("ffd23f"), 12.0, "pill")
+    pill.position = Vector2(W - 198.0, 16)
+    pill.custom_minimum_size = Vector2(180, 56)
+    pill.size = Vector2(180, 56)
+    var ph := Ui.hbox(8)
+    ph.add_child(Ui.tex_rect(Sp.tex("items", "coin"), 34.0))
+    ph.add_child(Ui.label(str(Save.coins()), 26, Color.WHITE, 7))
+    pill.add_child(ph)
+    content.add_child(pill)
+    var ver := Ui.label("Milestone 1 - offline build", 18, Color(1, 1, 1, 0.9), 5)
+    ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    ver.position = Vector2(0, H - 40.0)
+    ver.size = Vector2(W, 26)
+    content.add_child(ver)
+    var cheat_b := Ui.button("CHEATS", Color("9b5de5"), 176.0, 72.0, 20)
+    cheat_b.position = Vector2(W * 0.5 - 214.0, H - 138.0)
+    cheat_b.size = Vector2(176.0, 72.0)
+    cheat_b.pressed.connect(_open_settings_cheats)
+    content.add_child(cheat_b)
+    var quit_b := Ui.button("QUIT", Color("ff5f6f"), 240.0, 72.0, 24)
+    quit_b.position = Vector2(W * 0.5 - 26.0, H - 138.0)
+    quit_b.size = Vector2(240.0, 72.0)
+    quit_b.pressed.connect(_quit_pressed)
+    content.add_child(quit_b)
+
+func _quit_pressed() -> void:
+    Audio.play("back")
+    app.quit_game()
+
+func _title_nav(grid: GridContainer, icon: String, text: String, color: Color, target: String) -> void:
+    var nb := Ui.nav_button(icon, text, color, 162.0, 150.0)
+    nb.pressed.connect(_go_to.bind(target))
+    grid.add_child(nb)
+
+func _go_to(target: String) -> void:
+    app.goto(target)
+
+# ------------------------------------------------------------ heroes
+func _build_heroes() -> void:
+    _header("HEROES")
+    var sc := _scroll(122.0)
+    var list := Ui.vbox(12)
+    list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    sc.add_child(list)
+    var pcard := Ui.panel(Color("e0f4ea"), 12.0)
+    var prow := Ui.hbox(10)
+    pcard.add_child(prow)
+    var psel: String = Save.pet_selected()
+    if psel != "" and D.PETS.has(psel):
+        var picp := Ui.tex_rect(Sp.tex("monsters", str(D.PETS[psel]["cell"])), 48.0)
+        picp.modulate = D.PETS[psel]["tint"]
+        prow.add_child(picp)
+    else:
+        prow.add_child(Ui.icon_rect("ui_gift", 44.0))
+    var pv := Ui.vbox(1)
+    pv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    prow.add_child(pv)
+    pv.add_child(_dark("COMPANION: %s" % ("None" if psel == "" else str(D.PETS[psel]["name"])), 21, Color("2b2140")))
+    var pdesc := "Pets unlock from stage clears, Gold medals, the gauntlet, Rebirth and mastery. Tap CYCLE to pick."
+    if psel != "":
+        pdesc = str(D.PETS[psel]["desc"]) + "  (tap CYCLE for the next pet)"
+    var pdl := _dark(pdesc, 14, Color("5a4a7a"))
+    pdl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    pv.add_child(pdl)
+    if psel != "" and D.PETS.has(psel):
+        pv.add_child(_dark("Pet Lv %d  (%d / %d XP to next level)" % [Save.pet_level(psel), Save.pet_xp(psel) % D.PET_XP_STEP, D.PET_XP_STEP], 13, Color("b06e10")))
+    var pbtn := Ui.button("CYCLE", Color("4fb85a"), 120.0, 62.0, 17)
+    pbtn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    pbtn.pressed.connect(_cycle_pet)
+    prow.add_child(pbtn)
+    list.add_child(pcard)
+    for h in D.HEROES:
+        var unlocked: bool = Save.hero_unlocked(h["id"])
+        var selected: bool = Save.hero_selected() == h["id"]
+        var card := Ui.panel(Color.WHITE, 16.0)
+        var row := Ui.hbox(12)
+        card.add_child(row)
+        var portrait := Ui.tex_rect(Sp.hero_tex(h["id"], 0), 104.0, 104.0)
+        portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+        if not unlocked:
+            portrait.modulate = Color(0.2, 0.18, 0.3, 0.85)
+        else:
+            portrait.modulate = Save.skin_tint(str(h["id"]))
+        row.add_child(portrait)
+        var v := Ui.vbox(2)
+        v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        row.add_child(v)
+        v.add_child(Ui.label(str(h["name"]), 28, h["color"], 9))
+        var tr := _dark("%s: %s" % [str(h["trait_name"]), str(h["trait"])], 19, Color("2b2140"))
+        tr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        v.add_child(tr)
+        var ud: Dictionary = h.get("ult", {})
+        if not ud.is_empty():
+            var ul := _dark("ULT - %s: %s" % [str(ud.get("name", "")), str(ud.get("desc", ""))], 15, Color("7a4ee0"))
+            ul.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+            v.add_child(ul)
+        var srow := Ui.hbox(10)
+        for st3 in [["HP", float(h["hp"]) / 130.0, Color("4fe066")], ["DMG", float(h["dmg"]) / 1.25, Color("ff9f43")], ["SPD", (float(h["speed"]) - 230.0) / 60.0, Color("4fa3f7")]]:
+            var sv3 := Ui.vbox(1)
+            sv3.add_child(_dark(str(st3[0]), 12, Color("5a4a7a")))
+            var bar3 := Ui.Bar.new(88.0, 11.0, st3[2])
+            bar3.set_ratio(clampf(float(st3[1]), 0.06, 1.0))
+            sv3.add_child(bar3)
+            srow.add_child(sv3)
+        v.add_child(srow)
+        var swid: String = str(h["weapon"])
+        if unlocked:
+            swid = Save.starter_pick(str(h["id"]))
+        var wdef: Dictionary = D.WEAPONS[swid]
+        var wr := Ui.hbox(6)
+        wr.add_child(Ui.icon_rect(str(wdef["icon"]), 32.0))
+        wr.add_child(_dark("Starts with %s" % str(wdef["name"]), 17, Color("5a4a7a")))
+        if unlocked and Save.starter_options(str(h["id"])).size() > 1:
+            var swb := Ui.button("SWAP", Color("4fa3f7"), 84.0, 42.0, 12)
+            swb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+            swb.pressed.connect(_cycle_starter.bind(str(h["id"])))
+            Ui.tip(swb, "Weapon affinity: any weapon at Mastery Lv 3+ can be this hero's starter")
+            wr.add_child(swb)
+        v.add_child(wr)
+        var bl := _dark(str(h["bio"]), 16, Color("6a5a8a"))
+        bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        v.add_child(bl)
+        var mrow2 := Ui.hbox(6)
+        mrow2.add_child(Ui.icon_rect("ui_star", 26.0))
+        mrow2.add_child(_dark("Mastery Lv %d  (%d XP)" % [Save.mastery_level(str(h["id"])), Save.mastery_xp(str(h["id"]))], 16, Color("7a4ee0")))
+        v.add_child(mrow2)
+        if unlocked:
+            var skin_i: int = Save.skin_selected(str(h["id"]))
+            var skin_row := Ui.hbox(6)
+            var sbtn := Ui.button("Skin: %s" % str(D.SKIN_NAMES[skin_i]), Color("9b5de5") if skin_i > 0 else Color("8a9bb8"), 176.0, 50.0, 15)
+            sbtn.pressed.connect(_cycle_skin.bind(str(h["id"])))
+            skin_row.add_child(sbtn)
+            if not Save.skin_unlocked(str(h["id"]), 3):
+                var nb2 := Ui.button("NEON %d" % D.SKIN_SHOP_COST, Color("2ec4b6"), 148.0, 50.0, 14)
+                nb2.pressed.connect(_buy_skin.bind(str(h["id"]), 3))
+                Ui.tip(nb2, "Buy the Neon skin for %d coins" % D.SKIN_SHOP_COST)
+                skin_row.add_child(nb2)
+            v.add_child(skin_row)
+            var tdone: bool = Save.trial_done(str(h["id"]))
+            var tbtn := Ui.button("TRIAL: DONE" if tdone else "HERO TRIAL", Color("4caf50") if tdone else Color("ff9f43"), 240.0, 50.0, 15)
+            if tdone:
+                tbtn.disabled = true
+            else:
+                tbtn.pressed.connect(_start_trial.bind(str(h["id"])))
+            Ui.tip(tbtn, "Win %s as %s in Chaos Mode for the Trial skin + 500 coins" % [str(D.stage(Save.trial_stage(str(h["id"])))["name"]), str(h["name"])])
+            v.add_child(tbtn)
+        else:
+            v.add_child(_dark("Skins unlock at Mastery Lv 4 & 8", 14, Color("8a8fa8")))
+        var btn: Button
+        if selected:
+            btn = Ui.button("SELECTED", Color("4caf50"), 150.0, 78.0, 20)
+            btn.disabled = true
+        elif unlocked:
+            btn = Ui.button("Select", Color("4fa3f7"), 150.0, 78.0, 23)
+            btn.pressed.connect(_select_hero.bind(str(h["id"])))
+        else:
+            btn = Ui.button(str(int(h["cost"])), Color("ffb03c"), 150.0, 78.0, 23)
+            btn.icon = Sp.tex("items", "coin")
+            btn.expand_icon = true
+            btn.add_theme_constant_override("icon_max_width", 30)
+            btn.pressed.connect(_buy_hero.bind(str(h["id"])))
+        btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+        row.add_child(btn)
+        list.add_child(card)
+
+func _select_hero(id: String) -> void:
+    if Save.select_hero(id):
+        Audio.play("card_pick")
+    show_screen("heroes")
+
+func _cycle_skin(id: String) -> void:
+    Audio.play("click")
+    Save.cycle_skin(id)
+    show_screen("heroes")
+
+func _cycle_pet() -> void:
+    Audio.play("click")
+    Save.cycle_pet()
+    show_screen("heroes")
+
+func _buy_hero(id: String) -> void:
+    if Save.unlock_hero(id):
+        Audio.play("purchase")
+        show_screen("heroes")
+    else:
+        Audio.play("deny")
+        app.toast("Not enough coins!")
+
+
+# ------------------------------------------------------------ stages
+func _build_stages() -> void:
+    _header("STAGES")
+    var vs := _vs()
+    var chaos_on: bool = Save.chaos_on()
+    var chb := Ui.button("CHAOS: %s" % ("ON" if chaos_on else "OFF"), Color("ff5f6f") if chaos_on else Color("8a9bb8"), 150.0, 62.0, 20)
+    chb.position = Vector2(vs.x - 360.0, 30)
+    chb.size = Vector2(150.0, 62.0)
+    chb.pressed.connect(_toggle_chaos)
+    content.add_child(chb)
+    var sc := _scroll(122.0, 150.0)
+    var list := Ui.vbox(10)
+    list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    sc.add_child(list)
+    var dc: Dictionary = Save.daily_challenge()
+    var dcard := Ui.panel(Color("ffe9a8"), 12.0)
+    var dcol := Ui.vbox(8)
+    dcard.add_child(dcol)
+    var drow := Ui.hbox(10)
+    dcol.add_child(drow)
+    drow.add_child(Ui.icon_rect("ui_clock", 56.0))
+    var dv := Ui.vbox(1)
+    dv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    drow.add_child(dv)
+    dv.add_child(_dark("DAILY CHALLENGE  -  CHAOS MODE!", 21, Color("b0532a")))
+    var dsub := _dark("%s with %s - win for +%d coins (once per day)" % [str(D.stage(str(dc["stage"]))["name"]), str(D.hero(str(dc["hero"]))["name"]), D.DAILY_CHALLENGE_REWARD], 15, Color("5a4a7a"))
+    dsub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    dv.add_child(dsub)
+    var dbtn: Button
+    if bool(dc["done"]):
+        dbtn = Ui.button("DONE!", Color("4fb85a"), 140.0, 74.0, 22)
+        dbtn.disabled = true
+    else:
+        dbtn = Ui.button("START!", Color("ff5f6f"), 140.0, 74.0, 24)
+        dbtn.pressed.connect(_start_daily.bind(dc))
+    dbtn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    drow.add_child(dbtn)
+    var dgrow := Ui.hbox(8)
+    dcol.add_child(dgrow)
+    var dmuts: Array = Save.daily_plus_muts()
+    var mnames2 := []
+    for mm in dmuts:
+        mnames2.append(str(D.MUTATORS[str(mm)]["name"]))
+    var dgl := _dark("DAILY GAUNTLET: same run with %s forced - win for +1 Rebirth token (once per day)" % " + ".join(mnames2), 14, Color("7a4a2a"))
+    dgl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    dgl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    dgrow.add_child(dgl)
+    var dgbtn: Button
+    if Save.daily_gauntlet_claimed():
+        dgbtn = Ui.button("DONE", Color("4fb85a"), 118.0, 54.0, 17)
+        dgbtn.disabled = true
+    else:
+        dgbtn = Ui.button("TRY!", Color("9b5de5"), 118.0, 54.0, 19)
+        dgbtn.pressed.connect(_start_gauntlet.bind(dc))
+    dgbtn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    dgrow.add_child(dgbtn)
+    list.add_child(dcard)
+    var wc: Dictionary = Save.weekly_challenge()
+    var wcard := Ui.panel(Color("e0d6fb"), 12.0)
+    var wrow := Ui.hbox(10)
+    wcard.add_child(wrow)
+    wrow.add_child(Ui.icon_rect("ui_star", 56.0))
+    var wv := Ui.vbox(1)
+    wv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    wrow.add_child(wv)
+    wv.add_child(_dark("WEEKLY CHALLENGE  -  CHAOS MODE!", 21, Color("5b32b0")))
+    var wsub := _dark("%s with %s - win for +%d coins (once per week)" % [str(D.stage(str(wc["stage"]))["name"]), str(D.hero(str(wc["hero"]))["name"]), D.WEEKLY_REWARD], 15, Color("5a4a7a"))
+    wsub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    wv.add_child(wsub)
+    var wbtn: Button
+    if bool(wc["done"]):
+        wbtn = Ui.button("DONE!", Color("4fb85a"), 140.0, 74.0, 22)
+        wbtn.disabled = true
+    else:
+        wbtn = Ui.button("START!", Color("9b5de5"), 140.0, 74.0, 24)
+        wbtn.pressed.connect(_start_weekly.bind(wc))
+    wbtn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    wrow.add_child(wbtn)
+    list.add_child(wcard)
+    var we: Dictionary = Save.weekly_endless()
+    var ecard := Ui.panel(Color("d6f0e2"), 12.0)
+    var erow := Ui.hbox(10)
+    ecard.add_child(erow)
+    erow.add_child(Ui.icon_rect("ui_clock", 56.0))
+    var ev := Ui.vbox(1)
+    ev.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    erow.add_child(ev)
+    ev.add_child(_dark("WEEKLY ENDLESS  -  SAME SEED FOR EVERYONE", 21, Color("2e7a52")))
+    var esub := _dark("Overdrive from second zero on seed %s - highest kill score all week. Your best: %d" % [str(we["seed"]), int(we["best"])], 15, Color("4a6a58"))
+    esub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    ev.add_child(esub)
+    var ebtn := Ui.button("GO!", Color("2ec4b6"), 140.0, 74.0, 24)
+    ebtn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    ebtn.pressed.connect(_start_endless)
+    erow.add_child(ebtn)
+    list.add_child(ecard)
+    var grush: Dictionary = Save.data["rush"]
+    var gcard := Ui.panel(Color("ffd6d6"), 12.0)
+    var grow := Ui.hbox(10)
+    gcard.add_child(grow)
+    grow.add_child(Ui.icon_rect("ui_bomb", 56.0))
+    var gv := Ui.vbox(1)
+    gv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    grow.add_child(gv)
+    gv.add_child(_dark("BOSS RUSH GAUNTLET", 21, Color("c0304a")))
+    var gtxt := "All %d bosses back to back. Win for +%d coins." % [D.RUSH_N, D.RUSH_REWARD]
+    if int(grush.get("wins", 0)) > 0:
+        gtxt = "Wins: %d - Best: %s - +%d coins per win" % [int(grush["wins"]), D.fmt_time(float(grush.get("best_time", 0.0))), D.RUSH_REWARD]
+    var gsub := _dark(gtxt, 15, Color("5a4a7a"))
+    gsub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    gv.add_child(gsub)
+    var gbtn := Ui.button("RUSH!", Color("ff5f6f"), 130.0, 74.0, 24)
+    gbtn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    gbtn.pressed.connect(_start_rush)
+    grow.add_child(gbtn)
+    list.add_child(gcard)
+    var bcard2 := Ui.panel(Color("e6e0f8"), 12.0)
+    var brow2 := Ui.hbox(10)
+    bcard2.add_child(brow2)
+    brow2.add_child(Ui.icon_rect("ui_skull", 52.0))
+    var bv2 := Ui.vbox(1)
+    bv2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    brow2.add_child(bv2)
+    bv2.add_child(_dark("BOSS PRACTICE", 21, Color("4b32a0")))
+    var bpdesc := _dark("Fight any boss instantly - no rewards, great for learning patterns", 14, Color("5a4a7a"))
+    bpdesc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    bv2.add_child(bpdesc)
+    var bpick: Dictionary = D.BOSSES[str(D.BOSS_ORDER[boss_pick_idx % D.BOSS_ORDER.size()])]
+    var bcyc := Ui.button(str(bpick["name"]), Color("9b5de5"), 186.0, 64.0, 16)
+    bcyc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    bcyc.pressed.connect(_cycle_boss)
+    brow2.add_child(bcyc)
+    var bgo := Ui.button("FIGHT", Color("ff9f43"), 116.0, 64.0, 20)
+    bgo.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    bgo.pressed.connect(_start_practice)
+    brow2.add_child(bgo)
+    list.add_child(bcard2)
+    var mcard := Ui.panel(Color("ffe2c8"), 12.0)
+    var mcv := Ui.vbox(6)
+    mcard.add_child(mcv)
+    var mh2 := Ui.hbox(6)
+    mcv.add_child(mh2)
+    mh2.add_child(Ui.icon_rect("ui_skull", 40.0))
+    var mcur: Array = Save.mutators()
+    for mid in D.MUTATOR_ORDER:
+        var md: Dictionary = D.MUTATORS[mid]
+        var on2: bool = mcur.has(mid)
+        var mb2 := Ui.button(str(md["name"]), Color("ff5f6f") if on2 else Color("8a9bb8"), 132.0, 62.0, 16)
+        mb2.pressed.connect(_toggle_mutator.bind(str(mid)))
+        Ui.tip(mb2, "%s: %s" % [str(md["name"]), str(md["text"])])
+        mh2.add_child(mb2)
+    var mb_b: Dictionary = Save.mutator_bonus()
+    var msum := "Mutators (optional, normal runs only): +%d%% coins, +%d%% XP" % [int(round(float(mb_b["coin"]) * 100.0)), int(round(float(mb_b["xp"]) * 100.0))]
+    if Ui.hints_on():
+        if mcur.is_empty():
+            msum = "No mutators active - tap to add optional challenges for bonus rewards."
+        else:
+            var mdesc := []
+            for mid in D.MUTATOR_ORDER:
+                if mcur.has(mid):
+                    mdesc.append("%s: %s" % [str(D.MUTATORS[mid]["name"]), str(D.MUTATORS[mid]["text"])])
+            msum = "ACTIVE - " + "  |  ".join(mdesc)
+    var msl := _dark(msum, 15, Color("5a4a7a"))
+    msl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    mcv.add_child(msl)
+    list.add_child(mcard)
+    var seed_panel := Ui.panel(Color("e0f0fb"), 10.0)
+    var sh2 := Ui.hbox(8)
+    seed_panel.add_child(sh2)
+    sh2.add_child(Ui.icon_rect("ui_clock", 36.0))
+    sh2.add_child(_dark("SEED:", 18, Color("2b2140")))
+    var se := LineEdit.new()
+    se.placeholder_text = "random"
+    se.text = seed_text
+    se.custom_minimum_size = Vector2(190.0, 52.0)
+    se.max_length = 16
+    se.add_theme_font_size_override("font_size", Ui.fs(20))
+    se.text_changed.connect(_on_seed_changed)
+    sh2.add_child(se)
+    var shint := _dark("Type a seed to replay the same run (empty = random)", 13, Color("5a4a7a"))
+    shint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    shint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    sh2.add_child(shint)
+    list.add_child(seed_panel)
+    var rseeds: Array = Save.data["settings"].get("recent_seeds", [])
+    if not rseeds.is_empty():
+        var schips := Ui.hbox(6)
+        schips.add_child(_dark("Recent:", 14, Color("5a4a7a")))
+        var shown_s := 0
+        for sd in rseeds:
+            if shown_s >= 4:
+                break
+            shown_s += 1
+            var sbtn := Ui.button(str(sd), Color("8a9bb8"), 112.0, 42.0, 13)
+            sbtn.pressed.connect(_use_seed.bind(str(sd)))
+            schips.add_child(sbtn)
+        list.add_child(schips)
+    var last_biome := ""
+    for s in D.STAGES:
+        var bm := str(s.get("biome", "grass"))
+        if bm != last_biome:
+            last_biome = bm
+            var bh2 := _dark(str(BIOME_TITLES.get(bm, bm.to_upper())), 23, Color("44557a"))
+            list.add_child(bh2)
+        var unlocked: bool = Save.stage_unlocked(s["id"])
+        var selected: bool = Save.stage_selected() == s["id"]
+        var card := Ui.panel(Color("b8e2ff") if selected else Color.WHITE, 14.0)
+        var row := Ui.hbox(10)
+        card.add_child(row)
+        var sw := Ui.tex_rect(Sp.tex("tiles", int(s["tile_row"]) * 4), 84.0, 84.0)
+        sw.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+        sw.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+        sw.clip_contents = true
+        var stnt: Color = s.get("tint", Color(1, 1, 1))
+        sw.modulate = stnt if unlocked else Color(0.58, 0.56, 0.68) * stnt
+        row.add_child(sw)
+        var v := Ui.vbox(2)
+        v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        row.add_child(v)
+        var roster: Array = s["bosses"]
+        var bdef: Dictionary = D.BOSSES[roster[roster.size() - 1]]
+        v.add_child(_dark(str(s["name"]), 26, Color("e0662a") if int(s["tile_row"]) == 1 else Color("7a4ee0")))
+        var sd := _dark(str(s["desc"]), 16, Color("2b2140"))
+        sd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        v.add_child(sd)
+        var mg := Ui.hbox(6)
+        mg.add_child(Ui.tex_rect(Sp.tex("bosses", bdef["cell"]), 34.0))
+        mg.add_child(_dark("Final boss: %s" % str(bdef["name"]), 15, Color("5a4a7a")))
+        mg.add_child(Ui.tex_rect(Sp.tex("monsters", str(D.ENEMIES[s["mix"][0]["id"]]["cell"])), 26.0))
+        mg.add_child(Ui.tex_rect(Sp.tex("monsters", str(D.ENEMIES[s["mix"][1]["id"]]["cell"])), 26.0))
+        v.add_child(mg)
+        var best: Dictionary = Save.stage_best(s["id"])
+        var bk: Array = s["boss_kills"]
+        var bl := "Bosses at %d / %d / %d kills" % [int(bk[0]), int(bk[1]), int(bk[2])]
+        if bool(best.get("cleared", false)):
+            bl = "Cleared! Best time %s" % D.fmt_time(float(best.get("best_time", 0.0)))
+        v.add_child(_dark(bl, 15, Color("6a5a8a")))
+        var abest: int = Save.asc_best(str(s["id"]))
+        if abest > 0:
+            v.add_child(_dark("Best Ascension: %d" % abest, 14, Color("b0532a")))
+        var mrow := Ui.hbox(6)
+        var mbest: int = Save.medal_best(str(s["id"]))
+        for mi in 3:
+            var ms := Ui.icon_rect("ui_star", 24.0)
+            ms.modulate = D.MEDAL_COLORS[mi] if mbest > mi else Color(0.35, 0.33, 0.45, 0.5)
+            mrow.add_child(ms)
+        if unlocked:
+            var mpick: int = Save.medal_pick(str(s["id"]))
+            var mtxt := "Medal: Off"
+            if mpick > 0:
+                mtxt = "Medal: %s (x%s)" % [str(D.MEDAL_NAMES[mpick - 1]), str(D.MEDAL_DIFF[mpick - 1])]
+            var mbtn := Ui.button(mtxt, Color("cd7f32") if mpick > 0 else Color("8a9bb8"), 216.0, 50.0, 15)
+            mbtn.pressed.connect(_cycle_medal.bind(str(s["id"])))
+            Ui.tip(mbtn, "Medal run: harder enemies (x1.25 / x1.5 / x2.0 difficulty) for a coin bonus on clear")
+            mrow.add_child(mbtn)
+            if Save.asc_unlocked():
+                var ap: int = Save.asc_pick(str(s["id"]))
+                var ab := Ui.button(("Asc %d" % ap) if ap > 0 else "Asc Off", Color("ff5f6f") if ap > 0 else Color("8a9bb8"), 112.0, 50.0, 14)
+                ab.pressed.connect(_cycle_asc.bind(str(s["id"])))
+                var asc_tip := "Ascension tiers:\n" + "\n".join(D.ASC_TEXT)
+                if Save.asc_max_avail() < D.ASC_MAX:
+                    asc_tip += "\n\nClear Sky Citadel to unlock Asc 6-10."
+                Ui.tip(ab, asc_tip)
+                mrow.add_child(ab)
+        v.add_child(mrow)
+        if unlocked and Save.asc_unlocked() and Ui.hints_on():
+            var apd: int = Save.asc_pick(str(s["id"]))
+            if apd > 0:
+                var adl := _dark(_asc_desc(apd), 13, Color("b0532a"))
+                adl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+                v.add_child(adl)
+        var btn: Button
+        if selected:
+            btn = Ui.button("SELECTED", Color("4caf50"), 144.0, 74.0, 19)
+            btn.disabled = true
+        elif unlocked:
+            btn = Ui.button("Select", Color("4fa3f7"), 144.0, 74.0, 22)
+            btn.pressed.connect(_select_stage.bind(str(s["id"])))
+        else:
+            btn = Ui.button(str(int(s["cost"])), Color("ffb03c"), 144.0, 74.0, 22)
+            btn.icon = Sp.tex("items", "coin")
+            btn.expand_icon = true
+            btn.add_theme_constant_override("icon_max_width", 28)
+            btn.pressed.connect(_buy_stage.bind(str(s["id"])))
+        btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+        row.add_child(btn)
+        var pool_names := []
+        for wid3 in D.BIOME_WEAPONS.get(str(s.get("biome", "grass")), []):
+            pool_names.append(str(D.WEAPONS[wid3]["name"]))
+        if not pool_names.is_empty():
+            Ui.tip(card, "Weapon pool for this stage: " + ", ".join(pool_names))
+        list.add_child(card)
+    var bar := Ui.panel(Color("fff3b0"), 12.0, "panel")
+    bar.position = Vector2(18, vs.y - 138.0)
+    bar.size = Vector2(vs.x - 36.0, 118.0)
+    content.add_child(bar)
+    var bh := Ui.hbox(12)
+    bar.add_child(bh)
+    var hero_id: String = Save.hero_selected()
+    bh.add_child(Ui.tex_rect(Sp.hero_tex(hero_id, 0), 78.0, 78.0))
+    var bv := Ui.vbox(0)
+    bv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    bh.add_child(bv)
+    bv.add_child(_dark("%s  +  %s" % [str(D.hero(hero_id)["name"]), str(D.stage(Save.stage_selected())["name"])], 21, Color("2b2140")))
+    var bhl := _dark("Auto-fire ON. Get kills to summon 3 bosses, then beat the final boss!", 14, Color("5a4a7a"))
+    bhl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    bv.add_child(bhl)
+    var start := Ui.button("START RUN!", Color("4caf50"), 204.0, 84.0, 24)
+    start.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    start.pressed.connect(_start_run)
+    bh.add_child(start)
+
+func _select_stage(id: String) -> void:
+    if Save.select_stage(id):
+        Audio.play("card_pick")
+    show_screen("stages")
+
+func _toggle_chaos() -> void:
+    Save.set_chaos(not Save.chaos_on())
+    Audio.play("click")
+    show_screen("stages")
+
+func _start_daily(dc: Dictionary) -> void:
+    Audio.play("card_pick")
+    app.start_run({"stage": str(dc["stage"]), "hero": str(dc["hero"]), "chaos": true, "daily": true})
+
+func _start_weekly(wc: Dictionary) -> void:
+    Audio.play("card_pick")
+    app.start_run({"stage": str(wc["stage"]), "hero": str(wc["hero"]), "chaos": true, "weekly": true})
+
+func _toggle_mutator(id: String) -> void:
+    Save.toggle_mutator(id)
+    Audio.play("click")
+    show_screen("stages")
+
+func _cycle_medal(id: String) -> void:
+    Save.cycle_medal_pick(id)
+    Audio.play("click")
+    show_screen("stages")
+
+func _cycle_asc(id: String) -> void:
+    Save.cycle_asc_pick(id)
+    Audio.play("click")
+    show_screen("stages")
+
+func _asc_desc(ap: int) -> String:
+    var s := "Ascension %d: x%.2f enemy scaling, +%d%% coins, +%d%% XP" % [ap, float(D.ASC_DIFF[ap]), 12 * ap, 6 * ap]
+    if ap >= 2:
+        s += ", +10% enemy speed"
+    if ap >= 3:
+        s += ", -40% healing"
+    if ap >= 4:
+        s += ", +20% enemy damage"
+    if ap >= 5:
+        s += ", 1.3x spawn rate"
+    if ap >= 6:
+        s += ", +12% enemy HP"
+    if ap >= 7:
+        s += ", +30% hazard frequency"
+    if ap >= 8:
+        s += ", hearts -50%"
+    if ap >= 9:
+        s += ", elites +30% HP, ambushes 4 elites"
+    if ap >= 10:
+        s += ", bosses +25% HP & +15% dmg"
+    return s
+
+func _on_seed_changed(t: String) -> void:
+    seed_text = t.strip_edges()
+
+func _start_rush() -> void:
+    Audio.play("card_pick")
+    app.start_run({"rush": true})
+
+
+# ------------------------------------------------------------ items (character / equipment screen)
+func _build_items() -> void:
+    _header("ITEMS")
+    var vs := _vs()
+    var mbar := Ui.panel(Color("e8ddfb"), 10.0)
+    mbar.position = Vector2(18, 116.0)
+    mbar.size = Vector2(vs.x - 36.0, 92.0)
+    content.add_child(mbar)
+    var mh := Ui.hbox(8)
+    mbar.add_child(mh)
+    mh.add_child(Ui.icon_rect("ui_gift", 44.0))
+    var mv := Ui.vbox(0)
+    mv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    mh.add_child(mv)
+    mv.add_child(_dark("ITEM MACHINE", 19, Color("7a4ee0")))
+    var mtext := items_msg
+    if mtext == "":
+        mtext = "Pull random items. Duplicates merge (+1 Lv)."
+    var ml := _dark(mtext, 13, Color("2b2140") if items_msg != "" else Color("5a4a7a"))
+    ml.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    mv.add_child(ml)
+    var fb := Ui.button("ALL" if items_focus == "" else str(D.ITEM_SLOT_NAMES[items_focus]), Color("2ec4b6") if items_focus != "" else Color("8a9bb8"), 100.0, 62.0, 14)
+    fb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    fb.pressed.connect(_cycle_item_focus)
+    mh.add_child(fb)
+    var b1 := Ui.button("x1  %d" % (D.ITEM_PULL_COST_F if items_focus != "" else D.ITEM_PULL_COST), Color("ffb03c"), 122.0, 62.0, 15)
+    b1.icon = Sp.tex("items", "coin")
+    b1.expand_icon = true
+    b1.add_theme_constant_override("icon_max_width", 20)
+    b1.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    b1.pressed.connect(_item_pull.bind(1))
+    mh.add_child(b1)
+    var b10 := Ui.button("x10  %d" % (D.ITEM_PULL10_COST_F if items_focus != "" else D.ITEM_PULL10_COST), Color("9b5de5"), 140.0, 62.0, 15)
+    b10.icon = Sp.tex("items", "coin")
+    b10.expand_icon = true
+    b10.add_theme_constant_override("icon_max_width", 20)
+    b10.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    b10.pressed.connect(_item_pull.bind(10))
+    mh.add_child(b10)
+    var tabs := Ui.hbox(6)
+    tabs.position = Vector2(18, 216)
+    content.add_child(tabs)
+    for slot in D.ITEM_SLOTS:
+        var on: bool = items_slot == slot
+        var tb := Ui.button(str(D.ITEM_SLOT_NAMES[slot]), Color("4fa3f7") if on else Color("8a9bb8"), 108.0, 62.0, 15)
+        tb.pressed.connect(_set_item_slot.bind(str(slot)))
+        tabs.add_child(tb)
+    var sc := _scroll(288.0)
+    var list := Ui.vbox(8)
+    list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    sc.add_child(list)
+    var tb2: Dictionary = Save.item_bonus()
+    var tparts := []
+    for k in tb2:
+        tparts.append("%s %.1f%%" % [str(k), float(tb2[k]) * 100.0])
+    var tsum := "Nothing equipped yet - pull items, then EQUIP them."
+    if not tparts.is_empty():
+        tsum = "Equipped total: " + ", ".join(tparts)
+    var tpanel := Ui.panel(Color("ffe9a8"), 8.0)
+    var tlbl := _dark(tsum, 15, Color("7a4ee0"))
+    tlbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    tpanel.add_child(tlbl)
+    list.add_child(tpanel)
+    var spl := _dark("Legendary set: " + "  |  ".join(Save.item_set_lines()), 13, Color("7a4ee0"))
+    spl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    var spanel := Ui.panel(Color("e8ddfb"), 8.0)
+    spanel.add_child(spl)
+    list.add_child(spanel)
+    var eq_id: String = Save.item_equipped(items_slot)
+    var fodder := false
+    for id in D.ITEM_ORDER:
+        if str(D.ITEMS[id]["slot"]) != items_slot:
+            continue
+        var it: Dictionary = D.ITEMS[id]
+        var lv: int = Save.item_level(id)
+        var rar: int = int(it["rar"])
+        var card := Ui.panel(D.RARITY[str(D.ITEM_RARITY_KEYS[rar])] if lv > 0 else Color("efeef4"), 10.0)
+        var row := Ui.hbox(8)
+        card.add_child(row)
+        var ic := Ui.icon_rect(str(it["icon"]), 52.0)
+        if lv <= 0:
+            ic.modulate = Color(0.35, 0.33, 0.45, 0.5)
+        row.add_child(ic)
+        var v := Ui.vbox(1)
+        v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        row.add_child(v)
+        var istar: int = Save.item_star(id)
+        var iname: String = str(it["name"])
+        if istar > 0:
+            iname += "  " + "★".repeat(istar)
+        v.add_child(_dark(iname, 21, Color("2b2140") if lv > 0 else Color("8a8fa8")))
+        v.add_child(_dark(str(D.ITEM_RARITY_NAMES[rar]), 12, D.RARITY_TAG[str(D.ITEM_RARITY_KEYS[rar])]))
+        if lv > 0:
+            var lb := Ui.Bar.new(150.0, 12.0, Color("2ec4b6"))
+            lb.set_ratio(float(lv) / float(D.ITEM_MAX))
+            v.add_child(lb)
+            v.add_child(_dark("Lv %d / %d  %s" % [lv, D.ITEM_MAX, D.item_stat_text(id, lv)], 14, Color("5a4a7a")))
+        else:
+            v.add_child(_dark("Not found yet", 14, Color("9a9ab0")))
+        if lv > 0:
+            if eq_id == id:
+                var eb := Ui.button("EQUIPPED", Color("4caf50"), 128.0, 62.0, 16)
+                eb.disabled = true
+                eb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+                row.add_child(eb)
+                if lv >= D.ITEM_MAX and istar < D.ITEM_STAR_MAX:
+                    var awb := Ui.button("AWAKEN %d" % int(D.ITEM_STAR_COST[istar]), Color("9b5de5"), 160.0, 62.0, 15)
+                    awb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+                    awb.pressed.connect(_item_awaken.bind(id))
+                    Ui.tip(awb, "Prestige: level resets to 1 and the item's stats gain +15% per star (max 3 stars)")
+                    row.add_child(awb)
+                elif lv < D.ITEM_MAX:
+                    var rfb := Ui.button("REFORGE %d" % Save.reforge_cost(id), Color("e8506f"), 160.0, 62.0, 15)
+                    rfb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+                    rfb.pressed.connect(_item_reforge)
+                    Ui.tip(rfb, "Turns the equipped item into a random OTHER item of the same slot, keeping its level and stars")
+                    row.add_child(rfb)
+            else:
+                var eb2 := Ui.button("EQUIP", Color("4fa3f7"), 96.0, 62.0, 17)
+                eb2.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+                eb2.pressed.connect(_item_equip.bind(id))
+                row.add_child(eb2)
+                if eq_id != "" and Save.item_level(eq_id) > 0 and Save.item_level(eq_id) < D.ITEM_MAX:
+                    fodder = true
+                    var mb := Ui.button("MERGE", Color("ff9f43"), 104.0, 62.0, 16)
+                    mb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+                    mb.pressed.connect(_item_merge.bind(id))
+                    row.add_child(mb)
+                var slbl := ("SURE? +%d" % Save.scrap_value(id)) if _confirm_scrap == id else ("SCRAP +%d" % Save.scrap_value(id))
+                var sb3 := Ui.button(slbl, Color("e8506f") if _confirm_scrap == id else Color("8a9bb8"), 128.0, 62.0, 15)
+                sb3.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+                sb3.pressed.connect(_item_scrap.bind(id))
+                Ui.tip(sb3, "Scrap this item for coins (25 x Lv + 10). Items above Lv 20 ask for a second tap")
+                row.add_child(sb3)
+        list.add_child(card)
+    if fodder:
+        var fed := 0
+        for id in D.ITEM_ORDER:
+            if id != eq_id and str(D.ITEMS[id]["slot"]) == items_slot:
+                fed += Save.item_level(id)
+        var mall := Ui.button("MERGE ALL FODDER  (+%d Lv)" % fed, Color("ff9f43"), 400.0, 70.0, 20)
+        mall.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+        mall.pressed.connect(_item_merge_all)
+        list.add_child(mall)
+
+func _set_item_slot(slot: String) -> void:
+    _confirm_scrap = ""
+    items_slot = slot
+    Audio.play("click")
+    show_screen("items")
+
+func _cycle_item_focus() -> void:
+    if items_focus == "":
+        items_focus = str(D.ITEM_SLOTS[0])
+    else:
+        var idx := D.ITEM_SLOTS.find(items_focus) + 1
+        items_focus = str(D.ITEM_SLOTS[idx]) if idx < D.ITEM_SLOTS.size() else ""
+    Audio.play("click")
+    show_screen("items")
+
+func _item_pull(n: int) -> void:
+    _confirm_scrap = ""
+    var res: Dictionary = Save.item_machine(n, items_focus)
+    if res.is_empty():
+        Audio.play("deny")
+        app.toast("Not enough coins!")
+        return
+    Audio.play("chest_open")
+    items_msg = str(res["text"])
+    show_screen("items")
+
+func _item_equip(id: String) -> void:
+    _confirm_scrap = ""
+    if Save.equip_item(id):
+        Audio.play("card_pick")
+        show_screen("items")
+
+func _item_merge(id: String) -> void:
+    _confirm_scrap = ""
+    var g: int = Save.merge_item(id)
+    if g > 0:
+        Audio.play("purchase")
+        app.toast("Merged! +%d Lv" % g)
+    else:
+        Audio.play("deny")
+    show_screen("items")
+
+func _item_merge_all() -> void:
+    var g2: int = Save.merge_all(items_slot)
+    if g2 > 0:
+        Audio.play("purchase")
+        app.toast("Merged all fodder! +%d Lv" % g2)
+    else:
+        Audio.play("deny")
+    show_screen("items")
+
+func _item_awaken(id: String) -> void:
+    _confirm_scrap = ""
+    if Save.awaken_item(id):
+        Audio.play("purchase")
+        items_msg = "Awakened! %s is now ★%d (level reset to 1, +15%% stats per star)" % [str(D.ITEMS[id]["name"]), Save.item_star(id)]
+        show_screen("items")
+    else:
+        Audio.play("deny")
+        app.toast("Not enough coins!")
+
+func _item_reforge() -> void:
+    _confirm_scrap = ""
+    var eq2: String = Save.item_equipped(items_slot)
+    if eq2 == "":
+        return
+    var r: Dictionary = Save.reforge_item(eq2)
+    if r.is_empty():
+        Audio.play("deny")
+        app.toast("Not enough coins!")
+        return
+    Audio.play("purchase")
+    items_msg = "Reforged: %s -> %s (level kept)" % [str(r["from"]), str(r["to"])]
+    show_screen("items")
+
+func _item_scrap(id: String) -> void:
+    if Save.item_level(id) >= 20 and _confirm_scrap != id:
+        _confirm_scrap = id
+        Audio.play("click")
+        show_screen("items")
+        return
+    _confirm_scrap = ""
+    var got: int = Save.scrap_item(id)
+    if got > 0:
+        Audio.play("purchase")
+        items_msg = "Scrapped %s for +%d coins" % [str(D.ITEMS[id]["name"]), got]
+        show_screen("items")
+    else:
+        Audio.play("deny")
+
+func _buy_stage(id: String) -> void:
+    if Save.unlock_stage(id):
+        Audio.play("purchase")
+        Save.select_stage(id)
+        show_screen("stages")
+    else:
+        Audio.play("deny")
+        app.toast("Not enough coins!")
+
+func _start_run() -> void:
+    Audio.play("card_pick")
+    if seed_text != "":
+        Save.note_seed(seed_text)
+        app.start_run({"seed": seed_text})
+    else:
+        app.start_run()
+
+func _use_seed(s: String) -> void:
+    seed_text = s
+    Audio.play("click")
+    show_screen("stages")
+
+func _cycle_boss() -> void:
+    boss_pick_idx = (boss_pick_idx + 1) % D.BOSS_ORDER.size()
+    Audio.play("click")
+    show_screen("stages")
+
+func _start_practice() -> void:
+    Audio.play("card_pick")
+    app.start_run({"practice": str(D.BOSS_ORDER[boss_pick_idx % D.BOSS_ORDER.size()])})
+
+func _start_endless() -> void:
+    Audio.play("card_pick")
+    app.start_run({"endless": true, "seed": str(Save.weekly_endless()["seed"]), "stage": "clover_park", "hero": Save.hero_selected(), "medal": 0, "asc": 0, "mutators": []})
+
+func _start_gauntlet(dc: Dictionary) -> void:
+    Audio.play("card_pick")
+    app.start_run({"stage": str(dc["stage"]), "hero": str(dc["hero"]), "chaos": true, "daily": true, "daily_plus": true, "mutators": Save.daily_plus_muts()})
+
+func _start_trial(id: String) -> void:
+    Audio.play("card_pick")
+    app.start_run({"trial": id, "hero": id, "stage": Save.trial_stage(id), "chaos": true, "medal": 0, "asc": 0, "mutators": []})
+
+func _cycle_starter(id: String) -> void:
+    Save.cycle_starter(id)
+    Audio.play("click")
+    show_screen("heroes")
+
+func _buy_skin(id: String, idx: int) -> void:
+    if Save.buy_skin(id, idx):
+        Audio.play("purchase")
+        show_screen("heroes")
+    else:
+        Audio.play("deny")
+        app.toast("Not enough coins!")
+
+
+# ------------------------------------------------------------ upgrades / loadout
+func _build_upgrades() -> void:
+    _header("UPGRADES")
+    var tabs := Ui.hbox(10)
+    tabs.position = Vector2(18, 116)
+    content.add_child(tabs)
+    var t1 := Ui.button("Gear", Color("4fa3f7") if upg_tab == "gear" else Color("8a9bb8"), 156.0, 76.0, 24)
+    t1.pressed.connect(_set_upg_tab.bind("gear"))
+    tabs.add_child(t1)
+    var t2 := Ui.button("Loadout", Color("4fa3f7") if upg_tab == "loadout" else Color("8a9bb8"), 156.0, 76.0, 24)
+    t2.pressed.connect(_set_upg_tab.bind("loadout"))
+    tabs.add_child(t2)
+    var t3 := Ui.button("Training", Color("4fa3f7") if upg_tab == "training" else Color("8a9bb8"), 156.0, 76.0, 24)
+    t3.pressed.connect(_set_upg_tab.bind("training"))
+    tabs.add_child(t3)
+    var t4 := Ui.button("Sanctum", Color("9b5de5") if upg_tab == "sanctum" else Color("8a9bb8"), 156.0, 76.0, 24)
+    t4.pressed.connect(_set_upg_tab.bind("sanctum"))
+    tabs.add_child(t4)
+    var sc := _scroll(206.0)
+    var list := Ui.vbox(10)
+    list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    sc.add_child(list)
+    if upg_tab == "gear":
+        for gid in D.GEAR_ORDER:
+            var g: Dictionary = D.GEAR[gid]
+            var lvl: int = Save.gear_level(gid)
+            var maxed: bool = lvl >= int(g["max"])
+            var card := Ui.panel(Color.WHITE, 12.0)
+            var row := Ui.hbox(10)
+            card.add_child(row)
+            row.add_child(Ui.icon_rect(str(g["icon"]), 64.0))
+            var v := Ui.vbox(1)
+            v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+            row.add_child(v)
+            v.add_child(_dark(str(g["name"]), 26, Color("2b2140")))
+            v.add_child(_dark("%s per level" % str(g["text"]), 19, Color("5a4a7a")))
+            v.add_child(_dark("Level %d / %d" % [lvl, int(g["max"])], 19, Color("e08a00")))
+            var btn: Button
+            if maxed:
+                btn = Ui.button("MAX", Color("4caf50"), 172.0, 80.0, 26)
+                btn.disabled = true
+            else:
+                btn = Ui.button(str(D.gear_cost(gid, lvl)), Color("ffb03c"), 172.0, 80.0, 25)
+                btn.icon = Sp.tex("items", "coin")
+                btn.expand_icon = true
+                btn.add_theme_constant_override("icon_max_width", 34)
+                btn.pressed.connect(_buy_gear.bind(gid))
+            btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+            row.add_child(btn)
+            list.add_child(card)
+    elif upg_tab == "loadout":
+        list.add_child(_dark("Equip up to 2 trinkets for every run.", 22, Color("2b2140")))
+        for tid in D.TRINKET_ORDER:
+            var td: Dictionary = D.TRINKETS[tid]
+            var un: bool = Save.trinket_unlocked(tid)
+            var eq: bool = Save.trinket_equipped(tid)
+            var card2 := Ui.panel(Color("ffe9a8") if eq else Color.WHITE, 12.0)
+            var row2 := Ui.hbox(10)
+            card2.add_child(row2)
+            var ic := Ui.icon_rect(str(td["icon"]), 62.0)
+            if not un:
+                ic.modulate = Color(0.3, 0.28, 0.4, 0.6)
+            row2.add_child(ic)
+            var v2 := Ui.vbox(1)
+            v2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+            row2.add_child(v2)
+            v2.add_child(_dark(str(td["name"]), 25, Color("2b2140")))
+            v2.add_child(_dark(str(td["text"]), 19, Color("5a4a7a")))
+            if un:
+                v2.add_child(_dark("Unlocked", 17, Color("3e9e4a")))
+            else:
+                v2.add_child(_dark("From: %s" % str(td["source"]), 17, Color("9a6a2a")))
+            var b2: Button
+            if not un:
+                b2 = Ui.button("LOCKED", Color("8a9bb8"), 172.0, 80.0, 22)
+                b2.disabled = true
+            elif eq:
+                b2 = Ui.button("Unequip", Color("ff9f43"), 172.0, 80.0, 25)
+                b2.pressed.connect(_equip_trinket.bind(tid))
+            else:
+                b2 = Ui.button("Equip", Color("4caf50"), 172.0, 80.0, 25)
+                b2.pressed.connect(_equip_trinket.bind(tid))
+            b2.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+            row2.add_child(b2)
+            list.add_child(card2)
+    elif upg_tab == "training":
+        list.add_child(_dark("Train heroes: +2%% damage & HP per level (max Lv %d)." % D.TRAIN_MAX, 21, Color("2b2140")))
+        for h in D.HEROES:
+            var hid: String = str(h["id"])
+            var un: bool = Save.hero_unlocked(hid)
+            var tlvl: int = Save.train_level(hid)
+            var tmax: bool = tlvl >= D.TRAIN_MAX
+            var card3 := Ui.panel(Color.WHITE, 12.0)
+            var row3 := Ui.hbox(10)
+            card3.add_child(row3)
+            var por := Ui.tex_rect(Sp.hero_tex(hid, 0), 72.0, 72.0)
+            por.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+            if not un:
+                por.modulate = Color(0.2, 0.18, 0.3, 0.85)
+            row3.add_child(por)
+            var v3 := Ui.vbox(1)
+            v3.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+            row3.add_child(v3)
+            v3.add_child(_dark(str(h["name"]), 26, h["color"]))
+            var ttxt := "+%d%% damage & HP" % int(round(100.0 * D.TRAIN_STEP * float(tlvl))) if tlvl > 0 else "+2% damage & HP per level"
+            v3.add_child(_dark(ttxt, 18, Color("5a4a7a")))
+            v3.add_child(_dark("Training Lv %d / %d" % [tlvl, D.TRAIN_MAX], 18, Color("e08a00")))
+            var b3: Button
+            if not un:
+                b3 = Ui.button("LOCKED", Color("8a9bb8"), 172.0, 80.0, 22)
+                b3.disabled = true
+            elif tmax:
+                b3 = Ui.button("MAX", Color("4caf50"), 172.0, 80.0, 26)
+                b3.disabled = true
+            else:
+                b3 = Ui.button(str(D.train_cost(tlvl)), Color("ffb03c"), 172.0, 80.0, 25)
+                b3.icon = Sp.tex("items", "coin")
+                b3.expand_icon = true
+                b3.add_theme_constant_override("icon_max_width", 34)
+                b3.pressed.connect(_buy_training.bind(hid))
+            b3.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+            row3.add_child(b3)
+            list.add_child(card3)
+    else:
+        list.add_child(_dark("Rebirth Sanctum - tokens: %d  (earn 1 token per Rebirth)" % Save.rebirth_tokens(), 21, Color("2b2140")))
+        var stk := Ui.hbox(8)
+        stk.add_child(Ui.icon_rect("ui_star", 30.0))
+        stk.add_child(_dark("Rebirth Lv %d - +%d%% coins, +%d%% damage & HP" % [Save.rebirth_level(), Save.rebirth_level() * 10, Save.rebirth_level() * 5], 17, Color("7a4ee0")))
+        list.add_child(stk)
+        var rl2: int = Save.rebirth_level()
+        var rbtn2: Button
+        if not Save.can_rebirth():
+            rbtn2 = Ui.button("REBIRTH - clear Inferno Peak first", Color("8a9bb8"), 420.0, 74.0, 19)
+            rbtn2.disabled = true
+        elif _confirm_rebirth:
+            rbtn2 = Ui.button("REBIRTH to Lv %d - tap again to CONFIRM" % (rl2 + 1), Color("ffb03c"), 420.0, 74.0, 18)
+            rbtn2.pressed.connect(_rebirth_pressed)
+        else:
+            rbtn2 = Ui.button("REBIRTH to Lv %d" % (rl2 + 1), Color("9b5de5"), 420.0, 74.0, 22)
+            rbtn2.pressed.connect(_rebirth_pressed)
+        rbtn2.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+        list.add_child(rbtn2)
+        for sid in D.SANCTUM_ORDER:
+            var sd: Dictionary = D.SANCTUM[sid]
+            var owned: bool = Save.has_perk(sid)
+            var card4 := Ui.panel(Color("e8ddfb") if owned else Color.WHITE, 12.0)
+            var row4 := Ui.hbox(10)
+            card4.add_child(row4)
+            row4.add_child(Ui.icon_rect(str(sd["icon"]), 58.0))
+            var v4 := Ui.vbox(1)
+            v4.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+            row4.add_child(v4)
+            v4.add_child(_dark(str(sd["name"]), 25, Color("2b2140")))
+            v4.add_child(_dark(str(sd["text"]), 18, Color("5a4a7a")))
+            v4.add_child(_dark("Unlocked!" if owned else "Cost: %d token%s" % [int(sd["cost"]), "" if int(sd["cost"]) == 1 else "s"], 17, Color("3e9e4a") if owned else Color("9a6a2a")))
+            var b4: Button
+            if owned:
+                b4 = Ui.button("OWNED", Color("4caf50"), 160.0, 78.0, 22)
+                b4.disabled = true
+            else:
+                b4 = Ui.button("%d token%s" % [int(sd["cost"]), "" if int(sd["cost"]) == 1 else "s"], Color("9b5de5") if Save.rebirth_tokens() >= int(sd["cost"]) else Color("8a9bb8"), 160.0, 78.0, 20)
+                b4.icon = Sp.tex("icons", "ui_star")
+                b4.expand_icon = true
+                b4.add_theme_constant_override("icon_max_width", 26)
+                b4.pressed.connect(_buy_sanctum.bind(str(sid)))
+            b4.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+            row4.add_child(b4)
+            list.add_child(card4)
+
+func _set_upg_tab(tab: String) -> void:
+    upg_tab = tab
+    show_screen("upgrades")
+
+func _buy_sanctum(id: String) -> void:
+    if Save.buy_sanctum(id):
+        Audio.play("purchase")
+        show_screen("upgrades")
+    else:
+        Audio.play("deny")
+        app.toast("Not enough Rebirth tokens!")
+
+func _buy_training(id: String) -> void:
+    if Save.buy_training(id):
+        Audio.play("purchase")
+        show_screen("upgrades")
+    else:
+        Audio.play("deny")
+        app.toast("Not enough coins!")
+
+func _buy_gear(id: String) -> void:
+    if Save.buy_gear(id):
+        Audio.play("purchase")
+        show_screen("upgrades")
+    else:
+        Audio.play("deny")
+        app.toast("Not enough coins!")
+
+func _equip_trinket(id: String) -> void:
+    if Save.equip_trinket(id):
+        Audio.play("card_pick")
+    else:
+        Audio.play("deny")
+        app.toast("Only 2 trinkets can be equipped!")
+    show_screen("upgrades")
+
+
+# ------------------------------------------------------------ chests
+func _build_chests() -> void:
+    _header("CHESTS")
+    var sc := _scroll(122.0)
+    var list := Ui.vbox(10)
+    list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    sc.add_child(list)
+    list.add_child(_dark("TRAVELING MERCHANT  (new offers every day)", 23, Color("b0532a")))
+    var offers: Array = Save.merchant_offers()
+    for i in offers.size():
+        var o: Dictionary = offers[i]
+        var mcardc := Ui.panel(Color("ffe9a8") if not bool(o["done"]) else Color("efeef4"), 10.0)
+        var mrowc := Ui.hbox(10)
+        mcardc.add_child(mrowc)
+        var icmc := Ui.icon_rect(str(o.get("icon", "p_purse")), 46.0)
+        if bool(o["done"]):
+            icmc.modulate = Color(0.5, 0.5, 0.55, 0.7)
+        mrowc.add_child(icmc)
+        var mnm := _dark(str(o["text"]), 21, Color("2b2140") if not bool(o["done"]) else Color("8a8fa8"))
+        mnm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        mrowc.add_child(mnm)
+        var mbtnc: Button
+        if bool(o["done"]):
+            mbtnc = Ui.button("SOLD", Color("8a9bb8"), 140.0, 66.0, 20)
+            mbtnc.disabled = true
+        else:
+            mbtnc = Ui.button(str(int(o["cost"])), Color("ffb03c"), 140.0, 66.0, 21)
+            mbtnc.icon = Sp.tex("items", "coin")
+            mbtnc.expand_icon = true
+            mbtnc.add_theme_constant_override("icon_max_width", 26)
+            mbtnc.pressed.connect(_buy_merchant.bind(i))
+        mbtnc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+        mrowc.add_child(mbtnc)
+        list.add_child(mcardc)
+    list.add_child(Ui.spacer(0, 6))
+    if last_roll_text != "":
+        var rp := Ui.panel(Color("ffe9a8"), 16.0, "panel")
+        var rl := _dark(last_roll_text, 25, Color("2b2140"))
+        rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        rp.add_child(rl)
+        list.add_child(rp)
+    for tier in D.CHEST_ORDER:
+        var c: Dictionary = D.CHESTS[tier]
+        var card := Ui.panel(Color.WHITE, 14.0)
+        var h := Ui.hbox(12)
+        card.add_child(h)
+        h.add_child(Ui.tex_rect(Sp.kit(str(c["kit"])), 92.0, 92.0))
+        var tv := Ui.vbox(1)
+        tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        h.add_child(tv)
+        tv.add_child(_dark(str(c["name"]), 26, Color("2b2140")))
+        var od := _dark(str(c["odds"]), 14, Color("5a4a7a"))
+        od.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        tv.add_child(od)
+        var opened: int = int(Save.data["chests"]["opened"].get(tier, 0))
+        tv.add_child(_dark("Opened so far: %d" % opened, 14, Color("6a5a8a")))
+        var bx := Ui.hbox(6)
+        bx.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+        h.add_child(bx)
+        var btn := Ui.button(str(int(c["cost"])), Color("ffb03c"), 120.0, 76.0, 20)
+        btn.icon = Sp.tex("items", "coin")
+        btn.expand_icon = true
+        btn.add_theme_constant_override("icon_max_width", 24)
+        btn.pressed.connect(_open_chest.bind(tier))
+        bx.add_child(btn)
+        var btnx := Ui.button("x10", Color("9b5de5"), 84.0, 76.0, 20)
+        btnx.pressed.connect(_open_chest_x.bind(tier))
+        bx.add_child(btnx)
+        list.add_child(card)
+    var hist: Array = Save.data["chests"]["history"]
+    if not hist.is_empty():
+        list.add_child(_dark("Recent loot", 24, Color("2b2140")))
+        for e in hist:
+            list.add_child(_dark("- %s: %s" % [str(D.CHESTS[e["tier"]]["name"]), str(e["text"])], 19, Color("5a4a7a")))
+
+func _open_chest(tier: String) -> void:
+    var r: Dictionary = Save.open_chest(tier)
+    if r.is_empty():
+        Audio.play("deny")
+        app.toast("Not enough coins!")
+        return
+    Audio.play("chest_open")
+    last_roll_text = "%s opened!  %s" % [str(D.CHESTS[tier]["name"]), str(r["text"])]
+    show_screen("chests")
+
+func _open_chest_x(tier: String) -> void:
+    var r: Dictionary = Save.open_chest_x(tier, 10)
+    if r.is_empty():
+        Audio.play("deny")
+        app.toast("Not enough coins!")
+        return
+    Audio.play("chest_open")
+    last_roll_text = "%s  %s" % [str(D.CHESTS[tier]["name"]), str(r["text"])]
+    show_screen("chests")
+
+func _buy_merchant(idx: int) -> void:
+    var of: Array = Save.merchant_offers()
+    var label := ""
+    if idx >= 0 and idx < of.size():
+        label = str(of[idx]["text"])
+    if Save.buy_merchant(idx):
+        Audio.play("purchase")
+        last_roll_text = "Merchant: " + label
+        show_screen("chests")
+    else:
+        Audio.play("deny")
+        app.toast("Not enough coins!")
+
+# ------------------------------------------------------------ missions
+func _build_missions() -> void:
+    _header("MISSIONS")
+    var sc := _scroll(122.0)
+    var list := Ui.vbox(12)
+    list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    sc.add_child(list)
+    list.add_child(_dark("3 new missions every day (offline, date-seeded).", 21, Color("2b2140")))
+    var m: Dictionary = Save.data["missions"]
+    var dlist: Array = m.get("list", [])
+    for i in dlist.size():
+        var e: Dictionary = dlist[i]
+        var tpl: Dictionary = D.mission_template(str(e["id"]))
+        var claimed: bool = bool(e.get("claimed", false))
+        var done: bool = float(e["progress"]) >= float(e["need"])
+        var card := Ui.panel(Color("d6f6d0") if done else Color.WHITE, 14.0)
+        var row := Ui.hbox(10)
+        card.add_child(row)
+        row.add_child(Ui.icon_rect(str(tpl["icon"]), 62.0))
+        var v := Ui.vbox(4)
+        v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        row.add_child(v)
+        v.add_child(_dark(str(tpl["text"]) % int(e["target"]), 23, Color("2b2140")))
+        var bar := Ui.Bar.new(360.0, 20.0, Color("4fb85a"))
+        bar.set_ratio(float(e["progress"]) / maxf(float(e["need"]), 1.0))
+        v.add_child(bar)
+        var ptxt := ""
+        if str(tpl["stat"]) == "max_time":
+            ptxt = "%s / %s" % [D.fmt_time(float(e["progress"])), D.fmt_time(float(e["need"]))]
+        else:
+            ptxt = "%d / %d" % [int(minf(float(e["progress"]), float(e["need"]))), int(e["need"])]
+        v.add_child(_dark(ptxt, 17, Color("5a4a7a")))
+        var rew := int(tpl["reward"])
+        var btn: Button
+        if claimed:
+            btn = Ui.button("DONE", Color("4fb85a"), 172.0, 80.0, 24)
+            btn.disabled = true
+        elif done:
+            btn = Ui.button("Claim %d" % rew, Color("ffb03c"), 172.0, 80.0, 23)
+            btn.icon = Sp.tex("items", "coin")
+            btn.expand_icon = true
+            btn.add_theme_constant_override("icon_max_width", 30)
+            btn.pressed.connect(_claim_mission.bind(i))
+        else:
+            btn = Ui.button("%d" % rew, Color("8a9bb8"), 172.0, 80.0, 24)
+            btn.icon = Sp.tex("items", "coin")
+            btn.expand_icon = true
+            btn.add_theme_constant_override("icon_max_width", 30)
+            btn.disabled = true
+        btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+        row.add_child(btn)
+        list.add_child(card)
+    var bonus_claimed: bool = bool(m.get("bonus_claimed", false))
+    var brow := Ui.hbox(10)
+    brow.add_child(Ui.icon_rect("ui_gift", 54.0))
+    var btxt := "Daily bonus claimed!" if bonus_claimed else "Claim all 3 for a +%d coin bonus" % D.MISSION_BONUS
+    var bt := _dark(btxt, 23, Color("2b2140"))
+    bt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    brow.add_child(bt)
+    list.add_child(brow)
+    list.add_child(Ui.spacer(0, 10))
+    list.add_child(_dark("WEEKLY CONTRACTS  (reset every week - each pays 1 Rebirth token)", 22, Color("5b32b0")))
+    var clst: Array = Save.data["contracts"].get("list", [])
+    for i in clst.size():
+        var ce: Dictionary = clst[i]
+        var claimed2: bool = bool(ce.get("claimed", false))
+        var done2: bool = float(ce["progress"]) >= float(ce["target"])
+        var ccard := Ui.panel(Color("d6f6d0") if claimed2 else Color.WHITE, 12.0)
+        var crow := Ui.hbox(10)
+        ccard.add_child(crow)
+        crow.add_child(Ui.icon_rect("ui_star", 52.0))
+        var cv := Ui.vbox(3)
+        cv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        crow.add_child(cv)
+        cv.add_child(_dark(Save.contract_text(ce), 21, Color("2b2140")))
+        var cbar := Ui.Bar.new(300.0, 16.0, Color("9b5de5"))
+        cbar.set_ratio(float(ce["progress"]) / maxf(float(ce["target"]), 1.0))
+        cv.add_child(cbar)
+        cv.add_child(_dark("%d / %d" % [int(minf(float(ce["progress"]), float(ce["target"]))), int(ce["target"])], 15, Color("5a4a7a")))
+        var cbtn: Button
+        if claimed2:
+            cbtn = Ui.button("DONE", Color("4fb85a"), 170.0, 72.0, 20)
+            cbtn.disabled = true
+        elif done2:
+            cbtn = Ui.button("Claim +1 token", Color("9b5de5"), 170.0, 72.0, 16)
+            cbtn.pressed.connect(_claim_contract.bind(i))
+        else:
+            cbtn = Ui.button("1 token", Color("8a9bb8"), 170.0, 72.0, 20)
+            cbtn.disabled = true
+        cbtn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+        crow.add_child(cbtn)
+        list.add_child(ccard)
+
+func _claim_contract(idx: int) -> void:
+    if Save.claim_contract(idx):
+        Audio.play("purchase")
+        app.toast("+1 Rebirth token!")
+    else:
+        Audio.play("deny")
+    show_screen("missions")
+
+func _claim_mission(idx: int) -> void:
+    var rew: int = Save.claim_mission(idx)
+    if rew > 0:
+        Audio.play("purchase")
+        app.toast("+%d coins!" % rew)
+    else:
+        Audio.play("deny")
+    show_screen("missions")
+
+
+# ------------------------------------------------------------ achievements
+func _build_achievements() -> void:
+    _header("AWARDS")
+    var tabs := Ui.hbox(8)
+    tabs.position = Vector2(18, 116)
+    content.add_child(tabs)
+    for t in [["awards", "Awards"], ["compendium", "Compendium"], ["stats", "Stats"]]:
+        var tb := Ui.button(str(t[1]), Color("4fa3f7") if ach_tab == t[0] else Color("8a9bb8"), 200.0, 70.0, 24)
+        tb.pressed.connect(_set_ach_tab.bind(str(t[0])))
+        tabs.add_child(tb)
+    if ach_tab == "compendium":
+        _build_compendium()
+        return
+    if ach_tab == "stats":
+        _build_stats()
+        return
+    var sc := _scroll(200.0)
+    var list := Ui.vbox(8)
+    list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    sc.add_child(list)
+    for id in D.ACH_ORDER:
+        var a: Dictionary = D.ACHIEVEMENTS[id]
+        var unlocked: bool = Save.data["achievements"].has(id)
+        var st: Vector2 = Save.ach_state(id)
+        var card := Ui.panel(Color("d6f6d0") if unlocked else Color.WHITE, 10.0)
+        var row := Ui.hbox(10)
+        card.add_child(row)
+        var ic := Ui.icon_rect(str(a["icon"]), 54.0)
+        if not unlocked:
+            ic.modulate = Color(0.35, 0.33, 0.45, 0.8)
+        row.add_child(ic)
+        var v := Ui.vbox(1)
+        v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        row.add_child(v)
+        v.add_child(_dark(str(a["name"]), 24, Color("2b2140")))
+        v.add_child(_dark(str(a["text"]), 18, Color("5a4a7a")))
+        var prog := ""
+        if unlocked:
+            prog = "Unlocked!"
+        elif st.y > 1.0:
+            prog = "%d / %d" % [int(st.x), int(st.y)]
+        v.add_child(_dark(prog, 16, Color("3e9e4a") if unlocked else Color("8a8fa8")))
+        var rw := Ui.hbox(4)
+        rw.add_child(Ui.tex_rect(Sp.tex("items", "coin"), 30.0))
+        rw.add_child(_dark(str(int(a["reward"])), 22, Color("b06e10")))
+        rw.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+        row.add_child(rw)
+        list.add_child(card)
+
+func _set_ach_tab(tab: String) -> void:
+    ach_tab = tab
+    show_screen("achievements")
+
+func _build_compendium() -> void:
+    var sc := _scroll(200.0)
+    var list := Ui.vbox(8)
+    list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    sc.add_child(list)
+    var cprog: Dictionary = Save.comp_progress()
+    var cmark := []
+    for mm in D.COMP_MILESTONES:
+        cmark.append(("%d%%" % int(mm)) + (" OK" if Save.data["comp_claimed"].has(int(mm)) else ""))
+    var cpl := _dark("Compendium %d/%d (%d%%) - milestones: %s" % [int(cprog["found"]), int(cprog["total"]), int(cprog["pct"]), "  ".join(cmark)], 16, Color("7a4ee0"))
+    cpl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    list.add_child(cpl)
+    list.add_child(_dark("WEAPONS (%d)" % D.WEAPON_ORDER.size(), 26, Color("2b2140")))
+    for id in D.WEAPON_ORDER:
+        var w: Dictionary = D.WEAPONS[id]
+        var card := Ui.panel(Color.WHITE, 8.0)
+        var row := Ui.hbox(8)
+        card.add_child(row)
+        row.add_child(Ui.icon_rect(str(w["icon"]), 44.0))
+        var v := Ui.vbox(0)
+        v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        row.add_child(v)
+        v.add_child(_dark(str(w["name"]), 21, Color("2b2140")))
+        var wd := _dark("%s | Evo: %s (%s) | Alt: %s (%s)" % [str(w["desc"]), str(w["evo_name"]), str(D.PASSIVES[w["evo_passive"]]["name"]), str(w["evo2_name"]), str(D.PASSIVES[w["evo2_passive"]]["name"])], 14, Color("5a4a7a"))
+        wd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        v.add_child(wd)
+        var wks: int = int(Save.data["weapon_kills"].get(str(id), 0))
+        v.add_child(_dark("Mastery Lv %d  (%d kills)" % [D.wm_level(wks), wks], 13, Color("b06e10")))
+        list.add_child(card)
+    list.add_child(Ui.spacer(0, 8))
+    list.add_child(_dark("ENEMIES (%d)" % D.ENEMY_ORDER.size(), 26, Color("2b2140")))
+    for id in D.ENEMY_ORDER:
+        var e: Dictionary = D.ENEMIES[id]
+        var row2 := Ui.hbox(8)
+        row2.add_child(Ui.tex_rect(Sp.tex("monsters", str(e["cell"])), 44.0))
+        var ev := Ui.vbox(0)
+        ev.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        row2.add_child(ev)
+        ev.add_child(_dark(str(e["cell"]).capitalize(), 20, Color("2b2140")))
+        ev.add_child(_dark(str(D.ENEMY_DESC.get(id, "")), 15, Color("5a4a7a")))
+        list.add_child(row2)
+    list.add_child(Ui.spacer(0, 8))
+    list.add_child(_dark("BOSSES (%d)" % D.BOSS_ORDER.size(), 26, Color("2b2140")))
+    for id in D.BOSS_ORDER:
+        var bd: Dictionary = D.BOSSES[id]
+        var row3 := Ui.hbox(8)
+        row3.add_child(Ui.tex_rect(Sp.tex("bosses", str(bd["cell"])), 48.0))
+        var bv := Ui.vbox(0)
+        bv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        row3.add_child(bv)
+        bv.add_child(_dark(str(bd["name"]), 20, Color("2b2140")))
+        bv.add_child(_dark(str(D.BOSS_DESC.get(id, "")), 15, Color("5a4a7a")))
+        list.add_child(row3)
+    list.add_child(Ui.spacer(0, 8))
+    list.add_child(_dark("ITEMS (%d)" % D.ITEM_ORDER.size(), 26, Color("2b2140")))
+    for iid in D.ITEM_ORDER:
+        var it: Dictionary = D.ITEMS[iid]
+        var lv: int = Save.item_level(iid)
+        var row4 := Ui.hbox(8)
+        var pic := Ui.icon_rect(str(it["icon"]), 36.0)
+        if lv <= 0:
+            pic.modulate = Color(0.35, 0.33, 0.45, 0.6)
+        row4.add_child(pic)
+        var nm := _dark("%s  (%s)" % [str(it["name"]), str(D.ITEM_SLOT_NAMES[str(it["slot"])])], 18, Color("2b2140") if lv > 0 else Color("8a8fa8"))
+        nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        row4.add_child(nm)
+        var itxt := "not found"
+        if lv > 0:
+            itxt = "Lv %d  %s" % [lv, D.item_stat_text(iid, lv)]
+        row4.add_child(_dark(itxt, 13, Color("5a4a7a") if lv > 0 else Color("a0a4b8")))
+        list.add_child(row4)
+
+func _build_stats() -> void:
+    var sc := _scroll(200.0)
+    var list := Ui.vbox(10)
+    list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    sc.add_child(list)
+    var st: Dictionary = Save.data["stats"]
+    var done_ach: int = Save.data["achievements"].size()
+    var cleared := 0
+    var medals := 0
+    for s in D.STAGES:
+        var b: Dictionary = Save.stage_best(str(s["id"]))
+        if bool(b.get("cleared", false)):
+            cleared += 1
+        medals += Save.medal_best(str(s["id"]))
+    var comp := int(round(100.0 * (float(done_ach) / float(D.ACH_ORDER.size()) + float(cleared) / float(D.STAGES.size()) + float(medals) / 30.0) / 3.0))
+    var hcard := Ui.panel(Color("ffe9a8"), 12.0)
+    var hv := Ui.vbox(2)
+    hcard.add_child(hv)
+    hv.add_child(_dark("COMPLETION  %d%%" % comp, 26, Color("b06e10")))
+    hv.add_child(_dark("Achievements %d / %d  -  Stages cleared %d / %d  -  Medals %d / 30" % [done_ach, D.ACH_ORDER.size(), cleared, D.STAGES.size(), medals], 16, Color("5a4a7a")))
+    list.add_child(hcard)
+    var rows := [
+        ["Runs finished", str(int(st["runs"]))],
+        ["Total kills", str(int(st["kills"]))],
+        ["Bosses defeated", str(int(st["boss_kills"]))],
+        ["Elites popped", str(int(st["elites"]))],
+        ["Evolutions", str(int(st["evolutions"]))],
+        ["Best level in a run", str(int(st["best_level"]))],
+        ["Best Overdrive", D.fmt_time(float(st["best_od"]))],
+        ["Chaos clears", str(int(st["chaos_clears"]))],
+        ["Daily challenges won", str(int(st["daily_runs"]))],
+        ["Chests opened", str(int(st["chests_opened"]))],
+        ["Gauntlet wins", str(int(st["rush_wins"]))],
+        ["Best Gauntlet time", D.fmt_time(float(Save.data["rush"].get("best_time", 0.0)))],
+        ["Coins earned", str(int(st["coins_earned"]))],
+        ["Coins spent", str(int(st["coins_spent"]))],
+        ["Best hero mastery", "Lv %d" % int(st["mastery_max"])],
+        ["Items owned", "%d / %d" % [Save.data["items"].size(), D.ITEM_ORDER.size()]],
+        ["Best item level", "Lv %d" % int(st["item_max_level"])],
+        ["Rebirth level", "%d  (%d tokens)" % [Save.rebirth_level(), Save.rebirth_tokens()]],
+    ]
+    for r in rows:
+        var row := Ui.hbox(8)
+        var l := _dark(str(r[0]), 20, Color("2b2140"))
+        l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        row.add_child(l)
+        row.add_child(_dark(str(r[1]), 21, Color("7a4ee0")))
+        list.add_child(row)
+    list.add_child(_dark("STAGE RECORDS", 24, Color("2b2140")))
+    for s in D.STAGES:
+        var sb2: Dictionary = Save.stage_best(str(s["id"]))
+        var rec := "not cleared"
+        if bool(sb2.get("cleared", false)):
+            rec = D.fmt_time(float(sb2.get("best_time", 0.0)))
+        var mnames := ["-", "Bronze", "Silver", "Gold"]
+        var mrec: String = str(mnames[clampi(Save.medal_best(str(s["id"])), 0, 3)])
+        var rrow := Ui.hbox(8)
+        var rl := _dark(str(s["name"]), 17, Color("2b2140"))
+        rl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        rrow.add_child(rl)
+        rrow.add_child(_dark("%s  |  Medal: %s" % [rec, mrec], 15, Color("5a4a7a")))
+        list.add_child(rrow)
+    list.add_child(Ui.spacer(0, 4))
+    list.add_child(_dark("RECENT RUNS", 24, Color("2b2140")))
+    var hist: Array = Save.data["history"]
+    if hist.is_empty():
+        list.add_child(_dark("No runs yet.", 17, Color("6a5a8a")))
+    for i in mini(hist.size(), 10):
+        var e2: Dictionary = hist[i]
+        var res := "WIN" if bool(e2.get("win", false)) else "loss"
+        list.add_child(_dark("%s  %s  with %s  -  %s  -  %d kills  -  +%d coins" % [res, str(D.stage(str(e2["stage"]))["name"]), str(D.hero(str(e2["hero"]))["name"]), D.fmt_time(float(e2["time"])), int(e2["kills"]), int(e2["coins"])], 15, Color("5a4a7a")))
+
+
+# ------------------------------------------------------------ settings
+const XP_MULTS := [1, 2, 5, 10]
+const SPEEDS := [0.5, 0.75, 1.0, 1.5, 2.0, 2.5, 3.0]
+
+func _build_settings() -> void:
+    _header("SETTINGS")
+    var vs := _vs()
+    var tabs := Ui.hbox(8)
+    tabs.position = Vector2(18, 116)
+    content.add_child(tabs)
+    for t in [["audio", "Audio"], ["game", "Game"], ["cheats", "Cheats"], ["data", "Data"]]:
+        var tb := Ui.button(str(t[1]), Color("4fa3f7") if settings_tab == t[0] else Color("8a9bb8"), 156.0, 72.0, 26)
+        if t[0] == "cheats":
+            tb.add_theme_color_override("font_color", Color("ffe066"))
+        tb.pressed.connect(open_settings_tab.bind(str(t[0])))
+        tabs.add_child(tb)
+    var panel := Ui.panel(Color.WHITE, 22.0)
+    panel.position = Vector2(18, 204)
+    panel.size = Vector2(vs.x - 36.0, vs.y - 224.0)
+    content.add_child(panel)
+    var body := Ui.vbox(14)
+    panel.add_child(body)
+    if settings_tab == "audio":
+        _slider_row(body, "Music volume", float(Save.setting("music", 0.8)), _set_music)
+        _slider_row(body, "SFX volume", float(Save.setting("sfx", 0.9)), _set_sfx)
+        body.add_child(_dark("All music and sounds are synthesized live (no audio files).", 18, Color("6a5a8a")))
+    elif settings_tab == "game":
+        var fs_on: bool = bool(Save.setting("fullscreen", false))
+        var fsb := Ui.button("Fullscreen: %s" % ("ON" if fs_on else "OFF"), Color("4caf50") if fs_on else Color("8a9bb8"), 420.0, 86.0, 26)
+        fsb.pressed.connect(_toggle_fullscreen)
+        body.add_child(fsb)
+        var sh: bool = bool(Save.setting("shake", true))
+        var shb := Ui.button("Screen Shake: %s" % ("ON" if sh else "OFF"), Color("4caf50") if sh else Color("8a9bb8"), 420.0, 86.0, 26)
+        shb.pressed.connect(_toggle_setting.bind("shake", not sh))
+        body.add_child(shb)
+        var dn: bool = bool(Save.setting("damage_numbers", true))
+        var dnb := Ui.button("Damage Numbers: %s" % ("ON" if dn else "OFF"), Color("4caf50") if dn else Color("8a9bb8"), 420.0, 86.0, 26)
+        dnb.pressed.connect(_toggle_setting.bind("damage_numbers", not dn))
+        body.add_child(dnb)
+        var vib: bool = bool(Save.setting("vibration", true))
+        var vibb := Ui.button("Vibration: %s" % ("ON" if vib else "OFF"), Color("4caf50") if vib else Color("8a9bb8"), 420.0, 86.0, 26)
+        vibb.pressed.connect(_toggle_setting.bind("vibration", not vib))
+        body.add_child(vibb)
+        var jm: String = str(Save.setting("joystick", "dynamic"))
+        var jmb := Ui.button("Joystick: %s" % jm, Color("4fa3f7"), 420.0, 86.0, 26)
+        jmb.pressed.connect(_toggle_joystick)
+        body.add_child(jmb)
+        var rtb := Ui.button("Replay Tutorial", Color("4fa3f7"), 420.0, 86.0, 26)
+        rtb.pressed.connect(_replay_tutorial)
+        body.add_child(rtb)
+        var ts: float = float(Save.setting("text_scale", 1.0))
+        var tsb := Ui.button("Text Size: %s" % ("Normal" if ts < 1.1 else "Large"), Color("4fa3f7"), 420.0, 86.0, 26)
+        tsb.pressed.connect(_cycle_text_scale)
+        body.add_child(tsb)
+        var hn: bool = bool(Save.setting("hints", true))
+        var hnb := Ui.button("Hints & Tooltips: %s" % ("ON" if hn else "OFF"), Color("4caf50") if hn else Color("8a9bb8"), 420.0, 86.0, 26)
+        hnb.pressed.connect(_toggle_setting.bind("hints", not hn))
+        body.add_child(hnb)
+        var cb2: bool = bool(Save.setting("colorblind", false))
+        var cbb := Ui.button("Colorblind Palette: %s" % ("ON" if cb2 else "OFF"), Color("4caf50") if cb2 else Color("8a9bb8"), 420.0, 86.0, 26)
+        cbb.pressed.connect(_toggle_setting.bind("colorblind", not cb2))
+        body.add_child(cbb)
+        var rf2: bool = bool(Save.setting("reduce_flash", false))
+        var rfb2 := Ui.button("Reduce Flashing: %s" % ("ON" if rf2 else "OFF"), Color("4caf50") if rf2 else Color("8a9bb8"), 420.0, 86.0, 26)
+        rfb2.pressed.connect(_toggle_setting.bind("reduce_flash", not rf2))
+        body.add_child(rfb2)
+        var apk: bool = bool(Save.setting("auto_pick", false))
+        var apb := Ui.button("Auto-pick Level-ups: %s" % ("ON" if apk else "OFF"), Color("4caf50") if apk else Color("8a9bb8"), 420.0, 86.0, 26)
+        apb.pressed.connect(_toggle_setting.bind("auto_pick", not apk))
+        body.add_child(apb)
+        body.add_child(_dark("Auto-pick: level-up cards are picked for you (handy deep in Overdrive).", 16, Color("5a4a7a")))
+        body.add_child(_dark("Vibration needs a gamepad. Fixed joystick stays at the bottom-left; dynamic appears where you touch.", 16, Color("5a4a7a")))
+        body.add_child(_dark("Move: WASD / arrows / left stick / drag. Pause: Esc or P. Fullscreen: F11. Ultimate: Space.", 18, Color("5a4a7a")))
+    elif settings_tab == "cheats":
+        _build_cheats_tab(body)
+    else:
+        body.add_child(_dark("Save file: user://save.json (autosaves).", 20, Color("2b2140")))
+        var sb := Ui.button("Save Now", Color("4fa3f7"), 300.0, 84.0, 26)
+        sb.pressed.connect(_save_now)
+        body.add_child(sb)
+        body.add_child(Ui.spacer(0, 16))
+        var rb := Ui.button("Reset Progress - tap again to CONFIRM" if _confirm_reset else "Reset Progress", Color("ff5f6f"), 540.0, 92.0, 25)
+        rb.pressed.connect(_reset_pressed)
+        body.add_child(rb)
+        body.add_child(_dark("Resetting wipes coins, heroes, gear, dailies and achievements.", 18, Color("8a5a5a")))
+        body.add_child(Ui.spacer(0, 10))
+        var rl: int = Save.rebirth_level()
+        body.add_child(_dark("Rebirth Lv %d  -  +%d%% coins, +%d%% damage & HP" % [rl, rl * 10, rl * 5], 21, Color("7a4ee0")))
+        var rbtn: Button
+        if not Save.can_rebirth():
+            rbtn = Ui.button("REBIRTH - clear Inferno Peak first", Color("8a9bb8"), 540.0, 92.0, 22)
+            rbtn.disabled = true
+        elif _confirm_rebirth:
+            rbtn = Ui.button("REBIRTH to Lv %d - tap again to CONFIRM" % (rl + 1), Color("ffb03c"), 540.0, 92.0, 22)
+            rbtn.pressed.connect(_rebirth_pressed)
+        else:
+            rbtn = Ui.button("REBIRTH to Lv %d" % (rl + 1), Color("9b5de5"), 540.0, 92.0, 25)
+            rbtn.pressed.connect(_rebirth_pressed)
+        body.add_child(rbtn)
+        body.add_child(_dark("Rebirth wipes progress but keeps your Rebirth bonuses and settings.", 16, Color("6a5a8a")))
+
+func _set_music(v: float) -> void:
+    Save.set_setting("music", v)
+    Audio.apply_volumes()
+
+func _set_sfx(v: float) -> void:
+    Save.set_setting("sfx", v)
+    Audio.apply_volumes()
+    Audio.play("click")
+
+func _toggle_setting(key: String, v: bool) -> void:
+    Save.set_setting(key, v)
+    show_screen("settings")
+
+func _toggle_fullscreen() -> void:
+    Audio.play("click")
+    app.toggle_fullscreen()
+
+func _toggle_joystick() -> void:
+    var cur_j: String = str(Save.setting("joystick", "dynamic"))
+    Save.set_setting("joystick", "fixed" if cur_j == "dynamic" else "dynamic")
+    Audio.play("click")
+    show_screen("settings")
+
+func _replay_tutorial() -> void:
+    Save.set_setting("tutorial_done", false)
+    Audio.play("click")
+    app.toast("Tutorial will show at the start of your next run!")
+
+func _cycle_text_scale() -> void:
+    var cur_ts: float = float(Save.setting("text_scale", 1.0))
+    var nv := 1.25 if cur_ts < 1.1 else 1.0
+    Save.set_setting("text_scale", nv)
+    Audio.play("click")
+    app.apply_text_scale()
+    show_screen("settings")
+
+func _save_now() -> void:
+    Save.save_now()
+    Audio.play("purchase")
+    app.toast("Game saved!")
+
+func _reset_pressed() -> void:
+    if not _confirm_reset:
+        _confirm_reset = true
+        _clear()
+        _build_settings()
+        return
+    _confirm_reset = false
+    Save.reset_progress()
+    last_roll_text = ""
+    Audio.play("explosion")
+    app.toast("Progress reset!")
+    _clear()
+    _build_settings()
+
+func _rebirth_pressed() -> void:
+    if not _confirm_rebirth:
+        _confirm_rebirth = true
+        _clear()
+        if cur == "settings":
+            _build_settings()
+        else:
+            _build_upgrades()
+        return
+    _confirm_rebirth = false
+    if Save.do_rebirth():
+        Audio.play("evolve")
+        app.toast("Reborn! Now Rebirth Lv %d" % Save.rebirth_level())
+    _clear()
+    if cur == "settings":
+        _build_settings()
+    else:
+        _build_upgrades()
+
+func _slider_row(parent: Control, label_txt: String, val: float, cb: Callable) -> void:
+    var h := Ui.hbox(14)
+    var l := _dark(label_txt, 25, Color("2b2140"))
+    l.custom_minimum_size = Vector2(240, 0)
+    h.add_child(l)
+    var sl := HSlider.new()
+    sl.min_value = 0.0
+    sl.max_value = 1.0
+    sl.step = 0.05
+    sl.value = val
+    sl.custom_minimum_size = Vector2(330, 44)
+    sl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    sl.value_changed.connect(cb)
+    h.add_child(sl)
+    parent.add_child(h)
+
+
+func _build_cheats_tab(body: Control) -> void:
+    body.add_child(Ui.label("CHEATS", 40, Color("ffe066"), 12))
+    body.add_child(_dark("Offline game - cheat away! Everything here is saved.", 19, Color("5a4a7a")))
+    var grid := GridContainer.new()
+    grid.columns = 2
+    grid.add_theme_constant_override("h_separation", 10)
+    grid.add_theme_constant_override("v_separation", 8)
+    body.add_child(grid)
+    var god: bool = bool(Save.cheat("god", false))
+    var oh: bool = bool(Save.cheat("one_hit", false))
+    var ua: bool = bool(Save.cheat("unlock_all", false))
+    var xm: int = int(Save.cheat("xp_mult", 1))
+    var gm: int = int(Save.cheat("gold_mult", 1))
+    var gs: float = float(Save.cheat("game_speed", 1.0))
+    var b1 := Ui.button("God Mode: %s" % ("ON" if god else "OFF"), Color("4caf50") if god else Color("8a9bb8"), 318.0, 80.0, 23)
+    b1.pressed.connect(_cheat_toggle.bind("god", not god))
+    grid.add_child(b1)
+    var b2 := Ui.button("One-Hit Kills: %s" % ("ON" if oh else "OFF"), Color("4caf50") if oh else Color("8a9bb8"), 318.0, 80.0, 23)
+    b2.pressed.connect(_cheat_toggle.bind("one_hit", not oh))
+    grid.add_child(b2)
+    var b3 := Ui.button("XP x%d" % xm, Color("4caf50") if xm > 1 else Color("8a9bb8"), 318.0, 80.0, 23)
+    b3.pressed.connect(_cheat_cycle.bind("xp_mult", xm))
+    grid.add_child(b3)
+    var b4 := Ui.button("Gold x%d" % gm, Color("4caf50") if gm > 1 else Color("8a9bb8"), 318.0, 80.0, 23)
+    b4.pressed.connect(_cheat_cycle.bind("gold_mult", gm))
+    grid.add_child(b4)
+    var b5 := Ui.button("Game Speed: %sx" % str(gs), Color("4caf50") if gs != 1.0 else Color("8a9bb8"), 318.0, 80.0, 23)
+    b5.pressed.connect(_cheat_cycle.bind("game_speed", gs))
+    grid.add_child(b5)
+    var b6 := Ui.button("Unlock All: %s" % ("ON" if ua else "OFF"), Color("4caf50") if ua else Color("8a9bb8"), 318.0, 80.0, 23)
+    b6.pressed.connect(_cheat_toggle.bind("unlock_all", not ua))
+    grid.add_child(b6)
+    var b7 := Ui.button("+5,000 Coins", Color("ffb03c"), 318.0, 80.0, 23)
+    b7.pressed.connect(_cheat_coins)
+    grid.add_child(b7)
+    body.add_child(_dark("In a run, press ~ (tilde) for the full cheat panel:", 19, Color("5a4a7a")))
+    var cinfo := _dark("god mode, one-hit kills, XP/Gold multipliers, speed, +10 levels, pick any upgrade, summon boss, clear wave, kill all.", 16, Color("6a5a8a"))
+    cinfo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    body.add_child(cinfo)
+
+func _cheat_toggle(key: String, v: bool) -> void:
+    Save.set_cheat(key, v)
+    open_settings_tab("cheats")
+
+func _cheat_cycle(key: String, cur) -> void:
+    if key == "xp_mult" or key == "gold_mult":
+        var idx := XP_MULTS.find(int(cur))
+        Save.set_cheat(key, XP_MULTS[(idx + 1) % XP_MULTS.size()])
+    else:
+        var idx2 := SPEEDS.find(float(cur))
+        var nv: float = SPEEDS[(idx2 + 1) % SPEEDS.size()]
+        Save.set_cheat("game_speed", nv)
+        Engine.time_scale = nv
+    open_settings_tab("cheats")
+
+func _cheat_coins() -> void:
+    Save.add_coins(5000)
+    Audio.play("purchase")
+    open_settings_tab("cheats")
+

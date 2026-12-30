@@ -1,0 +1,292 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="576" viewBox="0 0 1920 576">
+<defs>
+<linearGradient id="g_bush" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#93E470"/><stop offset="1" stop-color="#3E9E4A"/></linearGradient>
+<linearGradient id="g_tree" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A0EE78"/><stop offset="1" stop-color="#3F9E3C"/></linearGradient>
+<linearGradient id="g_rockp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C8D3E4"/><stop offset="1" stop-color="#7A89A6"/></linearGradient>
+<linearGradient id="g_bin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7FD4C8"/><stop offset="1" stop-color="#3E9E92"/></linearGradient>
+<linearGradient id="g_hyd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF8A8A"/><stop offset="1" stop-color="#E03E3E"/></linearGradient>
+<linearGradient id="g_crate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E2B47E"/><stop offset="1" stop-color="#A9682E"/></linearGradient>
+<linearGradient id="g_cone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB968"/><stop offset="1" stop-color="#E2601F"/></linearGradient>
+<linearGradient id="g_snowm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#C4E2FF"/></linearGradient>
+<linearGradient id="g_icec" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D9F5FF"/><stop offset="1" stop-color="#6FC0F2"/></linearGradient>
+<linearGradient id="g_lrock" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6E5A7C"/><stop offset="1" stop-color="#3E3150"/></linearGradient>
+<linearGradient id="g_dtree" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B79B8A"/><stop offset="1" stop-color="#7A5F52"/></linearGradient>
+<linearGradient id="g_cloudp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#C4E2FF"/></linearGradient>
+<linearGradient id="g_balloon" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF9FBF"/><stop offset="1" stop-color="#E0506A"/></linearGradient>
+</defs>
+<!-- 0 bush_berry -->
+<g transform="translate(0,0)">
+  <circle cx="48" cy="136" r="28" fill="url(#g_bush)" stroke="#2B2140" stroke-width="8"/>
+  <circle cx="112" cy="136" r="28" fill="url(#g_bush)" stroke="#2B2140" stroke-width="8"/>
+  <circle cx="80" cy="112" r="40" fill="url(#g_bush)" stroke="#2B2140" stroke-width="8"/>
+  <circle cx="66" cy="112" r="7" fill="#FF5F6F" stroke="#2B2140" stroke-width="4"/>
+  <circle cx="96" cy="126" r="7" fill="#FF5F6F" stroke="#2B2140" stroke-width="4"/>
+  <circle cx="86" cy="88" r="7" fill="#FF5F6F" stroke="#2B2140" stroke-width="4"/>
+  <circle cx="64" cy="110" r="2.5" fill="#FFFFFF"/>
+  <ellipse cx="62" cy="94" rx="12" ry="5" fill="#FFFFFF" opacity="0.45" transform="rotate(-24 62 94)"/>
+</g>
+<!-- 1 flower_tuft -->
+<g transform="translate(160,0)">
+  <ellipse cx="80" cy="164" rx="38" ry="11" fill="#7A5230" stroke="#2B2140" stroke-width="7"/>
+  <path d="M62 160 Q58 132 60 112 M82 160 Q82 132 80 100 M102 160 Q104 136 102 120" fill="none" stroke="#2E8F4A" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="60" cy="104" r="14" fill="#FF6FAE" stroke="#2B2140" stroke-width="6"/>
+  <circle cx="60" cy="104" r="5" fill="#FFD23F"/>
+  <circle cx="80" cy="90" r="15" fill="#FFE066" stroke="#2B2140" stroke-width="6"/>
+  <circle cx="80" cy="90" r="5" fill="#FF9F43"/>
+  <circle cx="102" cy="112" r="13" fill="#FFFFFF" stroke="#2B2140" stroke-width="6"/>
+  <circle cx="102" cy="112" r="5" fill="#FFD23F"/>
+</g>
+<!-- 2 tree_round -->
+<g transform="translate(320,0)">
+  <rect x="70" y="104" width="22" height="62" rx="9" fill="#A9713C" stroke="#2B2140" stroke-width="8"/>
+  <circle cx="46" cy="94" r="30" fill="url(#g_tree)" stroke="#2B2140" stroke-width="8"/>
+  <circle cx="114" cy="94" r="30" fill="url(#g_tree)" stroke="#2B2140" stroke-width="8"/>
+  <circle cx="80" cy="64" r="44" fill="url(#g_tree)" stroke="#2B2140" stroke-width="9"/>
+  <ellipse cx="62" cy="50" rx="14" ry="6" fill="#FFFFFF" opacity="0.45" transform="rotate(-24 62 50)"/>
+  <circle cx="98" cy="80" r="6" fill="#FFE066" opacity="0.85"/>
+  <circle cx="52" cy="100" r="5" fill="#FFE066" opacity="0.85"/>
+</g>
+<!-- 3 rock_small -->
+<g transform="translate(480,0)">
+  <ellipse cx="80" cy="164" rx="44" ry="9" fill="#2B2140" opacity="0.15"/>
+  <path d="M38 162 L50 116 L82 98 L116 112 L124 162 Z" fill="url(#g_rockp)" stroke="#2B2140" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M60 118 L74 136 L64 158" fill="none" stroke="#5A6780" stroke-width="5" stroke-linecap="round"/>
+  <path d="M54 108 L70 102 L78 106" fill="none" stroke="#FFFFFF" stroke-width="6" opacity="0.55" stroke-linecap="round"/>
+</g>
+<!-- 4 trash_can -->
+<g transform="translate(640,0)">
+  <path d="M50 94 L110 94 L103 160 L57 160 Z" fill="url(#g_bin)" stroke="#2B2140" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M66 106 L68 148 M80 106 L80 148 M94 106 L92 148" stroke="#2B2140" stroke-width="5" opacity="0.35" stroke-linecap="round"/>
+  <rect x="70" y="66" width="20" height="14" rx="6" fill="#3E9E92" stroke="#2B2140" stroke-width="7"/>
+  <rect x="42" y="78" width="76" height="18" rx="9" fill="#7FD4C8" stroke="#2B2140" stroke-width="8"/>
+</g>
+<!-- 5 hydrant -->
+<g transform="translate(800,0)">
+  <rect x="58" y="150" width="44" height="12" rx="6" fill="#C43232" stroke="#2B2140" stroke-width="7"/>
+  <rect x="64" y="94" width="32" height="60" rx="14" fill="url(#g_hyd)" stroke="#2B2140" stroke-width="8"/>
+  <circle cx="56" cy="116" r="10" fill="#E03E3E" stroke="#2B2140" stroke-width="7"/>
+  <circle cx="104" cy="116" r="10" fill="#E03E3E" stroke="#2B2140" stroke-width="7"/>
+  <circle cx="80" cy="94" r="24" fill="url(#g_hyd)" stroke="#2B2140" stroke-width="8"/>
+  <rect x="73" y="58" width="14" height="16" rx="5" fill="#E03E3E" stroke="#2B2140" stroke-width="7"/>
+  <path d="M70 86 Q72 78 78 76" fill="none" stroke="#FFFFFF" stroke-width="5" opacity="0.6" stroke-linecap="round"/>
+</g>
+<!-- 6 bench -->
+<g transform="translate(960,0)">
+  <rect x="40" y="118" width="10" height="40" rx="4" fill="#6E7F9E" stroke="#2B2140" stroke-width="6"/>
+  <rect x="110" y="118" width="10" height="40" rx="4" fill="#6E7F9E" stroke="#2B2140" stroke-width="6"/>
+  <rect x="26" y="58" width="108" height="18" rx="8" fill="#C98A52" stroke="#2B2140" stroke-width="7"/>
+  <rect x="26" y="80" width="108" height="14" rx="6" fill="#B87A44" stroke="#2B2140" stroke-width="6"/>
+  <rect x="22" y="100" width="116" height="20" rx="9" fill="#D99C62" stroke="#2B2140" stroke-width="7"/>
+  <path d="M40 64 L120 64" stroke="#FFFFFF" stroke-width="4" opacity="0.35" stroke-linecap="round"/>
+</g>
+<!-- 7 cone -->
+<g transform="translate(1120,0)">
+  <rect x="34" y="150" width="92" height="14" rx="6" fill="#E2601F" stroke="#2B2140" stroke-width="7"/>
+  <path d="M80 60 L110 152 L50 152 Z" fill="url(#g_cone)" stroke="#2B2140" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M68 100 L92 100 L99 124 L61 124 Z" fill="#FFF3DC" stroke="#2B2140" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M74 78 L76 94" stroke="#FFFFFF" stroke-width="5" opacity="0.5" stroke-linecap="round"/>
+</g>
+<!-- 8 crate -->
+<g transform="translate(1280,0)">
+  <rect x="38" y="88" width="84" height="76" rx="10" fill="url(#g_crate)" stroke="#2B2140" stroke-width="8"/>
+  <path d="M38 126 L122 126 M46 96 L114 156" fill="none" stroke="#8B5A2B" stroke-width="6" stroke-linecap="round"/>
+  <rect x="42" y="92" width="76" height="66" rx="8" fill="none" stroke="#8B5A2B" stroke-width="5"/>
+  <circle cx="46" cy="96" r="3" fill="#5A3A1A"/><circle cx="114" cy="96" r="3" fill="#5A3A1A"/>
+  <circle cx="46" cy="156" r="3" fill="#5A3A1A"/><circle cx="114" cy="156" r="3" fill="#5A3A1A"/>
+</g>
+<!-- 9 street_lamp -->
+<g transform="translate(1440,0)">
+  <rect x="58" y="156" width="44" height="14" rx="6" fill="#6E7F9E" stroke="#2B2140" stroke-width="7"/>
+  <rect x="74" y="48" width="12" height="112" rx="5" fill="#6E7F9E" stroke="#2B2140" stroke-width="7"/>
+  <circle cx="80" cy="62" r="12" fill="#FFF6C9"/>
+  <path d="M54 48 Q80 16 106 48 L96 58 L64 58 Z" fill="#FFE066" stroke="#2B2140" stroke-width="8" stroke-linejoin="round"/>
+</g>
+<!-- 10 cactus -->
+<g transform="translate(0,192)">
+  <rect x="32" y="100" width="15" height="34" rx="7" fill="url(#g_bush)" stroke="#2B2140" stroke-width="7"/>
+  <rect x="32" y="118" width="36" height="16" rx="8" fill="url(#g_bush)" stroke="#2B2140" stroke-width="7"/>
+  <rect x="113" y="88" width="15" height="34" rx="7" fill="url(#g_bush)" stroke="#2B2140" stroke-width="7"/>
+  <rect x="92" y="106" width="36" height="16" rx="8" fill="url(#g_bush)" stroke="#2B2140" stroke-width="7"/>
+  <rect x="60" y="72" width="40" height="94" rx="20" fill="url(#g_bush)" stroke="#2B2140" stroke-width="8"/>
+  <circle cx="80" cy="66" r="11" fill="#FF6FAE" stroke="#2B2140" stroke-width="5"/>
+  <circle cx="80" cy="66" r="4" fill="#FFD23F"/>
+  <path d="M72 100 L72 124 M88 100 L88 124 M72 136 L72 152 M88 136 L88 152" stroke="#2E8F4A" stroke-width="4" stroke-linecap="round"/>
+</g>
+<!-- 11 desert_rock -->
+<g transform="translate(160,192)">
+  <ellipse cx="80" cy="164" rx="52" ry="9" fill="#2B2140" opacity="0.15"/>
+  <path d="M24 162 L38 110 L70 82 L108 90 L134 122 L138 162 Z" fill="url(#g_rockp)" stroke="#2B2140" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M50 112 L74 106 L96 114 M70 82 L74 106 M118 130 L132 158" fill="none" stroke="#5A6780" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M46 106 L68 94 L78 96" fill="none" stroke="#FFFFFF" stroke-width="6" opacity="0.5" stroke-linecap="round"/>
+</g>
+<!-- 12 tumbleweed -->
+<g transform="translate(320,192)">
+  <circle cx="80" cy="118" r="48" fill="#E6BE74" opacity="0.35"/>
+  <circle cx="80" cy="118" r="48" fill="none" stroke="#2B2140" stroke-width="10"/>
+  <circle cx="80" cy="118" r="48" fill="none" stroke="#C99B52" stroke-width="5"/>
+  <path d="M46 98 Q80 76 114 98 M50 140 Q80 160 110 140 M80 72 L80 164 M38 118 L122 118" fill="none" stroke="#C99B52" stroke-width="5" stroke-linecap="round"/>
+</g>
+<!-- 13 pine_snow -->
+<g transform="translate(480,192)">
+  <rect x="72" y="142" width="16" height="28" rx="6" fill="#8B5A2B" stroke="#2B2140" stroke-width="7"/>
+  <path d="M80 112 L142 166 L18 166 Z" fill="url(#g_bush)" stroke="#2B2140" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M80 74 L132 130 L28 130 Z" fill="url(#g_bush)" stroke="#2B2140" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M80 34 L124 90 L36 90 Z" fill="url(#g_bush)" stroke="#2B2140" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M66 80 Q80 68 94 80 Q80 86 66 80 Z" fill="#FFFFFF" stroke="#2B2140" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M58 118 Q80 104 102 118 Q80 126 58 118 Z" fill="#FFFFFF" stroke="#2B2140" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M60 44 Q80 32 100 44 Q80 50 60 44 Z" fill="#FFFFFF" stroke="#2B2140" stroke-width="5" stroke-linejoin="round"/>
+</g>
+<!-- 14 snowman -->
+<g transform="translate(640,192)">
+  <ellipse cx="80" cy="170" rx="42" ry="8" fill="#2B2140" opacity="0.14"/>
+  <path d="M52 100 L28 84 M108 100 L132 86" stroke="#8B5A2B" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="80" cy="144" r="30" fill="url(#g_snowm)" stroke="#2B2140" stroke-width="8"/>
+  <circle cx="80" cy="100" r="25" fill="url(#g_snowm)" stroke="#2B2140" stroke-width="8"/>
+  <rect x="58" y="80" width="44" height="11" rx="5" fill="#FF5F6F" stroke="#2B2140" stroke-width="5"/>
+  <circle cx="80" cy="62" r="20" fill="url(#g_snowm)" stroke="#2B2140" stroke-width="8"/>
+  <circle cx="73" cy="60" r="3.5" fill="#2B2140"/>
+  <circle cx="87" cy="60" r="3.5" fill="#2B2140"/>
+  <path d="M80 66 L102 71 L80 75 Z" fill="#FF9F43" stroke="#2B2140" stroke-width="4" stroke-linejoin="round"/>
+  <circle cx="80" cy="100" r="3.5" fill="#2B2140"/>
+  <circle cx="80" cy="114" r="3.5" fill="#2B2140"/>
+  <circle cx="80" cy="142" r="4" fill="#2B2140"/>
+  <circle cx="80" cy="156" r="4" fill="#2B2140"/>
+</g>
+<!-- 15 ice_crystal -->
+<g transform="translate(800,192)">
+  <ellipse cx="80" cy="166" rx="58" ry="8" fill="#2B2140" opacity="0.12"/>
+  <path d="M44 100 L60 126 L54 160 L28 160 L22 130 Z" fill="url(#g_icec)" stroke="#2B2140" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M118 104 L136 130 L128 160 L104 160 L100 128 Z" fill="url(#g_icec)" stroke="#2B2140" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M80 20 L108 78 L96 162 L64 162 L52 78 Z" fill="url(#g_icec)" stroke="#2B2140" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M80 34 L80 150 M64 84 L96 84" stroke="#FFFFFF" stroke-width="5" opacity="0.6" stroke-linecap="round"/>
+  <path d="M38 134 L44 146 M124 134 L118 146" stroke="#FFFFFF" stroke-width="4" opacity="0.6" stroke-linecap="round"/>
+</g>
+<!-- 16 lava_rock -->
+<g transform="translate(960,192)">
+  <ellipse cx="80" cy="164" rx="52" ry="9" fill="#000000" opacity="0.2"/>
+  <path d="M28 162 L40 110 L72 86 L110 94 L134 124 L136 162 Z" fill="url(#g_lrock)" stroke="#2B2140" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M62 150 L84 122 L74 104 L94 82" fill="none" stroke="#2B2140" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M62 150 L84 122 L74 104 L94 82" fill="none" stroke="#FF9A3C" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="112" cy="140" r="5" fill="#FFD23F"/>
+  <circle cx="46" cy="130" r="4" fill="#FFD23F"/>
+</g>
+<!-- 17 geyser -->
+<g transform="translate(1120,192)">
+  <ellipse cx="80" cy="158" rx="48" ry="15" fill="#6E5A7C" stroke="#2B2140" stroke-width="8"/>
+  <path d="M54 156 Q56 128 80 124 Q104 128 106 156 Z" fill="#4C3D58" stroke="#2B2140" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M80 124 Q68 92 48 74 Q74 78 86 100 Q90 74 110 56 Q100 92 98 124 Z" fill="#9FE0FF" stroke="#2B2140" stroke-width="7" stroke-linejoin="round"/>
+  <circle cx="54" cy="52" r="6" fill="#CFF3FF" stroke="#2B2140" stroke-width="4"/>
+  <circle cx="102" cy="42" r="5" fill="#CFF3FF" stroke="#2B2140" stroke-width="4"/>
+</g>
+<!-- 18 dead_tree -->
+<g transform="translate(1280,192)">
+  <rect x="72" y="92" width="18" height="74" rx="7" fill="url(#g_dtree)" stroke="#2B2140" stroke-width="8"/>
+  <path d="M80 122 L52 92 L44 68" fill="none" stroke="#2B2140" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M80 122 L52 92 L44 68" fill="none" stroke="#9A7B6A" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M82 106 L110 80 L116 56" fill="none" stroke="#2B2140" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M82 106 L110 80 L116 56" fill="none" stroke="#9A7B6A" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M82 142 L112 122" fill="none" stroke="#2B2140" stroke-width="14" stroke-linecap="round"/>
+  <path d="M82 142 L112 122" fill="none" stroke="#9A7B6A" stroke-width="6" stroke-linecap="round"/>
+</g>
+<!-- 19 skull_sign -->
+<g transform="translate(1440,192)">
+  <rect x="73" y="106" width="14" height="60" rx="5" fill="#A9713C" stroke="#2B2140" stroke-width="7"/>
+  <circle cx="80" cy="86" r="28" fill="#F2F5FB" stroke="#2B2140" stroke-width="8"/>
+  <rect x="64" y="102" width="32" height="16" rx="6" fill="#F2F5FB" stroke="#2B2140" stroke-width="7"/>
+  <circle cx="69" cy="84" r="8" fill="#2B2140"/>
+  <circle cx="91" cy="84" r="8" fill="#2B2140"/>
+  <path d="M76 96 L84 96 L80 103 Z" fill="#2B2140"/>
+  <path d="M72 110 L72 118 M80 110 L80 118 M88 110 L88 118" stroke="#2B2140" stroke-width="4" stroke-linecap="round"/>
+</g>
+<g transform="translate(0,384)">
+  <rect x="66" y="110" width="28" height="58" rx="12" fill="#F2E8D8" stroke="#2B2140" stroke-width="7"/>
+  <path d="M18 110 Q22 40 80 36 Q138 40 142 110 Q112 122 80 122 Q48 122 18 110 Z" fill="#E0506A" stroke="#2B2140" stroke-width="8"/>
+  <circle cx="56" cy="74" r="9" fill="#FFF2EA"/><circle cx="100" cy="66" r="7" fill="#FFF2EA"/><circle cx="88" cy="98" r="5" fill="#FFF2EA"/>
+</g>
+<g transform="translate(160,384)">
+  <rect x="70" y="118" width="22" height="50" rx="10" fill="#D8E8F8" stroke="#2B2140" stroke-width="7"/>
+  <path d="M24 118 Q28 56 80 52 Q132 56 136 118 Q110 128 80 128 Q50 128 24 118 Z" fill="#5FB8E8" stroke="#2B2140" stroke-width="8"/>
+  <circle cx="60" cy="86" r="8" fill="#EAF6FF"/><circle cx="98" cy="98" r="6" fill="#EAF6FF"/>
+  <circle cx="120" cy="40" r="5" fill="#BFE8FF" opacity="0.8"/><circle cx="42" cy="46" r="4" fill="#BFE8FF" opacity="0.8"/>
+</g>
+<g transform="translate(320,384)">
+  <path d="M58 176 Q52 108 60 72 M82 176 Q84 122 78 86 M106 176 Q112 126 104 80" fill="none" stroke="#3C7A5E" stroke-width="7" stroke-linecap="round"/>
+  <rect x="53" y="44" width="14" height="38" rx="6" fill="#8A5A2E" stroke="#2B2140" stroke-width="6"/>
+  <rect x="72" y="58" width="13" height="34" rx="6" fill="#8A5A2E" stroke="#2B2140" stroke-width="6"/>
+  <rect x="98" y="50" width="13" height="36" rx="6" fill="#8A5A2E" stroke="#2B2140" stroke-width="6"/>
+  <ellipse cx="82" cy="178" rx="40" ry="9" fill="#3A6A66" opacity="0.5"/>
+</g>
+<g transform="translate(480,384)">
+  <path d="M34 172 L38 96 Q40 78 62 74 L98 74 Q120 78 122 96 L126 172 Q80 182 34 172 Z" fill="#96582A" stroke="#2B2140" stroke-width="8"/>
+  <ellipse cx="80" cy="76" rx="46" ry="16" fill="#E2B47E" stroke="#2B2140" stroke-width="7"/>
+  <ellipse cx="80" cy="76" rx="24" ry="8" fill="none" stroke="#A9682E" stroke-width="5"/>
+  <path d="M56 118 Q62 132 54 146 M100 122 Q108 134 100 148" fill="none" stroke="#6E3E1C" stroke-width="5" stroke-linecap="round"/>
+</g>
+<g transform="translate(640,384)">
+  <rect x="42" y="128" width="76" height="46" rx="8" fill="#E0506A" stroke="#2B2140" stroke-width="7"/>
+  <rect x="48" y="78" width="64" height="46" rx="8" fill="#5FB8E8" stroke="#2B2140" stroke-width="7"/>
+  <rect x="56" y="30" width="48" height="44" rx="8" fill="#FFD23F" stroke="#2B2140" stroke-width="7"/>
+  <text x="75" y="62" font-family="sans-serif" font-size="26" font-weight="bold" fill="#2B2140" text-anchor="middle">A</text>
+  <text x="80" y="110" font-family="sans-serif" font-size="24" font-weight="bold" fill="#FFFFFF" text-anchor="middle">B</text>
+</g>
+<g transform="translate(800,384)">
+  <circle cx="80" cy="66" r="22" fill="#C98A5A" stroke="#2B2140" stroke-width="7"/>
+  <circle cx="56" cy="50" r="12" fill="#C98A5A" stroke="#2B2140" stroke-width="6"/>
+  <circle cx="104" cy="50" r="12" fill="#C98A5A" stroke="#2B2140" stroke-width="6"/>
+  <ellipse cx="80" cy="126" rx="36" ry="40" fill="#C98A5A" stroke="#2B2140" stroke-width="7"/>
+  <ellipse cx="80" cy="136" rx="18" ry="20" fill="#E8B47E"/>
+  <circle cx="72" cy="62" r="4" fill="#2B2140"/><circle cx="88" cy="62" r="4" fill="#2B2140"/>
+  <path d="M74 74 Q80 79 86 74" fill="none" stroke="#2B2140" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="48" cy="164" r="12" fill="#C98A5A" stroke="#2B2140" stroke-width="6"/>
+  <circle cx="112" cy="164" r="12" fill="#C98A5A" stroke="#2B2140" stroke-width="6"/>
+</g>
+<g transform="translate(960,384)">
+  <rect x="52" y="40" width="56" height="40" rx="10" fill="#9FB4C8" stroke="#2B2140" stroke-width="7"/>
+  <circle cx="70" cy="60" r="6" fill="#7FE7FF"/><circle cx="92" cy="60" r="6" fill="#7FE7FF"/>
+  <rect x="42" y="80" width="76" height="62" rx="10" fill="#B8CCE0" stroke="#2B2140" stroke-width="7"/>
+  <circle cx="80" cy="110" r="14" fill="#FFD23F" stroke="#2B2140" stroke-width="5"/>
+  <path d="M40 92 L24 116 M120 92 L136 116" stroke="#2B2140" stroke-width="8" stroke-linecap="round"/>
+  <rect x="58" y="142" width="16" height="26" rx="6" fill="#7A89A6" stroke="#2B2140" stroke-width="6"/>
+  <rect x="86" y="142" width="16" height="26" rx="6" fill="#7A89A6" stroke="#2B2140" stroke-width="6"/>
+  <path d="M80 40 L80 24" stroke="#2B2140" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="80" cy="20" r="7" fill="#E0506A" stroke="#2B2140" stroke-width="5"/>
+</g>
+<g transform="translate(1120,384)">
+  <circle cx="70" cy="118" r="38" fill="#C8D3E4" stroke="#2B2140" stroke-width="8"/>
+  <circle cx="70" cy="118" r="14" fill="#7A89A6" stroke="#2B2140" stroke-width="5"/>
+  <circle cx="112" cy="86" r="26" fill="#E8B84A" stroke="#2B2140" stroke-width="7"/>
+  <circle cx="112" cy="86" r="9" fill="#A9682E" stroke="#2B2140" stroke-width="4"/>
+  <path d="M70 80 L70 92 M58 118 L82 118 M70 144 L70 156" stroke="#7A89A6" stroke-width="6" stroke-linecap="round"/>
+</g>
+<g transform="translate(1280,384)">
+  <ellipse cx="80" cy="150" rx="34" ry="9" fill="#2B2140" opacity="0.12"/>
+  <path d="M36 128 Q18 126 20 104 Q22 84 48 86 Q52 58 84 58 Q112 58 120 82 Q146 82 146 108 Q146 128 124 128 Z" fill="url(#g_cloudp)" stroke="#2B2140" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M52 84 Q58 68 76 66" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.7"/>
+</g>
+<g transform="translate(1440,384)">
+  <ellipse cx="80" cy="172" rx="26" ry="6" fill="#2B2140" opacity="0.12"/>
+  <path d="M80 24 Q126 24 126 64 Q126 96 80 124 Q34 96 34 64 Q34 24 80 24 Z" fill="url(#g_balloon)" stroke="#2B2140" stroke-width="8"/>
+  <path d="M80 24 Q60 60 62 118 M80 24 Q100 60 98 118" fill="none" stroke="#2B2140" stroke-width="5"/>
+  <path d="M62 118 L56 140 M98 118 L104 140" stroke="#2B2140" stroke-width="5" stroke-linecap="round"/>
+  <rect x="54" y="138" width="52" height="30" rx="8" fill="#E8B46A" stroke="#2B2140" stroke-width="7"/>
+  <path d="M62 148 L98 148" stroke="#2B2140" stroke-width="4" opacity="0.6"/>
+</g>
+<g transform="translate(1600,384)">
+  <ellipse cx="80" cy="172" rx="24" ry="6" fill="#2B2140" opacity="0.12"/>
+  <rect x="74" y="60" width="12" height="112" rx="5" fill="#9FB4C8" stroke="#2B2140" stroke-width="6"/>
+  <path d="M80 60 L80 48" stroke="#2B2140" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="80" cy="40" r="9" fill="#FFD23F" stroke="#2B2140" stroke-width="5"/>
+  <path d="M38 78 L112 62 L112 94 Z" fill="#E0506A" stroke="#2B2140" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M112 78 L140 78 M128 68 L140 78 L128 88" fill="none" stroke="#2B2140" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M60 104 L100 104" stroke="#2B2140" stroke-width="6" stroke-linecap="round"/>
+</g>
+<g transform="translate(1760,384)">
+  <ellipse cx="80" cy="172" rx="30" ry="7" fill="#2B2140" opacity="0.12"/>
+  <path d="M56 26 L88 58 L56 96 L24 58 Z" fill="#FF9FBF" stroke="#2B2140" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M56 26 L56 96 M24 58 L88 58" stroke="#2B2140" stroke-width="4"/>
+  <path d="M108 56 L134 82 L108 116 L82 82 Z" fill="#7FD0FF" stroke="#2B2140" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M108 56 L108 116 M82 82 L134 82" stroke="#2B2140" stroke-width="4"/>
+  <path d="M56 96 Q64 130 40 150 M108 116 Q100 140 118 158" fill="none" stroke="#2B2140" stroke-width="5" stroke-linecap="round"/>
+  <path d="M40 150 L34 162 M118 158 L124 170" stroke="#FFE066" stroke-width="6" stroke-linecap="round"/>
+</g>
+</svg>
