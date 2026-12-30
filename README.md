@@ -15,9 +15,6 @@ every sprite is hand-authored SVG and every sound is synthesized at runtime.
 
 </div>
 
-> **Note:** the browser link above goes live after the first push (see [Hosting on GitHub Pages](#hosting-on-github-pages-browser-build)) —
-> replace `YOUR-USERNAME` with your GitHub username.
-
 ---
 
 ## Screenshots
@@ -111,24 +108,18 @@ save file (`user://selftest/save.json`), so it never touches your real progress.
 
 ## Hosting on GitHub Pages (browser build)
 
-This repository is set up to export itself to the web and publish it with GitHub Pages —
-every push to `main` rebuilds and redeploys the playable game.
+This repository exports itself to the web and publishes it with GitHub Pages — every push to `main`
+rebuilds and redeploys the playable game at **<https://maxshetrone.github.io/horde-io/>**.
 
 - **Export preset:** `export_presets.cfg` contains a `Web` preset (single-threaded export, adaptive canvas,
   output to `build/web/index.html`).
 - **Workflow:** `.github/workflows/deploy-pages.yml` uses the `barichello/godot-ci:4.8` image to run the
   Godot import + `--export-release "Web"` in CI, uploads `build/web` as a Pages artifact and deploys it.
 
-**One-time setup after you create the GitHub repository:**
-
-1. Push this project to a repository (branch `main`).
-2. In the repository, open **Settings ▸ Pages** and set **Build and deployment ▸ Source** to
-   **GitHub Actions**.
-3. Wait for the *Deploy web build to GitHub Pages* workflow run to finish (you can start it manually from
-   the **Actions** tab via *Run workflow*).
-
-The game will be live at `https://<your-username>.github.io/<repo-name>/`
-(e.g. `https://YOUR-USERNAME.github.io/horde-io/`). Update the link at the top of this README to match.
+**Hosting your own copy:** push the project to a GitHub repository (branch `main`), open
+**Settings ▸ Pages** and set **Build and deployment ▸ Source** to **GitHub Actions**. The
+*Deploy web build to GitHub Pages* workflow runs on every push, and can also be started manually
+from the **Actions** tab via *Run workflow*.
 
 > The export is **single-threaded** (`variant/thread_support=false`), so it runs on GitHub Pages without
 > the cross-origin-isolation headers that multi-threaded web builds require.
