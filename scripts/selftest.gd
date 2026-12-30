@@ -1495,7 +1495,7 @@ func _t_features12() -> void:
     Save.reset_progress()
     app.quit_to_title()
     await frames(2)
-    check(D.VERSION == "0.23.1" and D.HEROES.size() == 11 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 8 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 22, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22")
+    check(D.VERSION == "0.23.2" and D.HEROES.size() == 11 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 8 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 22, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22")
     check(D.HAZARDS.has("castle") and D.BIOME_MUSIC.has("castle") and D.BIOME_WEAPONS.has("castle") and str(D.STAGES[21]["biome"]) == "castle" and int(D.STAGES[21]["tile_row"]) == 8 and str(D.STAGES[21]["bosses"][2]) == "phantom_king", "23.2", "castle biome: hazard, music, pool, tile row 8, Phantom King final boss")
     check(Save.stage_requirement("castle_crypt") == "Sky Citadel", "23.3", "Castle Crypt requires clearing Sky Citadel")
     Save.data["stages"]["best"]["mycelium_core"] = {"cleared": true, "best_time": 100.0}
@@ -1622,6 +1622,21 @@ func _t_features12() -> void:
     await frames(2)
     check(app.screens.settings_tab == "keys", "23.28", "Settings > Keys tab builds")
     app.screens.open_settings_tab("audio")
+    app.goto("stages")
+    await frames(4)
+    var sc = app.screens._cur_scroll
+    var bar_w: float = 99.0
+    var swipe_ok := false
+    if sc != null:
+        bar_w = sc.get_v_scroll_bar().size.x
+        app.screens._swipe_state = 1
+        app.screens._swipe_idx = -1
+        app.screens._swipe_start = Vector2(360.0, 520.0)
+        app.screens._swipe_scroll0 = 0
+        app.screens._swipe_move(Vector2(360.0, 420.0), false)
+        swipe_ok = app.screens._swipe_state == 2 and sc.scroll_vertical >= 95
+        app.screens._swipe_state = 0
+    check(bar_w <= 0.5 and swipe_ok, "23.29", "press-hold-swipe scrolls menus with the scrollbar hidden (bar %.0f px)" % bar_w)
     app.goto("title")
     Save.reset_progress()
 

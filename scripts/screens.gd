@@ -25,6 +25,11 @@ var _cur_scroll: ScrollContainer = null
 var _saved_scroll := {}
 var _scroll_restore_t := -1
 var _scroll_restore_val := 0
+var _swipe_state := 0
+var _swipe_idx := -1
+var _swipe_start := Vector2.ZERO
+var _swipe_scroll0 := 0
+var _swipe_synth := false
 var sb_stage_i := 0
 var sb_hero_i := 0
 var sb_weapon_i := 0
@@ -70,6 +75,8 @@ func _clear() -> void:
     if _cur_scroll != null and is_instance_valid(_cur_scroll) and cur != "":
         _saved_scroll[cur] = _cur_scroll.scroll_vertical
     _cur_scroll = null
+    _swipe_state = 0
+    _swipe_idx = -1
     for c in content.get_children():
         content.remove_child(c)
         c.queue_free()
@@ -155,14 +162,96 @@ func _scroll(y: float, bottom_pad: float = 24.0) -> ScrollContainer:
     sc.position = Vector2(18, y)
     sc.size = Vector2(vs.x - 36.0, vs.y - y - bottom_pad)
     sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-    # Touch deadzone: a tap with a slightly wobbling finger must press the button, not scroll.
+    # Swiping is handled by screens._input (works from anywhere in the list, touch + mouse).
+    # Keep the native touch scavenging inert so it can't fight the swipe gesture.
     sc.scroll_deadzone = 16
+    # Invisible scrollbar: no bar is drawn and it takes zero width; wheel still works.
+    var vb := sc.get_v_scroll_bar()
+    var sb_empty := StyleBoxEmpty.new()
+    for sname in ["scroll", "scroll_focus", "grabber", "grabber_highlight", "grabber_pressed"]:
+        vb.add_theme_stylebox_override(sname, sb_empty)
     content.add_child(sc)
     _cur_scroll = sc
     if _saved_scroll.has(cur) and int(_saved_scroll[cur]) > 0:
         _scroll_restore_val = int(_saved_scroll[cur])
         _scroll_restore_t = 2
     return sc
+
+## Press-hold-swipe scrolling for every menu list (touch + mouse drag), no scrollbar.
+## Runs before GUI input, so a swipe works even when it starts on top of a button; short
+## presses still reach the buttons. Once the deadzone is crossed the pending press is
+## cancelled with a far-away synthetic release so swiping never clicks anything.
+func _input(event: InputEvent) -> void:
+    if _swipe_synth or not visible or _cur_scroll == null or not is_instance_valid(_cur_scroll):
+        return
+    var rect := Rect2(_cur_scroll.position, _cur_scroll.size)
+    if event is InputEventScreenTouch:
+        if event.pressed:
+            if _swipe_state == 0 and rect.has_point(event.position):
+                _swipe_state = 1
+                _swipe_idx = event.index
+                _swipe_start = event.position
+                _swipe_scroll0 = _cur_scroll.scroll_vertical
+        elif _swipe_state != 0 and event.index == _swipe_idx:
+            if _swipe_state == 2:
+                get_viewport().set_input_as_handled()
+                _cancel_swipe_press(true)
+            _swipe_state = 0
+            _swipe_idx = -1
+    elif event is InputEventScreenDrag:
+        if _swipe_state != 0 and event.index == _swipe_idx:
+            _swipe_move(event.position)
+    elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+        if event.pressed:
+            if _swipe_state == 0 and rect.has_point(event.position):
+                _swipe_state = 1
+                _swipe_idx = -1
+                _swipe_start = event.position
+                _swipe_scroll0 = _cur_scroll.scroll_vertical
+        elif _swipe_state != 0 and _swipe_idx == -1:
+            if _swipe_state == 2:
+                get_viewport().set_input_as_handled()
+                _cancel_swipe_press(false)
+            _swipe_state = 0
+    elif event is InputEventMouseMotion:
+        if _swipe_state != 0 and _swipe_idx == -1 and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+            _swipe_move(event.position)
+
+func _swipe_move(pos: Vector2, mark := true) -> void:
+    if _cur_scroll == null or not is_instance_valid(_cur_scroll):
+        return
+    var d := pos - _swipe_start
+    if _swipe_state == 1:
+        if absf(d.y) < 14.0:
+            if absf(d.x) > 60.0:
+                _swipe_state = 0
+            return
+        if absf(d.x) > absf(d.y):
+            _swipe_state = 0
+            return
+        _swipe_state = 2
+    _cur_scroll.scroll_vertical = int(_swipe_scroll0 - d.y)
+    if mark:
+        get_viewport().set_input_as_handled()
+
+## Release the control that received the original press far outside the screen so a swipe
+## that started on a button never counts as a click.
+func _cancel_swipe_press(touch: bool) -> void:
+    _swipe_synth = true
+    if touch:
+        var st := InputEventScreenTouch.new()
+        st.index = _swipe_idx
+        st.pressed = false
+        st.position = Vector2(-4000, -4000)
+        Input.parse_input_event(st)
+    else:
+        var mb := InputEventMouseButton.new()
+        mb.button_index = MOUSE_BUTTON_LEFT
+        mb.pressed = false
+        mb.position = Vector2(-4000, -4000)
+        mb.global_position = Vector2(-4000, -4000)
+        Input.parse_input_event(mb)
+    _swipe_synth = false
 
 func _open_settings_cheats() -> void:
     app.goto("settings")

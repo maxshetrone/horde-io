@@ -4,6 +4,15 @@ All notable changes to Horde!.io are documented here.
 The version format is **v[major].[minor].[patch]** (current version lives in `scripts/data.gd` → `VERSION`,
 `project.godot` → `config/version`, and is shown on the title screen and Settings ▸ Data).
 
+## v0.23.2 - Swipe scrolling, no scrollbar
+
+- **Press-hold-swipe scrolling everywhere**: drag any menu list up/down with a finger (or mouse) to
+  scroll - works even when the drag starts on top of a button (a 14px deadzone keeps taps working, and
+  swipes never click the button they started on). Horizontal drags are left alone.
+- **Scrollbar hidden**: menu lists no longer draw a scrollbar or reserve width for one; mouse-wheel
+  scrolling still works on desktop.
+- v0.23.1 continues below.
+
 ## v0.23.1 - Mobile web fixes
 
 - **Menu scrolling fixed on phones**: the browser page can no longer scroll/pinch/zoom or fire

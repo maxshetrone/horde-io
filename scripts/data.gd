@@ -1,7 +1,7 @@
 extends RefCounted
 ## Horde!.io - all content tables (pure data + tiny helpers).
 
-const VERSION := "0.23.1"
+const VERSION := "0.23.2"
 const INK := Color("2b2140")
 const WHITE := Color("ffffff")
 const YELLOW := Color("ffd23f")

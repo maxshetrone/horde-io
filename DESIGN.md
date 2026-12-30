@@ -170,6 +170,16 @@ cloud_puff / sky_balloon / wind_vane / kite_stack and the THUNDER TROUBLE! bolt-
 boss is the new Kite Drake. Unlock is purely coin-gated. Once Mycelium Core is cleared, every stage's card gains an
 ASC picker (see below).
 
+## v0.23.2 - swipe scrolling (log 23.2)
+
+- `screens._input` swipe gesture: press-hold-drag anywhere in the current list scrolls it 1:1 with the
+  finger/mouse (InputEventScreenTouch/Drag + mouse button/motion). 14px deadzone; horizontal gestures
+  are ignored; when a swipe starts on a button the pending press is cancelled with a far-away synthetic
+  release (`_cancel_swipe_press`) so swiping never clicks. Runs before GUI input so it works over
+  any child control.
+- The VScrollBar is restyled with StyleBoxEmpty overrides in `screens._scroll` - invisible, zero width;
+  wheel scrolling still works. Selftest 23.29 guards the hidden bar + swipe scrolling.
+
 ## v0.23.1 - mobile web polish (log 23.1)
 
 - `html/head_include` on the Web export: mobile viewport meta + CSS (`touch-action: none`,
