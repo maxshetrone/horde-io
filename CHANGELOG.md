@@ -4,6 +4,19 @@ All notable changes to Horde!.io are documented here.
 The version format is **v[major].[minor].[patch]** (current version lives in `scripts/data.gd` → `VERSION`,
 `project.godot` → `config/version`, and is shown on the title screen and Settings ▸ Data).
 
+## v0.25.0 - Early-game batch: bounties, pacing, kill chests, daily gift
+
+- **In-run BOUNTIES**: every run rolls 2 random mini-objectives (pop N enemies / bank N coins / collect N
+  gems / smash N props / pop N elites), shown under the boss progress bar. Completing one pays bonus run
+  coins on the spot with a banner.
+- **Unlock pacing rework**: hero #2 Bramble costs 250 (was 400); **mutators** now unlock by clearing
+  Brick Boulevard and **Chaos mode** by clearing Sunny Dunes (locked buttons say what to clear - the
+  Daily/Weekly/Gauntlet chaos runs still work from day one).
+- **Lifetime-kill milestone chests**: every 500 total kills pays +100 coins (every 4th milestone, 2,000
+  kills, pays +200) and is announced on the results screen.
+- **Daily gift**: the first title-screen visit each day gives a small chest - 60-130 coins (bigger with a
+  login streak) or a 25% chance at an unowned trinket.
+
 ## v0.24.0 - Left-handed mode, landscape guard, Warden, pet abilities & more
 
 - **Left-handed mode** (Settings ▸ Game): mirrors the run controls - the virtual joystick covers the right

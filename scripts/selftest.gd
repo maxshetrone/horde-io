@@ -109,6 +109,7 @@ func run_all() -> void:
     await _t_features11()
     await _t_features12()
     await _t_features13()
+    await _t_features14()
     await _t_corrupt()
     if soak:
         await _t_soak()
@@ -579,6 +580,7 @@ func _t_features() -> void:
     var tcost: int = D.train_cost(0)
     var ok_tr: bool = Save.buy_training("pip")
     check(ok_tr and Save.train_level("pip") == 1 and Save.coins() == tc0 - tcost, "12.1", "hero training purchase (cost %d)" % tcost)
+    Save.data["stages"]["best"]["sunny_dunes"] = {"cleared": true, "best_time": 10.0}
     Save.set_chaos(true)
     app.quit_to_title()
     await frames(2)
@@ -1496,7 +1498,7 @@ func _t_features12() -> void:
     Save.reset_progress()
     app.quit_to_title()
     await frames(2)
-    check(D.VERSION == "0.24.0" and D.HEROES.size() == 11 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 8 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 22, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22")
+    check(D.VERSION == "0.25.0" and D.HEROES.size() == 11 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 8 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 22, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22")
     check(D.HAZARDS.has("castle") and D.BIOME_MUSIC.has("castle") and D.BIOME_WEAPONS.has("castle") and str(D.STAGES[21]["biome"]) == "castle" and int(D.STAGES[21]["tile_row"]) == 8 and str(D.STAGES[21]["bosses"][2]) == "phantom_king", "23.2", "castle biome: hazard, music, pool, tile row 8, Phantom King final boss")
     check(Save.stage_requirement("castle_crypt") == "Sky Citadel", "23.3", "Castle Crypt requires clearing Sky Citadel")
     Save.data["stages"]["best"]["mycelium_core"] = {"cleared": true, "best_time": 100.0}
@@ -1731,6 +1733,55 @@ func _t_features13() -> void:
     await frames(3)
     check(app.screens.content.modulate.a == 1.0 and app.screens.content.position == Vector2.ZERO, "24.9", "screen transitions settle to the final layout (selftest skips the tween)")
     app.goto("title")
+    Save.reset_progress()
+
+## Log 25.x: v0.25.0 early-game batch - bounties, unlock pacing, kill chests, daily gift.
+func _t_features14() -> void:
+    Save.reset_progress()
+    app.quit_to_title()
+    await frames(2)
+    check(D.hero("bramble")["cost"] == 250 and D.BOUNTY_TEMPLATES.size() == 5 and Save.defaults().has("kill_chest") and Save.defaults().has("daily_gift"), "25.1", "early-game data: cheaper hero #2 (250), 5 bounty templates, new save keys")
+    check(not Save.mutators_unlocked() and not Save.chaos_unlocked() and not Save.chaos_on(), "25.2", "pacing gates closed on a fresh save (mutators + chaos locked)")
+    Save.mark_stage_cleared("clover_park", 50.0)
+    Save.mark_stage_cleared("brick_boulevard", 70.0)
+    check(Save.mutators_unlocked() and not Save.chaos_unlocked(), "25.3", "clearing Brick Boulevard unlocks mutators only")
+    Save.mark_stage_cleared("sunny_dunes", 80.0)
+    Save.set_chaos(true)
+    check(Save.chaos_unlocked() and Save.chaos_on(), "25.4", "clearing Sunny Dunes unlocks Chaos (toggles on)")
+    Save.set_chaos(false)
+    app.start_run({"no_boon": true, "stage": "clover_park", "mutators": [], "asc": 0, "medal": 0})
+    await frames(6)
+    var run = app.run
+    run.hazard_t = 9999.0
+    run.boss_kill_targets = [9999990, 9999990, 9999990]
+    check(run.bounties.size() == 2 and int(run.bounties[0]["target"]) > 0 and not bool(run.bounties[0]["done"]), "25.5", "run rolls 2 bounties (%s)" % str(run.bounties[0]["text"]))
+    run.bounties = [{"id": "kills", "text": "Pop 60 enemies", "target": 60, "progress": 0, "done": false, "reward": 40}]
+    run.kills = 70
+    var c0: int = run.coins
+    run._update_bounties()
+    check(bool(run.bounties[0]["done"]) and run.coins == c0 + 40 and int(run.bounties[0]["progress"]) == 60, "25.6", "completing a bounty pays its run-coin reward (+%d)" % (run.coins - c0))
+    app.quit_to_title()
+    await frames(2)
+    Save.reset_progress()
+    Save.data["stats"]["kills"] = 1000
+    Save.data["kill_chest"]["claimed"] = 1
+    var kc0: int = Save.coins()
+    var kcs: Array = Save.check_kill_chests()
+    check(kcs.size() == 1 and Save.coins() == kc0 + 100 and int(Save.data["kill_chest"]["claimed"]) == 2, "25.7", "lifetime-kill milestone chest pays at 1000 kills (+%d)" % (Save.coins() - kc0))
+    check(Save.check_kill_chests().is_empty(), "25.8", "kill chests do not double-claim")
+    Save.data["stats"]["kills"] = 2000
+    Save.data["kill_chest"]["claimed"] = 3
+    var kc1: int = Save.coins()
+    var kcs2: Array = Save.check_kill_chests()
+    check(kcs2.size() == 1 and Save.coins() == kc1 + 200, "25.9", "every 4th kill milestone pays double (+%d)" % (Save.coins() - kc1))
+    Save.reset_progress()
+    var dg_av: bool = Save.daily_gift_available()
+    var dg_c0: int = Save.coins()
+    var rw: Dictionary = Save.claim_daily_gift()
+    var kind: String = str(rw.get("kind", ""))
+    var gave: bool = (kind == "coins" and Save.coins() == dg_c0 + int(rw.get("coins", 0))) or (kind == "trinket" and Save.data["trinkets"]["unlocked"].size() >= 1)
+    check(dg_av and gave and int(rw.get("streak", 0)) == 1, "25.10", "daily gift pays once per day (%s)" % kind)
+    check(not Save.daily_gift_available() and Save.claim_daily_gift().is_empty(), "25.11", "daily gift cannot be claimed twice on the same day")
     Save.reset_progress()
 
 func _t_corrupt() -> void:

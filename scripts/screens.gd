@@ -530,10 +530,15 @@ func _build_stages() -> void:
     _header("STAGES")
     var vs := _vs()
     var chaos_on: bool = Save.chaos_on()
-    var chb := Ui.button("CHAOS: %s" % ("ON" if chaos_on else "OFF"), Color("ff5f6f") if chaos_on else Color("8a9bb8"), 150.0, 62.0, 20)
+    var chaos_ok: bool = Save.chaos_unlocked()
+    var chb := Ui.button(("CHAOS: %s" % ("ON" if chaos_on else "OFF")) if chaos_ok else "CHAOS: LOCKED", (Color("ff5f6f") if chaos_on else Color("8a9bb8")) if chaos_ok else Color("6a6f88"), 150.0, 62.0, 20 if chaos_ok else 13)
     chb.position = Vector2(vs.x - 360.0, 30)
     chb.size = Vector2(150.0, 62.0)
-    chb.pressed.connect(_toggle_chaos)
+    if chaos_ok:
+        chb.pressed.connect(_toggle_chaos)
+    else:
+        chb.disabled = true
+        Ui.tip(chb, "Clear Sunny Dunes to unlock Chaos Mode")
     content.add_child(chb)
     var sc := _scroll(122.0, 150.0)
     var list := Ui.vbox(10)
@@ -719,31 +724,36 @@ func _build_stages() -> void:
     var mcard := Ui.panel(Color("ffe2c8"), 12.0)
     var mcv := Ui.vbox(6)
     mcard.add_child(mcv)
-    var mh2 := Ui.hbox(6)
-    mcv.add_child(mh2)
-    mh2.add_child(Ui.icon_rect("ui_skull", 40.0))
-    var mcur: Array = Save.mutators()
-    for mid in D.MUTATOR_ORDER:
-        var md: Dictionary = D.MUTATORS[mid]
-        var on2: bool = mcur.has(mid)
-        var mb2 := Ui.button(str(md["name"]), Color("ff5f6f") if on2 else Color("8a9bb8"), 132.0, 62.0, 16)
-        mb2.pressed.connect(_toggle_mutator.bind(str(mid)))
-        Ui.tip(mb2, "%s: %s" % [str(md["name"]), str(md["text"])])
-        mh2.add_child(mb2)
-    var mb_b: Dictionary = Save.mutator_bonus()
-    var msum := "Mutators (optional, normal runs only): +%d%% coins, +%d%% XP" % [int(round(float(mb_b["coin"]) * 100.0)), int(round(float(mb_b["xp"]) * 100.0))]
-    if Ui.hints_on():
-        if mcur.is_empty():
-            msum = "No mutators active - tap to add optional challenges for bonus rewards."
-        else:
-            var mdesc := []
-            for mid in D.MUTATOR_ORDER:
-                if mcur.has(mid):
-                    mdesc.append("%s: %s" % [str(D.MUTATORS[mid]["name"]), str(D.MUTATORS[mid]["text"])])
-            msum = "ACTIVE - " + "  |  ".join(mdesc)
-    var msl := _dark(msum, 15, Color("5a4a7a"))
-    msl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    mcv.add_child(msl)
+    if not Save.mutators_unlocked():
+        var mlk := _dark("MUTATORS  -  clear Brick Boulevard to unlock optional challenge toggles", 16, Color("7a4a2a"))
+        mlk.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        mcv.add_child(mlk)
+    else:
+        var mh2 := Ui.hbox(6)
+        mcv.add_child(mh2)
+        mh2.add_child(Ui.icon_rect("ui_skull", 40.0))
+        var mcur: Array = Save.mutators()
+        for mid in D.MUTATOR_ORDER:
+            var md: Dictionary = D.MUTATORS[mid]
+            var on2: bool = mcur.has(mid)
+            var mb2 := Ui.button(str(md["name"]), Color("ff5f6f") if on2 else Color("8a9bb8"), 132.0, 62.0, 16)
+            mb2.pressed.connect(_toggle_mutator.bind(str(mid)))
+            Ui.tip(mb2, "%s: %s" % [str(md["name"]), str(md["text"])])
+            mh2.add_child(mb2)
+        var mb_b: Dictionary = Save.mutator_bonus()
+        var msum := "Mutators (optional, normal runs only): +%d%% coins, +%d%% XP" % [int(round(float(mb_b["coin"]) * 100.0)), int(round(float(mb_b["xp"]) * 100.0))]
+        if Ui.hints_on():
+            if mcur.is_empty():
+                msum = "No mutators active - tap to add optional challenges for bonus rewards."
+            else:
+                var mdesc := []
+                for mid in D.MUTATOR_ORDER:
+                    if mcur.has(mid):
+                        mdesc.append("%s: %s" % [str(D.MUTATORS[mid]["name"]), str(D.MUTATORS[mid]["text"])])
+                msum = "ACTIVE - " + "  |  ".join(mdesc)
+        var msl := _dark(msum, 15, Color("5a4a7a"))
+        msl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        mcv.add_child(msl)
     list.add_child(mcard)
     var seed_panel := Ui.panel(Color("e0f0fb"), 10.0)
     var sh2 := Ui.hbox(8)
@@ -899,6 +909,8 @@ func _select_stage(id: String) -> void:
     show_screen("stages")
 
 func _toggle_chaos() -> void:
+    if not Save.chaos_unlocked():
+        return
     Save.set_chaos(not Save.chaos_on())
     Audio.play("click")
     show_screen("stages")

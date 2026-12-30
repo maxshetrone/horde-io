@@ -107,6 +107,20 @@ func goto(name: String) -> void:
     screens.show_screen(name)
     if not selftest_mode:
         Audio.music("run" if name == "run" else "menu")
+    if name == "title" and not selftest_mode:
+        _maybe_daily_gift()
+
+## First title visit each day: a small gift (coins, sometimes a trinket).
+func _maybe_daily_gift() -> void:
+    var rw: Dictionary = Save.claim_daily_gift()
+    if rw.is_empty():
+        return
+    overlays.visible = true
+    if str(rw.get("kind", "")) == "trinket":
+        overlays.toast("DAILY GIFT: %s unlocked!  streak %d" % [str(rw.get("name", "")), int(rw.get("streak", 1))])
+    else:
+        overlays.toast("DAILY GIFT: +%d coins!  streak %d" % [int(rw.get("coins", 0)), int(rw.get("streak", 1))])
+    Audio.play("chest_open", -4.0)
 
 func toast(text: String) -> void:
     overlays.visible = true

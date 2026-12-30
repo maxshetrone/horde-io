@@ -56,18 +56,21 @@ original.
   **chapter progression** — clear a stage to unlock the next one. Per-biome hazards, breakable props, tinted
   remix variants, **medals** (Bronze / Silver / Gold), and **Ascension 0–15** (11–15 change the rules:
   no hearts, armoured hordes, no revives, cursed starts, a rising speed ramp).
-- **Game modes:** Overdrive endless (quadratic difficulty ramp + extra bosses), Chaos mode, Daily Challenge,
-  Daily Gauntlet, Weekly Challenge, Weekly Endless, Boss Rush Gauntlet (8 bosses), Boss Practice, Hero Trials,
-  **SANDBOX** custom runs, **CHAOS LOADOUT** (random evolved starter + mutators), shareable run seeds and
-  **local leaderboards** (Awards ▸ Records).
+- **Game modes:** Overdrive endless (quadratic difficulty ramp + extra bosses), Chaos mode (unlocks after
+  Sunny Dunes), Daily Challenge, Daily Gauntlet, Weekly Challenge, Weekly Endless, Boss Rush Gauntlet
+  (8 bosses), Boss Practice, Hero Trials, **SANDBOX** custom runs, **CHAOS LOADOUT** (random evolved
+  starter + mutators), shareable run seeds and **local leaderboards** (Awards ▸ Records). Mutators unlock
+  after Brick Boulevard.
 - **Meta progression:** coins, permanent gear upgrades, hero training, **Rebirth** + Sanctum perks,
   **42 items** across 6 slots (merge, awaken to ★★★, reforge, scrap) with **3 named item sets** that add
   real procs at 4 pieces, **10 trinkets**, **6 companion pets with level-scaling abilities**, chests + a
-  daily traveling merchant, daily missions, weekly contracts and **53 achievements** with a Compendium,
-  stats and records tabs.
+  daily traveling merchant, a **daily gift** on the title screen, **lifetime-kill milestone chests**
+  (every 500 kills), daily missions, weekly contracts and **53 achievements** with a Compendium, stats and
+  records tabs.
 - **Run variety:** start-of-run boons, optional mutators, weapon charms, evolution augments and cut-ins,
-  **4 blood pacts** (Blood / Glass / Greed / Frenzy), mystery events (run peddler, rift surge, shrines,
-  treasure goblin, gambler's dice, cursed chests), gift chests, revives and per-hero ultimates.
+  **in-run bounties** (2 random mini-objectives per run paying bonus coins), **4 blood pacts**
+  (Blood / Glass / Greed / Frenzy), mystery events (run peddler, rift surge, shrines, treasure goblin,
+  gambler's dice, cursed chests), gift chests, revives and per-hero ultimates.
 - **Comfort & accessibility:** keyboard, mouse-drag / touch virtual joystick and gamepad; **left-handed
   mode**, **low-effects mode**, **key rebinding** (Settings ▸ Keys), text scaling, colorblind palette,
   reduce-flashing mode, hint toggle, fullscreen (F11 or the title-screen button), auto-pause on focus loss

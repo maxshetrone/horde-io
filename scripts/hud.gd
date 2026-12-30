@@ -14,6 +14,8 @@ var level_lbl: Label
 var time_lbl: Label
 var prog_bar
 var prog_lbl: Label
+var bounty_lbl: Label
+var _bt_sig := -1
 var hp_bar
 var kills_lbl: Label
 var coins_lbl: Label
@@ -95,6 +97,7 @@ func rebuild() -> void:
     _last_coins = -1
     _last_level = -1
     _last_bombs = -1
+    _bt_sig = -1
     _build()
 
 func _build() -> void:
@@ -155,6 +158,11 @@ func _build() -> void:
     prog_lbl.position = Vector2(W * 0.5 - 220.0, 121)
     prog_lbl.size = Vector2(440, 26)
     root.add_child(prog_lbl)
+    bounty_lbl = Ui.label("", 18, Color("ffe066"), 6)
+    bounty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    bounty_lbl.position = Vector2(W * 0.5 - 260.0, 146)
+    bounty_lbl.size = Vector2(520, 24)
+    root.add_child(bounty_lbl)
     var skull := Ui.icon_rect("ui_skull", 40.0)
     skull.position = Vector2(14, 56)
     skull.size = Vector2(40, 40)
@@ -501,6 +509,13 @@ func tick() -> void:
         _last_kills = run.kills
         kills_lbl.text = str(run.kills)
         _update_progress()
+    if run.bounty_rev != _bt_sig:
+        _bt_sig = run.bounty_rev
+        var brevs := []
+        for b in run.bounties:
+            brevs.append(("[x] " if bool(b["done"]) else "") + str(b["text"]) + " %d/%d" % [int(b["progress"]), int(b["target"])])
+        bounty_lbl.text = "  |  ".join(brevs)
+    bounty_lbl.visible = not run.bounties.is_empty() and not run.boss_on
     if run.coins != _last_coins:
         _last_coins = run.coins
     _coin_shown = lerpf(_coin_shown, float(run.coins), 0.20)

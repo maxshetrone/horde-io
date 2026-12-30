@@ -251,6 +251,9 @@ var cursedchest_t := 0.0
 var starfall_t := 8.0
 var fusions_count := 0
 var pet_ab_t := 4.0
+var bounties: Array = []
+var bounty_rev := 0
+var props_smashed := 0
 var eshield := PackedFloat32Array()
 
 signal pick_opened(title: String, sub: String, opts: Array, skip_label: String)
@@ -391,6 +394,8 @@ func begin(stage_data: Dictionary, hero_data: Dictionary, opts: Dictionary = {})
 	starfall_t = 8.0
 	fusions_count = 0
 	pet_ab_t = 4.0
+	props_smashed = 0
+	_init_bounties()
 	_init_arrays()
 	world = WorldScript.new()
 	add_child(world)
@@ -450,6 +455,50 @@ func _init_events() -> void:
 	ev_list.sort_custom(func(a, b): return float(a["t"]) < float(b["t"]))
 	ev_i = 0
 
+## Roll 2 random in-run bounties (mini-objectives that pay bonus run coins).
+func _init_bounties() -> void:
+	bounties = []
+	bounty_rev = 0
+	var pool := D.BOUNTY_TEMPLATES.duplicate()
+	for k in 2:
+		if pool.is_empty():
+			break
+		var bi: int = rng.randi_range(0, pool.size() - 1)
+		var t: Dictionary = pool[bi]
+		pool.remove_at(bi)
+		var steps: int = int((int(t["max"]) - int(t["min"])) / int(t["step"]))
+		var target: int = int(t["min"]) + int(t["step"]) * rng.randi_range(0, steps)
+		bounties.append({"id": str(t["id"]), "text": str(t["text"]) % target, "target": target, "progress": 0, "done": false, "reward": int(t["reward"])})
+
+func _update_bounties() -> void:
+	if bounties.is_empty():
+		return
+	for b in bounties:
+		if bool(b["done"]):
+			continue
+		var prog := 0
+		match str(b["id"]):
+			"kills":
+				prog = kills
+			"coins":
+				prog = coins_picked
+			"gems":
+				prog = gems_collected
+			"props":
+				prog = props_smashed
+			"elites":
+				prog = elites_killed
+		var newp: int = mini(prog, int(b["target"]))
+		if newp != int(b["progress"]):
+			b["progress"] = newp
+			bounty_rev += 1
+		if prog >= int(b["target"]):
+			b["done"] = true
+			bounty_rev += 1
+			var rew: int = int(round(float(b["reward"]) * player.gold_mult * float(Save.cheat("gold_mult", 1)) * coin_boost))
+			coins += rew
+			announce("BOUNTY: %s! +%d" % [str(b["text"]).to_upper(), rew], Color("ffe066"))
+			Audio.play("purchase", -4.0)
 
 ## Size every pool array. Must run before the player (and its starter weapon) is created,
 ## so orbit weapons can register their bullets during player.setup().
@@ -639,6 +688,7 @@ func _physics_process(delta: float) -> void:
 		ev_i += 1
 	_spawner(delta)
 	_update_mystery(delta)
+	_update_bounties()
 	_update_hazards(delta)
 	if boss_delay > 0.0:
 		boss_delay = maxf(0.0, boss_delay - delta)
@@ -1753,6 +1803,7 @@ func kill_enemy(i: int, fx_on: bool = true, drops: bool = true) -> void:
 	if drops and world != null:
 		var bp = world.break_near(px, py, 52.0)
 		if bp != null:
+			props_smashed += 1
 			fx.burst(bp.x, bp.y - 10.0, Color("d8c8a8"), 6, 170.0, 0.3)
 			Audio.play("pop_s", -10.0, 0.75)
 			if rng.randf() < 0.42:

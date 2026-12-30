@@ -1,7 +1,7 @@
 extends RefCounted
 ## Horde!.io - all content tables (pure data + tiny helpers).
 
-const VERSION := "0.24.0"
+const VERSION := "0.25.0"
 const INK := Color("2b2140")
 const WHITE := Color("ffffff")
 const YELLOW := Color("ffd23f")
@@ -104,6 +104,15 @@ const PETS := {
     "dragon": {"name": "Master Dragon", "cell": "mini", "tint": Color(1.3, 0.6, 0.55), "stat": "hp", "val": 0.05,
         "desc": "+5% max HP", "unlock": "Reach hero mastery Lv 10", "ability": "Breathes fire on nearby foes every 9s"},
 }
+
+## In-run bounties: 2 random mini-objectives per run, paid in run coins.
+const BOUNTY_TEMPLATES := [
+    {"id": "kills", "text": "Pop %d enemies", "min": 60, "max": 140, "step": 20, "reward": 40},
+    {"id": "coins", "text": "Bank %d coins", "min": 60, "max": 140, "step": 20, "reward": 40},
+    {"id": "gems", "text": "Collect %d gems", "min": 60, "max": 120, "step": 20, "reward": 35},
+    {"id": "props", "text": "Smash %d props", "min": 4, "max": 8, "step": 1, "reward": 30},
+    {"id": "elites", "text": "Pop %d elites", "min": 1, "max": 2, "step": 1, "reward": 45},
+]
 
 const MUTATOR_ORDER := ["swarm", "glass", "speed", "fury"]
 const MUTATORS := {
@@ -315,7 +324,7 @@ const HEROES := [
         "bio": "Scruffy kid with a big bubble-gum blaster."},
     {"id": "bramble", "name": "Bramble", "trait_name": "Regrowth", "trait": "+0.5 HP/s regen",
         "hp": 110.0, "speed": 250.0, "dmg": 1.0, "aspd": 1.0, "crit": 0.05, "crit_mult": 2.0, "armor": 0.0, "regen": 0.5,
-        "xpt": 0.0, "aura": 0.0, "weapon": "petal", "cost": 400, "color": Color("4caf50"),
+        "xpt": 0.0, "aura": 0.0, "weapon": "petal", "cost": 250, "color": Color("4caf50"),
         "ult": {"name": "Thorn Bloom", "mode": "burst", "dmg": 140.0, "radius": 320.0, "knock": 60.0, "heal": 0.2, "desc": "Big AoE + heals 20%"},
         "bio": "Gardener kid whose petals never stop spinning."},
     {"id": "volt", "name": "Volt", "trait_name": "Overclock", "trait": "-12% weapon cooldowns",

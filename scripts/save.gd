@@ -51,6 +51,8 @@ func defaults() -> Dictionary:
         "comp_claimed": [],
         "starter_pick": {},
         "dgauntlet": {"date": ""},
+        "kill_chest": {"claimed": 0},
+        "daily_gift": {"date": "", "streak": 0},
         "rush": {"best_time": 0.0, "wins": 0},
         "boards": {},
         "hero_boards": {},
@@ -282,11 +284,73 @@ func buy_training(id: String) -> bool:
 func training_mult(id: String) -> float:
     return 1.0 + D.TRAIN_STEP * float(train_level(id))
 
+## Pacing gates: mutators open after clearing Brick Boulevard, Chaos after Sunny Dunes.
+func mutators_unlocked() -> bool:
+    return stage_cleared("brick_boulevard") or bool(cheat("unlock_all", false))
+
+func chaos_unlocked() -> bool:
+    return stage_cleared("sunny_dunes") or bool(cheat("unlock_all", false))
+
 func chaos_on() -> bool:
-    return bool(setting("chaos", false))
+    return bool(setting("chaos", false)) and chaos_unlocked()
 
 func set_chaos(v: bool) -> void:
+    if v and not chaos_unlocked():
+        return
     set_setting("chaos", v)
+
+## Lifetime-kill milestone chests: every 500 total kills pays a small coin reward
+## (every 4th milestone - 2000 kills - pays double).
+func check_kill_chests() -> Array:
+    var out := []
+    var total := int(data["stats"].get("kills", 0))
+    var kc: Dictionary = data["kill_chest"]
+    var claimed := int(kc.get("claimed", 0))
+    var guard := 0
+    while total >= (claimed + 1) * 500 and guard < 40:
+        guard += 1
+        claimed += 1
+        var rew := 100
+        if (claimed * 500) % 2000 == 0:
+            rew += 100
+        add_coins(rew)
+        out.append("+%d coins" % rew)
+    if claimed != int(kc.get("claimed", 0)):
+        kc["claimed"] = claimed
+        touch()
+    return out
+
+## First title-screen visit each day: a tiny chest (coins, sometimes a trinket).
+func daily_gift_available() -> bool:
+    return str(data["daily_gift"].get("date", "")) != today_str()
+
+func claim_daily_gift() -> Dictionary:
+    if not daily_gift_available():
+        return {}
+    var yd := Time.get_date_dict_from_unix_time(int(Time.get_unix_time_from_system()) - 86400)
+    var ystr := "%04d-%02d-%02d" % [int(yd["year"]), int(yd["month"]), int(yd["day"])]
+    var prev: String = str(data["daily_gift"].get("date", ""))
+    var streak := int(data["daily_gift"].get("streak", 0))
+    streak = (streak + 1) if prev == ystr else 1
+    data["daily_gift"]["date"] = today_str()
+    data["daily_gift"]["streak"] = streak
+    var rw := {"streak": streak}
+    var pool := []
+    for tid in D.TRINKET_ORDER:
+        if not trinket_unlocked(tid):
+            pool.append(tid)
+    if not pool.is_empty() and (randi() % 100) < 25:
+        var tid2 := str(pool[randi() % pool.size()])
+        data["trinkets"]["unlocked"].append(tid2)
+        rw["kind"] = "trinket"
+        rw["name"] = str(D.TRINKETS[tid2]["name"])
+    else:
+        var cg := 60 + randi() % 61 + mini(streak, 7) * 10
+        add_coins(cg)
+        rw["kind"] = "coins"
+        rw["coins"] = cg
+    touch()
+    return rw
 
 func daily_challenge() -> Dictionary:
     ensure_daily()
@@ -1514,6 +1578,9 @@ func flush_run(rs: Dictionary) -> Array:
     mission_event("gems", float(rs.get("gems", 0)))
     mission_event("max_upgrades", float(rs.get("upgrades", 0)), true)
     mission_event("bombs", float(rs.get("bombs", 0)))
+    var kcs := check_kill_chests()
+    if not kcs.is_empty():
+        rs["kill_chests"] = kcs
     touch()
     return check_achievements()
 

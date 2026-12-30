@@ -170,6 +170,25 @@ cloud_puff / sky_balloon / wind_vane / kite_stack and the THUNDER TROUBLE! bolt-
 boss is the new Kite Drake. Unlock is purely coin-gated. Once Mycelium Core is cleared, every stage's card gains an
 ASC picker (see below).
 
+## v0.25.0 - early-game batch: bounties, pacing, kill chests, daily gift (log 25.x)
+
+- IN-RUN BOUNTIES: `D.BOUNTY_TEMPLATES` (kills/coins/gems/props/elites); `run._init_bounties` rolls 2 per
+  run from the seeded rng; `_update_bounties` ticks each frame (kills, coins_picked, gems_collected,
+  props_smashed, elites_killed) and pays the reward in run coins x gold/coin multipliers with a BOUNTY
+  banner. `bounty_rev` lets the HUD refresh its line without per-frame string building; `bounty_lbl` sits
+  under the boss progress bar and hides while a boss is alive. `props_smashed` counts `world.break_near`.
+- UNLOCK PACING: bramble cost 250; `Save.mutators_unlocked` (Brick Boulevard cleared) and
+  `Save.chaos_unlocked` (Sunny Dunes cleared); `chaos_on()/set_chaos()` are gated, the stages screen shows
+  a locked CHAOS button and a locked mutator card with hints; explicit `opts.chaos` (daily/weekly/gauntlet/
+  chaos loadout) is unaffected.
+- KILL MILESTONE CHESTS: save `kill_chest{claimed}`; `Save.check_kill_chests` pays 100 coins per 500
+  lifetime kills (+100 extra every 4th milestone), called from `flush_run` -> `rs.kill_chests` -> results.
+- DAILY GIFT: save `daily_gift{date,streak}`; `Save.daily_gift_available/claim_daily_gift` (60-130 coins
+  scaled by streak up to +70, 25% unowned-trinket chance); `main._maybe_daily_gift` toasts it on the first
+  title visit each day (skipped in selftests).
+- Selftest log 25.x: 25.1-25.11 (data, gates open per stage clear, bounty roll + reward math, kill chest
+  payouts + no double claim + 4th-milestone double, daily gift once per day) - 271 checks.
+
 ## v0.24.0 - mobile options, Warden, pet abilities (log 24.x)
 
 - LEFT-HANDED MODE (settings.left_handed): hud._left mirrors the run controls - joystick zone becomes the

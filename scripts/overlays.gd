@@ -762,6 +762,12 @@ func show_results(stats: Dictionary, on_retry: Callable, on_return: Callable) ->
         al.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
         al.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
         col.add_child(al)
+    var kcs: Array = stats.get("kill_chests", [])
+    if not kcs.is_empty():
+        var kl := Ui.label("KILL MILESTONE CHEST!  " + "  ".join(kcs), 24, Color("ffd23f"), 7)
+        kl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        kl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        col.add_child(kl)
     _last_stats = stats
     var cprow := Ui.hbox(10)
     cprow.alignment = BoxContainer.ALIGNMENT_CENTER
