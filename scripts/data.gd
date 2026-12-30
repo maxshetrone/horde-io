@@ -1,7 +1,7 @@
 extends RefCounted
 ## Horde!.io - all content tables (pure data + tiny helpers).
 
-const VERSION := "0.25.0"
+const VERSION := "0.26.0"
 const INK := Color("2b2140")
 const WHITE := Color("ffffff")
 const YELLOW := Color("ffd23f")
@@ -180,6 +180,13 @@ const TUTORIAL := [
     "Move with WASD / arrow keys, the left stick, or by dragging the left side of the screen.",
     "Your weapons fire automatically! Dodge enemies and grab green gems to level up and pick upgrades.",
     "Kills charge your ULTIMATE - tap the lightning button (or press Space). Shift / B dashes with brief invulnerability.",
+    "Clear stages to unlock the next one. Good luck, survivor!",
+]
+## Desktop/PC wording of the tutorial cards (no touch instructions).
+const TUTORIAL_PC := [
+    "Move with WASD / arrow keys or your gamepad's left stick.",
+    "Your weapons fire automatically! Dodge enemies and grab green gems to level up and pick upgrades.",
+    "Kills charge your ULTIMATE - press Space (or click the lightning button). Shift / B dashes with brief invulnerability.",
     "Clear stages to unlock the next one. Good luck, survivor!",
 ]
 

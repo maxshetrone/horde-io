@@ -4,6 +4,16 @@ All notable changes to Horde!.io are documented here.
 The version format is **v[major].[minor].[patch]** (current version lives in `scripts/data.gd` → `VERSION`,
 `project.godot` → `config/version`, and is shown on the title screen and Settings ▸ Data).
 
+## v0.26.0 - PC/mobile detection: mobile-only UI hidden on desktop
+
+- **Platform detection** (`Save.mobile`): native mobile builds, mobile web feature tags, or a user-agent /
+  iPadOS-touch check via JavaScriptBridge (catches iPad Safari in desktop mode).
+- **On PC/desktop browsers**: the virtual joystick and its "drag the side" hint are hidden (hint reads
+  "WASD / arrows / left stick to move"), touch/mouse-drag joystick input is disabled, the Left-handed Mode
+  setting is hidden and ignored, the landscape "rotate your device" prompt never appears, and the web
+  start screen + tutorial cards use desktop wording (no "Add to Home Screen" or touch instructions).
+- On phones/tablets nothing changes - the full mobile feature set stays active.
+
 ## v0.25.0 - Early-game batch: bounties, pacing, kill chests, daily gift
 
 - **In-run BOUNTIES**: every run rolls 2 random mini-objectives (pop N enemies / bank N coins / collect N

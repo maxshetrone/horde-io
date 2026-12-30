@@ -178,7 +178,7 @@ func hide_all() -> void:
     hide_pick()
 
 ## First-run web gate: browsers need a tap before audio can start.
-func show_web_start(on_go: Callable) -> void:
+func show_web_start(on_go: Callable, mobile_mode: bool = true) -> void:
     hide_web_start()
     _cb_web = on_go
     var box := _dim_box()
@@ -192,11 +192,14 @@ func show_web_start(on_go: Callable) -> void:
     var sub := Ui.label("tiny blobs, big hordes", 28, Color("ff9fd0"), 8)
     sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     col.add_child(sub)
-    var tip1 := Ui.label("Tap the button to wake the game up!", 26, Color.WHITE, 8)
+    var tip1 := Ui.label("Tap the button to wake the game up!" if mobile_mode else "Click the button to start!", 26, Color.WHITE, 8)
     tip1.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     tip1.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     col.add_child(tip1)
-    var tip2 := Ui.label("Sound turns on after your first tap. On a phone or tablet: Share > Add to Home Screen to play like an app (portrait).", 22, Color(1, 1, 1, 0.85), 6)
+    var tip2_txt := "Sound turns on after your first tap. On a phone or tablet: Share > Add to Home Screen to play like an app (portrait)."
+    if not mobile_mode:
+        tip2_txt = "Sound turns on after your first click. Move with WASD / arrows or a gamepad."
+    var tip2 := Ui.label(tip2_txt, 22, Color(1, 1, 1, 0.85), 6)
     tip2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     tip2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     col.add_child(tip2)
@@ -288,7 +291,7 @@ func _on_boon_pressed(idx: int) -> void:
     if _cb_boon.is_valid():
         _cb_boon.call(idx)
 
-func show_tutorial(idx: int, on_next: Callable) -> void:
+func show_tutorial(idx: int, on_next: Callable, pc_mode: bool = false) -> void:
     hide_tutorial()
     _cb_tut = on_next
     var vs := _vs()
@@ -302,7 +305,10 @@ func show_tutorial(idx: int, on_next: Callable) -> void:
     col.add_child(head)
     var tcard := Ui.panel(Color("fffdf2"), 14.0, "card")
     tcard.custom_minimum_size = Vector2(560.0, 170.0)
-    var tl := _dark(str(D.TUTORIAL[clampi(idx, 0, D.TUTORIAL.size() - 1)]), 24, Color("2b2140"))
+    var ttxt: String = str(D.TUTORIAL[clampi(idx, 0, D.TUTORIAL.size() - 1)])
+    if pc_mode and D.TUTORIAL_PC.size() == D.TUTORIAL.size():
+        ttxt = str(D.TUTORIAL_PC[clampi(idx, 0, D.TUTORIAL_PC.size() - 1)])
+    var tl := _dark(ttxt, 24, Color("2b2140"))
     tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     tl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

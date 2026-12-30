@@ -77,7 +77,9 @@ original.
   and clipboard **save export/import** (Settings ▸ Data).
 - **Mobile web ready:** the browser build blocks page scroll/pinch/zoom, uses swipe scrolling in menus
   (press-hold-swipe, no scrollbar), a one-finger virtual joystick in runs, a landscape "rotate your
-  device" prompt, and is installable as a PWA with an add-to-home-screen hint.
+  device" prompt, and is installable as a PWA with an add-to-home-screen hint. On PC/desktop the game
+  detects the platform and hides the touch-only UI (joystick, left-handed mode, rotate prompt, mobile
+  hints) automatically.
 - **Offline cheats panel** (`~`): god mode, one-hit kills, multipliers, unlock-all, upgrade browser and more.
 
 ## Controls

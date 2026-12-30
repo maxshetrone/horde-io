@@ -2093,15 +2093,19 @@ func _build_settings() -> void:
         apb.pressed.connect(_toggle_setting.bind("auto_pick", not apk))
         body.add_child(apb)
         body.add_child(_dark("Auto-pick: level-up cards are picked for you (handy deep in Overdrive).", 16, Color("5a4a7a")))
-        var lh: bool = bool(Save.setting("left_handed", false))
-        var lhb := Ui.button("Left-handed Mode: %s" % ("ON" if lh else "OFF"), Color("4caf50") if lh else Color("8a9bb8"), 420.0, 86.0, 26)
-        lhb.pressed.connect(_toggle_setting.bind("left_handed", not lh))
-        body.add_child(lhb)
+        if Save.mobile:
+            var lh: bool = bool(Save.setting("left_handed", false))
+            var lhb := Ui.button("Left-handed Mode: %s" % ("ON" if lh else "OFF"), Color("4caf50") if lh else Color("8a9bb8"), 420.0, 86.0, 26)
+            lhb.pressed.connect(_toggle_setting.bind("left_handed", not lh))
+            body.add_child(lhb)
         var lf: bool = bool(Save.setting("low_fx", false))
         var lfb := Ui.button("Effects: %s" % ("Low" if lf else "Full"), Color("ffb03c") if lf else Color("4caf50"), 420.0, 86.0, 26)
         lfb.pressed.connect(_toggle_setting.bind("low_fx", not lf))
         body.add_child(lfb)
-        body.add_child(_dark("Left-handed: joystick right, ult/dash left. Effects Low cuts particles for weaker phones.", 16, Color("5a4a7a")))
+        if Save.mobile:
+            body.add_child(_dark("Left-handed: joystick right, ult/dash left. Effects Low cuts particles for weaker phones.", 16, Color("5a4a7a")))
+        else:
+            body.add_child(_dark("Effects Low cuts particles for weaker devices.", 16, Color("5a4a7a")))
         body.add_child(_dark("Vibration needs a gamepad. Fixed joystick stays at the bottom-left; dynamic appears where you touch.", 16, Color("5a4a7a")))
         body.add_child(_dark("Move: WASD / arrows / left stick / drag. Pause: Esc or P. Fullscreen: F11. Ultimate: Space.", 18, Color("5a4a7a")))
     elif settings_tab == "keys":

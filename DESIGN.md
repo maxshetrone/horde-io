@@ -170,6 +170,19 @@ cloud_puff / sky_balloon / wind_vane / kite_stack and the THUNDER TROUBLE! bolt-
 boss is the new Kite Drake. Unlock is purely coin-gated. Once Mycelium Core is cleared, every stage's card gains an
 ASC picker (see below).
 
+## v0.26.0 - PC/mobile detection (log 26.x)
+
+- `Save.mobile` (detected in Save._ready via `_detect_mobile()`): OS.has_feature("mobile") |
+  web_android/web_ios | JavaScriptBridge UA check (Android/iPhone/iPad/iPod) + iPadOS desktop-mode
+  fallback (Macintosh UA + maxTouchPoints > 1).
+- PC paths gated by `Save.mobile`: hud hides joy_base/joy_knob + disables the pointer joystick input,
+  `_left` forced false and the Settings left-handed toggle hidden, hint label switches to
+  "WASD / arrows / left stick to move"; main._update_orientation_prompt returns early (no rotate prompt
+  on desktop); overlays.show_web_start(on_go, mobile_mode) + show_tutorial(idx, cb, pc_mode) pick PC text
+  (D.TUTORIAL_PC added). Low-effects toggle stays on PC (useful on weak devices).
+- Selftest log 26.x: 26.1-26.5 (desktop detection, PC tutorial text, PC run hides joystick/ignores
+  left-handed/ignores touch, mobile run keeps them, PC text overlays build) - 276 checks.
+
 ## v0.25.0 - early-game batch: bounties, pacing, kill chests, daily gift (log 25.x)
 
 - IN-RUN BOUNTIES: `D.BOUNTY_TEMPLATES` (kills/coins/gems/props/elites); `run._init_bounties` rolls 2 per

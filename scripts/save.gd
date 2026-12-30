@@ -9,15 +9,35 @@ var dirty := false
 var _save_t := 0.0
 var selftest := false
 var corrupt_backups := 0
+## True when running on a phone/tablet (native or mobile browser) - gates the touch-only UI.
+var mobile := false
 
 func _ready() -> void:
     process_mode = Node.PROCESS_MODE_ALWAYS
     var args := OS.get_cmdline_user_args()
     selftest = args.has("--selftest")
+    mobile = _detect_mobile()
     if selftest:
         DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://selftest"))
         path = "user://selftest/save.json"
     data = defaults()
+
+## Phones/tablets: native mobile builds, mobile web feature tags, or (for iPadOS Safari in
+## desktop-mode) a mobile user agent / Mac + touch points check via JavaScriptBridge.
+static func _detect_mobile() -> bool:
+    if OS.has_feature("mobile"):
+        return true
+    if OS.has_feature("web_android") or OS.has_feature("web_ios"):
+        return true
+    if OS.has_feature("web") and Engine.has_singleton("JavaScriptBridge"):
+        var jb = Engine.get_singleton("JavaScriptBridge")
+        if jb != null:
+            var ua: String = str(jb.call("eval", "navigator.userAgent || ''"))
+            if ua.contains("Android") or ua.contains("iPhone") or ua.contains("iPad") or ua.contains("iPod"):
+                return true
+            if ua.contains("Macintosh") and float(jb.call("eval", "navigator.maxTouchPoints || 0")) > 1.0:
+                return true
+    return false
 
 func _process(delta: float) -> void:
     if dirty:

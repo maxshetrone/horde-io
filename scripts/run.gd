@@ -693,7 +693,9 @@ func _physics_process(delta: float) -> void:
 	if boss_delay > 0.0:
 		boss_delay = maxf(0.0, boss_delay - delta)
 	_check_boss_spawn()
-	var mv := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	var mv := Vector2.ZERO
+	if not Save.selftest:
+		mv = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if hud != null:
 		mv += hud.move_vector()
 	player.update(delta, mv)

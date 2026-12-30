@@ -111,7 +111,7 @@ func _build() -> void:
     _H = vs.y
     var W := _W
     var H := _H
-    _left = bool(Save.setting("left_handed", false))
+    _left = Save.mobile and bool(Save.setting("left_handed", false))
     vig_rect = ColorRect.new()
     vig_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
     var vsh := Shader.new()
@@ -282,7 +282,13 @@ func _build() -> void:
     joy_knob = Ui.tex_rect(Sp.kit("joystick_knob"), 78.0)
     root.add_child(joy_knob)
     _reset_stick_ui()
-    hint_lbl = Ui.label("WASD / drag the %s side to move" % ("right" if _left else "left"), 20, Color(1, 1, 1, 0.9), 6)
+    if not Save.mobile:
+        joy_base.visible = false
+        joy_knob.visible = false
+    var htxt := "WASD / drag the %s side to move" % ("right" if _left else "left")
+    if not Save.mobile:
+        htxt = "WASD / arrows / left stick to move"
+    hint_lbl = Ui.label(htxt, 20, Color(1, 1, 1, 0.9), 6)
     hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     hint_lbl.position = Vector2(0, H - 46.0)
     hint_lbl.size = Vector2(W, 30)
@@ -320,6 +326,8 @@ func _drag_to(pos: Vector2) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
     if run == null or run.paused or run.state != "play":
+        return
+    if not Save.mobile:
         return
     if event is InputEventScreenTouch:
         if event.pressed and not _stick_active and _in_move_zone(event.position.x):

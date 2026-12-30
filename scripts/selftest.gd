@@ -110,6 +110,7 @@ func run_all() -> void:
     await _t_features12()
     await _t_features13()
     await _t_features14()
+    await _t_features15()
     await _t_corrupt()
     if soak:
         await _t_soak()
@@ -1498,7 +1499,7 @@ func _t_features12() -> void:
     Save.reset_progress()
     app.quit_to_title()
     await frames(2)
-    check(D.VERSION == "0.25.0" and D.HEROES.size() == 11 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 8 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 22, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22")
+    check(D.VERSION == "0.26.0" and D.HEROES.size() == 11 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 8 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 22, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22")
     check(D.HAZARDS.has("castle") and D.BIOME_MUSIC.has("castle") and D.BIOME_WEAPONS.has("castle") and str(D.STAGES[21]["biome"]) == "castle" and int(D.STAGES[21]["tile_row"]) == 8 and str(D.STAGES[21]["bosses"][2]) == "phantom_king", "23.2", "castle biome: hazard, music, pool, tile row 8, Phantom King final boss")
     check(Save.stage_requirement("castle_crypt") == "Sky Citadel", "23.3", "Castle Crypt requires clearing Sky Citadel")
     Save.data["stages"]["best"]["mycelium_core"] = {"cleared": true, "best_time": 100.0}
@@ -1705,6 +1706,7 @@ func _t_features13() -> void:
     app.quit_to_title()
     await frames(2)
     Save.set_setting("low_fx", false)
+    Save.mobile = true
     Save.set_setting("left_handed", true)
     app.start_run({"no_boon": true, "stage": "clover_park", "mutators": [], "asc": 0, "medal": 0})
     await frames(6)
@@ -1724,6 +1726,7 @@ func _t_features13() -> void:
     check(mirrored and stick_ok, "24.7", "left-handed mode mirrors the joystick zone + buttons")
     app.quit_to_title()
     await frames(2)
+    Save.mobile = false
     Save.set_setting("left_handed", false)
     app.overlays.show_rotate_prompt()
     var rot_on: bool = app.overlays.state() == "rotate"
@@ -1782,6 +1785,49 @@ func _t_features14() -> void:
     var gave: bool = (kind == "coins" and Save.coins() == dg_c0 + int(rw.get("coins", 0))) or (kind == "trinket" and Save.data["trinkets"]["unlocked"].size() >= 1)
     check(dg_av and gave and int(rw.get("streak", 0)) == 1, "25.10", "daily gift pays once per day (%s)" % kind)
     check(not Save.daily_gift_available() and Save.claim_daily_gift().is_empty(), "25.11", "daily gift cannot be claimed twice on the same day")
+    Save.reset_progress()
+
+## Log 26.x: v0.26.0 - platform detection strips mobile-only UI on PC.
+func _t_features15() -> void:
+    Save.reset_progress()
+    app.quit_to_title()
+    await frames(2)
+    check(not Save.mobile and not Save._detect_mobile(), "26.1", "desktop run detected as PC (no mobile UI)")
+    check(D.TUTORIAL_PC.size() == D.TUTORIAL.size() and str(D.TUTORIAL_PC[0]).contains("WASD") and str(D.TUTORIAL[0]) != str(D.TUTORIAL_PC[0]), "26.2", "PC tutorial text variant exists")
+    Save.set_setting("left_handed", true)
+    app.start_run({"no_boon": true, "stage": "clover_park", "mutators": [], "asc": 0, "medal": 0})
+    await frames(6)
+    var run = app.run
+    run.hazard_t = 9999.0
+    run.boss_kill_targets = [9999990, 9999990, 9999990]
+    var pc_ok: bool = (not run.hud.joy_base.visible) and (not run.hud._left) and str(run.hud.hint_lbl.text).contains("WASD")
+    var tev := InputEventScreenTouch.new()
+    tev.index = 0
+    tev.pressed = true
+    tev.position = Vector2(120.0, 900.0)
+    run.hud._unhandled_input(tev)
+    var no_stick: bool = not run.hud._stick_active
+    check(pc_ok and no_stick, "26.3", "PC run: joystick UI hidden, left-handed ignored, touch-drag disabled")
+    app.quit_to_title()
+    await frames(2)
+    Save.mobile = true
+    app.start_run({"no_boon": true, "stage": "clover_park", "mutators": [], "asc": 0, "medal": 0})
+    await frames(6)
+    var run2 = app.run
+    var mob_ok: bool = run2.hud.joy_base.visible and run2.hud._left and str(run2.hud.hint_lbl.text).contains("drag")
+    check(mob_ok, "26.4", "mobile run: joystick UI + left-handed mirror + touch hint active")
+    app.quit_to_title()
+    await frames(2)
+    Save.mobile = false
+    Save.set_setting("left_handed", false)
+    app.overlays.show_web_start(Callable(), false)
+    var ws_ok: bool = app.overlays.state() == "webstart"
+    app.overlays.hide_web_start()
+    app.overlays.show_tutorial(0, Callable(), true)
+    var tut_pc: bool = app.overlays.state() == "tutorial"
+    app.overlays.hide_tutorial()
+    check(ws_ok and tut_pc, "26.5", "PC text variants of the web start gate + tutorial build cleanly")
+    app.goto("title")
     Save.reset_progress()
 
 func _t_corrupt() -> void:

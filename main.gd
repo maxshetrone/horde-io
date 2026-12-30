@@ -44,7 +44,7 @@ func _ready() -> void:
         goto("title")
         if OS.has_feature("web"):
             overlays.visible = true
-            overlays.show_web_start(_on_web_start)
+            overlays.show_web_start(_on_web_start, Save.mobile)
     _update_orientation_prompt()
 
 func input_setup() -> void:
@@ -173,7 +173,7 @@ var _rotate_paused := false
 ## Horde!.io is a portrait game: show a "rotate your device" prompt in landscape and pause
 ## a live run while it is up.
 func _update_orientation_prompt() -> void:
-    if selftest_mode or overlays == null:
+    if selftest_mode or overlays == null or not Save.mobile:
         return
     var vs := get_viewport().get_visible_rect().size
     var land := vs.x > vs.y * 1.08
@@ -363,7 +363,7 @@ func _maybe_tutorial(force: bool = false) -> bool:
             return false
     tut_i = 0
     overlays.visible = true
-    overlays.show_tutorial(0, _on_tutorial_next)
+    overlays.show_tutorial(0, _on_tutorial_next, not Save.mobile)
     if run != null:
         run.set_paused(true)
     return true
@@ -376,7 +376,7 @@ func _on_tutorial_next() -> void:
         if run != null and run.state == "play":
             run.set_paused(false)
         return
-    overlays.show_tutorial(tut_i, _on_tutorial_next)
+    overlays.show_tutorial(tut_i, _on_tutorial_next, not Save.mobile)
 
 func _on_joy_button(jb: int) -> void:
     var odo: String = overlays.state()
