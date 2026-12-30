@@ -136,7 +136,16 @@ func toggle_fullscreen() -> void:
     await get_tree().process_frame
     _on_window_size()
 
+var _resize_pending := false
+
+## Mobile browsers fire a flurry of resize events (URL bar, rotation) - coalesce them into
+## one rebuild ~150 ms after the last one so the screen doesn't flicker/rebuild repeatedly.
 func _on_window_size() -> void:
+    if _resize_pending:
+        return
+    _resize_pending = true
+    await get_tree().create_timer(0.15).timeout
+    _resize_pending = false
     if cur_screen == "run" and run != null:
         if run.hud != null:
             run.hud.rebuild()

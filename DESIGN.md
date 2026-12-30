@@ -170,6 +170,19 @@ cloud_puff / sky_balloon / wind_vane / kite_stack and the THUNDER TROUBLE! bolt-
 boss is the new Kite Drake. Unlock is purely coin-gated. Once Mycelium Core is cleared, every stage's card gains an
 ASC picker (see below).
 
+## v0.23.1 - mobile web polish (log 23.1)
+
+- `html/head_include` on the Web export: mobile viewport meta + CSS (`touch-action: none`,
+  `overscroll-behavior: none`, `overflow: hidden`, no tap-highlight/selection/callout) + JS guards
+  (context menu + iOS gesturestart). Stops the browser page from scrolling/zooming instead of the game.
+- `input_devices/pointing/emulate_mouse_from_touch=false` - one touch no longer produces a second
+  emulated mouse event (fixes the virtual joystick fighting its own mouse handler on phones).
+- `ScrollContainer.scroll_deadzone = 16` in `screens._scroll` + per-screen scroll memory
+  (`_saved_scroll`, restored two frames after a rebuild) - taps press buttons, drags scroll, and
+  window-size rebuilds no longer snap menus back to the top.
+- `main._on_window_size` debounced (~150 ms) so URL-bar/rotation resize flurries rebuild once.
+- Title screen: on-screen FULLSCREEN button (mobile has no F11).
+
 ## v0.23.0 - fusion, castle biome, rule-changing Asc, sandbox, keybinds (log 23.x)
 
 - VERSIONING: `D.VERSION` ("0.23.0"), `config/version`, `CHANGELOG.md` - semver v[major].[minor].[patch].

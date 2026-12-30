@@ -67,8 +67,11 @@ original.
   **4 blood pacts** (Blood / Glass / Greed / Frenzy), mystery events (run peddler, rift surge, shrines,
   treasure goblin, gambler's dice, cursed chests), gift chests, revives and per-hero ultimates.
 - **Comfort & accessibility:** keyboard, mouse-drag / touch virtual joystick and gamepad; **key rebinding**
-  (Settings ▸ Keys), text scaling, colorblind palette, reduce-flashing mode, hint toggle, fullscreen,
-  auto-pause on focus loss and clipboard **save export/import** (Settings ▸ Data).
+  (Settings ▸ Keys), text scaling, colorblind palette, reduce-flashing mode, hint toggle, fullscreen
+  (F11 or the title-screen button), auto-pause on focus loss and clipboard **save export/import**
+  (Settings ▸ Data).
+- **Mobile web ready:** the browser build blocks page scroll/pinch/zoom, uses deadzone touch scrolling in
+  menus, a one-finger virtual joystick in runs, and is installable as a PWA.
 - **Offline cheats panel** (`~`): god mode, one-hit kills, multipliers, unlock-all, upgrade browser and more.
 
 ## Controls

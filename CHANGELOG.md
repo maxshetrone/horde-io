@@ -4,6 +4,23 @@ All notable changes to Horde!.io are documented here.
 The version format is **v[major].[minor].[patch]** (current version lives in `scripts/data.gd` → `VERSION`,
 `project.godot` → `config/version`, and is shown on the title screen and Settings ▸ Data).
 
+## v0.23.1 - Mobile web fixes
+
+- **Menu scrolling fixed on phones**: the browser page can no longer scroll/pinch/zoom or fire
+  pull-to-refresh - the exported `index.html` now gets a mobile CSS/meta block via `html/head_include`
+  (`touch-action: none`, `overscroll-behavior: none`, `overflow: hidden`, no tap highlight, no long-press
+  context menu / iOS gesture-zoom).
+- **Touch taps vs. scrolls**: menu ScrollContainers got a 16px touch `scroll_deadzone`, so a wobbling tap
+  presses the button instead of scrolling. Scroll positions are remembered per screen and survive rebuilds
+  (window resize / fullscreen / rotation).
+- **Resize storms coalesced**: `main._on_window_size` is debounced (~150 ms), so the browser URL bar
+  sliding away or a rotation no longer rebuilds the screen several times (which used to snap menus back
+  to the top - the "can't scroll, acts weird" behavior).
+- **No more double input on touch**: `pointing/emulate_mouse_from_touch` is now `false`, so a touch no
+  longer fires a second emulated mouse event (this was breaking the in-run virtual joystick and
+  double-firing menu buttons on mobile web).
+- **On-screen FULLSCREEN button** on the title screen (phones have no F11 key).
+
 ## v0.23.0 - Content & infrastructure update
 
 ### New content

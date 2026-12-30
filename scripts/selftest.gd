@@ -1495,7 +1495,7 @@ func _t_features12() -> void:
     Save.reset_progress()
     app.quit_to_title()
     await frames(2)
-    check(D.VERSION == "0.23.0" and D.HEROES.size() == 11 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 8 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 22, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22")
+    check(D.VERSION == "0.23.1" and D.HEROES.size() == 11 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 8 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 22, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22")
     check(D.HAZARDS.has("castle") and D.BIOME_MUSIC.has("castle") and D.BIOME_WEAPONS.has("castle") and str(D.STAGES[21]["biome"]) == "castle" and int(D.STAGES[21]["tile_row"]) == 8 and str(D.STAGES[21]["bosses"][2]) == "phantom_king", "23.2", "castle biome: hazard, music, pool, tile row 8, Phantom King final boss")
     check(Save.stage_requirement("castle_crypt") == "Sky Citadel", "23.3", "Castle Crypt requires clearing Sky Citadel")
     Save.data["stages"]["best"]["mycelium_core"] = {"cleared": true, "best_time": 100.0}

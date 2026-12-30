@@ -21,6 +21,10 @@ var boss_pick_idx := 0
 var rebinding := ""
 var _keys_msg := ""
 var _save_msg := ""
+var _cur_scroll: ScrollContainer = null
+var _saved_scroll := {}
+var _scroll_restore_t := -1
+var _scroll_restore_val := 0
 var sb_stage_i := 0
 var sb_hero_i := 0
 var sb_weapon_i := 0
@@ -63,9 +67,20 @@ func _vs() -> Vector2:
     return get_viewport().get_visible_rect().size
 
 func _clear() -> void:
+    if _cur_scroll != null and is_instance_valid(_cur_scroll) and cur != "":
+        _saved_scroll[cur] = _cur_scroll.scroll_vertical
+    _cur_scroll = null
     for c in content.get_children():
         content.remove_child(c)
         c.queue_free()
+
+## Applies a remembered scroll position a couple of frames after a rebuild (containers
+## need one layout pass before scroll_vertical sticks).
+func _process(_delta: float) -> void:
+    if _scroll_restore_t > 0:
+        _scroll_restore_t -= 1
+        if _scroll_restore_t == 0 and _cur_scroll != null and is_instance_valid(_cur_scroll):
+            _cur_scroll.scroll_vertical = _scroll_restore_val
 
 func show_screen(name: String) -> void:
     if name != "items":
@@ -140,7 +155,13 @@ func _scroll(y: float, bottom_pad: float = 24.0) -> ScrollContainer:
     sc.position = Vector2(18, y)
     sc.size = Vector2(vs.x - 36.0, vs.y - y - bottom_pad)
     sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+    # Touch deadzone: a tap with a slightly wobbling finger must press the button, not scroll.
+    sc.scroll_deadzone = 16
     content.add_child(sc)
+    _cur_scroll = sc
+    if _saved_scroll.has(cur) and int(_saved_scroll[cur]) > 0:
+        _scroll_restore_val = int(_saved_scroll[cur])
+        _scroll_restore_t = 2
     return sc
 
 func _open_settings_cheats() -> void:
@@ -209,6 +230,12 @@ func _build_title() -> void:
     ph.add_child(Ui.label(str(Save.coins()), 26, Color.WHITE, 7))
     pill.add_child(ph)
     content.add_child(pill)
+    var fsb := Ui.button("FULLSCREEN", Color("4fa3f7"), 214.0, 56.0, 15)
+    fsb.position = Vector2(14, 16)
+    fsb.size = Vector2(214.0, 56.0)
+    fsb.pressed.connect(_title_fullscreen)
+    Ui.tip(fsb, "Toggle fullscreen (F11 on desktop)")
+    content.add_child(fsb)
     var ver := Ui.label("v%s - offline build" % D.VERSION, 18, Color(1, 1, 1, 0.9), 5)
     ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     ver.position = Vector2(0, H - 40.0)
@@ -224,6 +251,10 @@ func _build_title() -> void:
     quit_b.size = Vector2(240.0, 72.0)
     quit_b.pressed.connect(_quit_pressed)
     content.add_child(quit_b)
+
+func _title_fullscreen() -> void:
+    Audio.play("click")
+    app.toggle_fullscreen()
 
 func _quit_pressed() -> void:
     Audio.play("back")
