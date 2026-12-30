@@ -11,7 +11,7 @@ every sprite is hand-authored SVG and every sound is synthesized at runtime.
 ![Language](https://img.shields.io/badge/language-GDScript%20100%25-2ec4b6)
 ![Platform](https://img.shields.io/badge/runs%20in-the%20browser%20%2B%20desktop-9b5de5)
 
-[**▶ Play in your browser**](https://YOUR-USERNAME.github.io/horde-io/) · [Controls](#controls) · [Run locally](#run-locally) · [Design doc](DESIGN.md)
+[**▶ Play in your browser**](https://maxshetrone.github.io/horde-io/) · [Controls](#controls) · [Run locally](#run-locally) · [Design doc](DESIGN.md)
 
 </div>
 
