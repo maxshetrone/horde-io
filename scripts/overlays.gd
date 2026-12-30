@@ -16,6 +16,7 @@ var boon_box: Control
 var tutorial_box: Control
 var pick_box: Control
 var webstart_box: Control
+var rotate_box: Control
 var _cb_web: Callable
 var _cb_pick2: Callable
 var _cb_skip2: Callable
@@ -96,6 +97,8 @@ func _count_to(lbl: Label, target: float, prefix: String = "", suffix: String = 
     tw.tween_method(func(v: float): lbl.text = prefix + str(int(round(v))) + suffix, 0.0, target, 0.55).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 
 func state() -> String:
+    if rotate_box != null:
+        return "rotate"
     if webstart_box != null:
         return "webstart"
     if levelup_box != null:
@@ -193,7 +196,7 @@ func show_web_start(on_go: Callable) -> void:
     tip1.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     tip1.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     col.add_child(tip1)
-    var tip2 := Ui.label("Sound turns on after your first tap. On a phone, play in portrait.", 22, Color(1, 1, 1, 0.85), 6)
+    var tip2 := Ui.label("Sound turns on after your first tap. On a phone or tablet: Share > Add to Home Screen to play like an app (portrait).", 22, Color(1, 1, 1, 0.85), 6)
     tip2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     tip2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     col.add_child(tip2)
@@ -214,6 +217,28 @@ func hide_web_start() -> void:
     if webstart_box != null:
         webstart_box.queue_free()
         webstart_box = null
+
+## Landscape guard: Horde!.io is a portrait game - ask the player to rotate the device.
+func show_rotate_prompt() -> void:
+    if rotate_box != null:
+        return
+    var box := _dim_box()
+    var col := Ui.vbox(14)
+    col.position = Vector2(_vs().x * 0.5 - 300.0, _vs().y * 0.5 - 140.0)
+    col.size = Vector2(600, 280)
+    box.add_child(col)
+    var l1 := Ui.label("ROTATE YOUR DEVICE", 52, Color("ffd23f"), 16)
+    l1.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    col.add_child(l1)
+    var l2 := Ui.label("Horde!.io plays in portrait", 30, Color.WHITE, 8)
+    l2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    col.add_child(l2)
+    rotate_box = box
+
+func hide_rotate_prompt() -> void:
+    if rotate_box != null:
+        rotate_box.queue_free()
+        rotate_box = null
 
 # ------------------------------------------------------------ boons / tutorial
 func show_boon(choices: Array, on_pick: Callable) -> void:

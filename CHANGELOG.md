@@ -4,6 +4,31 @@ All notable changes to Horde!.io are documented here.
 The version format is **v[major].[minor].[patch]** (current version lives in `scripts/data.gd` → `VERSION`,
 `project.godot` → `config/version`, and is shown on the title screen and Settings ▸ Data).
 
+## v0.24.0 - Left-handed mode, landscape guard, Warden, pet abilities & more
+
+- **Left-handed mode** (Settings ▸ Game): mirrors the run controls - the virtual joystick covers the right
+  64% of the screen, the ult/dash buttons move to the left, and the hint text flips.
+- **Landscape handling**: when the device is held sideways a "ROTATE YOUR DEVICE" prompt appears over menus
+  and runs (a live run auto-pauses while it is up and resumes when you rotate back).
+- **Low effects toggle** (Settings ▸ Game ▸ Effects: Full/Low): cuts particle burst counts to about a third
+  for weaker phones - telegraph rings, damage numbers and critical feedback stay intact.
+- **Install-as-app hint**: the first-run web screen now mentions Share ▸ Add to Home Screen.
+- **4 more weapon fusions (12 total - every weapon now has a fusion recipe!)**: Honey Bombard (Acorn Lobber +
+  Bee Buddy), Scald Geyser (Drip Sprinkler + Tea Kettle), Thunder Comet (Comet Caller + Bolt Caster),
+  Storm Blades (Shuriken + Storm Kite).
+- **Enemy #14 "Warden"** (new shielder AI): strafes at a distance and projects a barrier - nearby enemies
+  take 45% less damage while it lives (the Warden itself is unshielded). Joins castle stages 20-22.
+- **Pet abilities**: every companion now has a periodic active, scaling with pet level - Pip's Pup fetches
+  nearby gems, Coin Cat drops coins, Night Owl hurls orbs, Buzz Buddy stings/slows, Rebirth Ghost heals,
+  Master Dragon breathes fire. Shown in the Heroes-screen companion card.
+- **4 new achievements (53 total)**: Fusion Master, Pact Bearer (all 4 blood pacts in one run),
+  Fifteen Layers Deep (Ascension 15 clear), Mad Scientist (sandbox run).
+- **Screen transitions**: meta screens slide/fade in when navigating.
+- **Extra SFX variation**: every sound gets subtle random pitch/volume variation; new "fusion" fanfare.
+- **Balance pass**: early stage boss-kill thresholds lowered ~15-20% (Clover Park 600/1700/4200,
+  Brick Boulevard 800/2200/5200, Sunny Dunes 960/2600/6100) so early progression flows faster into the
+  late-game loop.
+
 ## v0.23.2 - Swipe scrolling, no scrollbar
 
 - **Press-hold-swipe scrolling everywhere**: drag any menu list up/down with a finger (or mouse) to

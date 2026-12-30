@@ -45,6 +45,7 @@ func _ready() -> void:
         if OS.has_feature("web"):
             overlays.visible = true
             overlays.show_web_start(_on_web_start)
+    _update_orientation_prompt()
 
 func input_setup() -> void:
     _bind_move("move_left", _keys_or("move_left", [KEY_A, KEY_LEFT]), JOY_BUTTON_DPAD_LEFT, JOY_AXIS_LEFT_X, -1.0)
@@ -151,6 +152,33 @@ func _on_window_size() -> void:
             run.hud.rebuild()
     elif cur_screen != "run" and screens != null and screens.cur != "":
         screens.show_screen(screens.cur)
+    _update_orientation_prompt()
+
+var _rotate_paused := false
+
+## Horde!.io is a portrait game: show a "rotate your device" prompt in landscape and pause
+## a live run while it is up.
+func _update_orientation_prompt() -> void:
+    if selftest_mode or overlays == null:
+        return
+    var vs := get_viewport().get_visible_rect().size
+    var land := vs.x > vs.y * 1.08
+    if land:
+        if overlays.state() != "rotate":
+            overlays.visible = true
+            overlays.show_rotate_prompt()
+            if cur_screen == "run" and run != null and run.state == "play" and not run.paused:
+                run.set_paused(true)
+                _rotate_paused = true
+    else:
+        if overlays.state() == "rotate":
+            overlays.hide_rotate_prompt()
+            if overlays.state() == "" and cur_screen != "run":
+                overlays.visible = false
+        if _rotate_paused:
+            _rotate_paused = false
+            if cur_screen == "run" and run != null and run.state == "play":
+                run.set_paused(false)
 
 # ------------------------------------------------------------ run lifecycle
 func apply_text_scale() -> void:
@@ -338,6 +366,8 @@ func _on_tutorial_next() -> void:
 
 func _on_joy_button(jb: int) -> void:
     var odo: String = overlays.state()
+    if odo == "rotate":
+        return
     if jb == JOY_BUTTON_START:
         if odo == "" and cur_screen == "run":
             _on_pause_pressed()
@@ -385,6 +415,9 @@ func _unhandled_input(event: InputEvent) -> void:
         var odo: String = overlays.state()
         if odo == "webstart":
             _on_web_start()
+            get_viewport().set_input_as_handled()
+            return
+        if odo == "rotate":
             get_viewport().set_input_as_handled()
             return
         if k == KEY_F11:

@@ -41,6 +41,7 @@ var _lmax := PackedFloat32Array()
 var _lnext := 0
 
 var font: Font
+var low_fx := false
 var warn_tex: Texture2D
 var ring_tex: Texture2D
 var glow_tex: Texture2D
@@ -99,6 +100,8 @@ func set_font(f: Font) -> void:
         l.add_theme_font_override("font", f)
 
 func burst(x: float, y: float, color: Color, n: int = 7, speed: float = 170.0, size: float = 0.32, tex: String = "spark") -> void:
+    if low_fx:
+        n = maxi(1, n / 3)
     for k in n:
         var i := _pnext
         _pnext = (_pnext + 1) % MAXP

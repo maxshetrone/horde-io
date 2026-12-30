@@ -5,8 +5,8 @@ extends RefCounted
 const SHEETS := {
     "heroes": {"path": "res://assets/sprites/heroes.svg", "cols": 11, "rows": 3, "anchor": Vector2(0.5, 0.86), "scale": 0.62,
         "names": ["pip", "bramble", "volt", "mochi", "boulder", "nyx", "honey", "dizzy", "splash", "widget", "boo"]},
-    "monsters": {"path": "res://assets/sprites/monsters.svg", "cols": 13, "rows": 1, "anchor": Vector2(0.5, 0.85), "scale": 1.0,
-        "names": ["wobble", "grump", "zippy", "spitter", "kaboom", "splitter", "mini", "chonk", "shell", "medic", "goblin", "mama", "bumper"]},
+    "monsters": {"path": "res://assets/sprites/monsters.svg", "cols": 14, "rows": 1, "anchor": Vector2(0.5, 0.85), "scale": 1.0,
+        "names": ["wobble", "grump", "zippy", "spitter", "kaboom", "splitter", "mini", "chonk", "shell", "medic", "goblin", "mama", "bumper", "warden"]},
     "bosses": {"path": "res://assets/sprites/bosses.svg", "cols": 8, "rows": 1, "anchor": Vector2(0.5, 0.88), "scale": 1.0,
         "names": ["king_wobble", "conezilla", "dune_maw", "slush_king", "magma_golem", "boom_cloud", "kite_drake", "phantom_king"]},
     "items": {"path": "res://assets/sprites/items.svg", "cols": 10, "rows": 3, "anchor": Vector2(0.5, 0.5), "scale": 1.0,

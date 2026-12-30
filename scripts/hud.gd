@@ -61,6 +61,16 @@ var _last_bombs := -1
 var _hurt_t := 0.0
 var _W := 720.0
 var _H := 1280.0
+var _left := false
+
+func _fixed_center() -> Vector2:
+    return Vector2((_W - 24.0 - 95.0) if _left else (24.0 + 95.0), _H - 238.0 + 95.0)
+
+## Left-handed mode mirrors the touch zones: joystick on the right, buttons on the left.
+func _in_move_zone(x: float) -> bool:
+    if _left:
+        return x > _W * 0.36
+    return x < _W * 0.64
 
 func setup(run_ref) -> void:
     run = run_ref
@@ -98,6 +108,7 @@ func _build() -> void:
     _H = vs.y
     var W := _W
     var H := _H
+    _left = bool(Save.setting("left_handed", false))
     vig_rect = ColorRect.new()
     vig_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
     var vsh := Shader.new()
@@ -167,25 +178,25 @@ func _build() -> void:
     pause_btn.pressed.connect(_on_pause)
     root.add_child(pause_btn)
     ult_btn = Ui.icon_button("btn_round", "w_zap", 88.0, 88.0, Color(0.72, 0.75, 0.85))
-    ult_btn.position = Vector2(W - 108.0, H - 230.0)
+    ult_btn.position = Vector2(20.0 if _left else W - 108.0, H - 230.0)
     ult_btn.size = Vector2(88.0, 88.0)
     ult_btn.focus_mode = Control.FOCUS_NONE
     ult_btn.pressed.connect(_on_ult)
     root.add_child(ult_btn)
     ult_lbl = Ui.label("0%", 22, Color.WHITE, 6)
     ult_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    ult_lbl.position = Vector2(W - 118.0, H - 140.0)
+    ult_lbl.position = Vector2(10.0 if _left else W - 118.0, H - 140.0)
     ult_lbl.size = Vector2(108, 28)
     root.add_child(ult_lbl)
     dash_btn = Ui.icon_button("btn_round", "p_boots", 66.0, 66.0, Color(0.72, 0.75, 0.85))
-    dash_btn.position = Vector2(W - 97.0, H - 314.0)
+    dash_btn.position = Vector2(31.0 if _left else W - 97.0, H - 314.0)
     dash_btn.size = Vector2(66.0, 66.0)
     dash_btn.focus_mode = Control.FOCUS_NONE
     dash_btn.pressed.connect(_on_dash)
     root.add_child(dash_btn)
     dash_lbl = Ui.label("DASH", 15, Color.WHITE, 5)
     dash_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    dash_lbl.position = Vector2(W - 119.0, H - 252.0)
+    dash_lbl.position = Vector2(9.0 if _left else W - 119.0, H - 252.0)
     dash_lbl.size = Vector2(110, 22)
     root.add_child(dash_lbl)
     boss_box = Control.new()
@@ -263,7 +274,7 @@ func _build() -> void:
     joy_knob = Ui.tex_rect(Sp.kit("joystick_knob"), 78.0)
     root.add_child(joy_knob)
     _reset_stick_ui()
-    hint_lbl = Ui.label("WASD / drag the left side to move", 20, Color(1, 1, 1, 0.9), 6)
+    hint_lbl = Ui.label("WASD / drag the %s side to move" % ("right" if _left else "left"), 20, Color(1, 1, 1, 0.9), 6)
     hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     hint_lbl.position = Vector2(0, H - 46.0)
     hint_lbl.size = Vector2(W, 30)
@@ -281,7 +292,7 @@ func _on_dash() -> void:
         run.try_dash()
 
 func _reset_stick_ui() -> void:
-    var base_pos := Vector2(24.0, _H - 238.0)
+    var base_pos := Vector2((_W - 24.0 - 190.0) if _left else 24.0, _H - 238.0)
     joy_base.position = base_pos
     joy_base.size = Vector2(190.0, 190.0)
     joy_knob.position = base_pos + Vector2(95.0 - 39.0, 95.0 - 39.0)
@@ -302,13 +313,12 @@ func _drag_to(pos: Vector2) -> void:
 func _unhandled_input(event: InputEvent) -> void:
     if run == null or run.paused or run.state != "play":
         return
-    var left_limit := _W * 0.64
     if event is InputEventScreenTouch:
-        if event.pressed and not _stick_active and event.position.x < left_limit:
+        if event.pressed and not _stick_active and _in_move_zone(event.position.x):
             _stick_active = true
             _stick_id = event.index
             if str(Save.setting("joystick", "dynamic")) == "fixed":
-                _stick_center = Vector2(24.0 + 95.0, _H - 238.0 + 95.0)
+                _stick_center = _fixed_center()
                 _stick = Vector2.ZERO
                 _drag_to(event.position)
             else:
@@ -325,11 +335,11 @@ func _unhandled_input(event: InputEvent) -> void:
             _drag_to(event.position)
     elif event is InputEventMouseButton:
         if event.button_index == MOUSE_BUTTON_LEFT:
-            if event.pressed and not _stick_active and event.position.x < left_limit:
+            if event.pressed and not _stick_active and _in_move_zone(event.position.x):
                 _stick_active = true
                 _stick_id = -1
                 if str(Save.setting("joystick", "dynamic")) == "fixed":
-                    _stick_center = Vector2(24.0 + 95.0, _H - 238.0 + 95.0)
+                    _stick_center = _fixed_center()
                     _stick = Vector2.ZERO
                     _drag_to(event.position)
                 else:

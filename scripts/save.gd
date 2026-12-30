@@ -69,8 +69,9 @@ func defaults() -> Dictionary:
         "stats": {"runs": 0, "kills": 0, "coins_earned": 0, "coins_spent": 0, "boss_kills": 0,
             "elites": 0, "evolutions": 0, "chests_opened": 0, "dailies_done": 0, "best_level": 0,
             "best_od": 0, "daily_runs": 0, "chaos_clears": 0, "training_max": 0, "mastery_max": 0, "rush_wins": 0,
-            "items_owned": 0, "item_max_level": 0, "wm_max": 0, "asc_best": 0},
-        "settings": {"music": 0.8, "sfx": 0.9, "shake": true, "damage_numbers": true, "joystick": "dynamic", "chaos": false, "fullscreen": false, "vibration": true, "pet": "", "mutators": [], "tutorial_done": false, "hints": true, "text_scale": 1.0, "recent_seeds": [], "colorblind": false, "reduce_flash": false, "auto_pick": false, "keys": {}},
+            "items_owned": 0, "item_max_level": 0, "wm_max": 0, "asc_best": 0,
+            "fusions": 0, "pacts_max": 0, "sandbox_runs": 0},
+        "settings": {"music": 0.8, "sfx": 0.9, "shake": true, "damage_numbers": true, "joystick": "dynamic", "chaos": false, "fullscreen": false, "vibration": true, "pet": "", "mutators": [], "tutorial_done": false, "hints": true, "text_scale": 1.0, "recent_seeds": [], "colorblind": false, "reduce_flash": false, "auto_pick": false, "keys": {}, "left_handed": false, "low_fx": false},
         "cheats": {"god": false, "one_hit": false, "xp_mult": 1, "gold_mult": 1, "game_speed": 1.0, "unlock_all": false},
     }
 
@@ -1440,6 +1441,10 @@ func flush_run(rs: Dictionary) -> Array:
     st["elites"] = int(st["elites"]) + int(rs.get("elites", 0))
     st["best_level"] = maxi(int(st["best_level"]), int(rs.get("level", 1)))
     st["evolutions"] = int(st["evolutions"]) + int(rs.get("evolved_count", 0))
+    st["fusions"] = int(st.get("fusions", 0)) + int(rs.get("fusions", 0))
+    st["pacts_max"] = maxi(int(st.get("pacts_max", 0)), int(rs.get("pacts", 0)))
+    if rs.get("sandbox", false):
+        st["sandbox_runs"] = int(st.get("sandbox_runs", 0)) + 1
     if rs.get("win", false) and not pract:
         st["boss_kills"] = int(st["boss_kills"]) + 1
     if float(rs.get("od_time", 0.0)) > 0.0:

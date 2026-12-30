@@ -108,6 +108,7 @@ func run_all() -> void:
     await _t_features10()
     await _t_features11()
     await _t_features12()
+    await _t_features13()
     await _t_corrupt()
     if soak:
         await _t_soak()
@@ -208,7 +209,7 @@ func _t_data() -> void:
     check(bad.is_empty(), "2.1", "data + sprite manifest integrity")
     if not bad.is_empty():
         print("   bad refs: ", bad)
-    check(D.WEAPONS.size() == 24 and D.PASSIVE_ORDER.size() == 16 and D.HEROES.size() == 11 and D.STAGES.size() == 22 and D.ENEMY_ORDER.size() == 13 and D.BOSSES.size() == 8, "2.2", "content counts: 24 weapons (72 evo modes), 16 passives, 11 heroes, 22 stages, 13 enemies, 8 bosses")
+    check(D.WEAPONS.size() == 24 and D.PASSIVE_ORDER.size() == 16 and D.HEROES.size() == 11 and D.STAGES.size() == 22 and D.ENEMY_ORDER.size() == 14 and D.BOSSES.size() == 8, "2.2", "content counts: 24 weapons (72 evo modes), 16 passives, 11 heroes, 22 stages, 14 enemies, 8 bosses")
 
 
 func _t_menus() -> void:
@@ -1421,7 +1422,7 @@ func _t_features11() -> void:
     for wid in D.WEAPON_ORDER:
         if not cov.has(wid):
             all_cov = false
-    check(D.WEAPONS.size() == 24 and all_cov and D.BIOME_WEAPONS.size() == 9 and D.ENEMY_ORDER.size() == 13 and D.BOSSES.size() == 8 and D.STAGES.size() == 22 and D.HAZARDS.has("sky") and D.BIOME_MUSIC.has("sky") and D.HAZARDS.has("castle"), "22.1", "content v3: 24 weapons (72 modes), 9 pools, 13 enemies, 8 bosses, 22 stages, sky + castle biomes")
+    check(D.WEAPONS.size() == 24 and all_cov and D.BIOME_WEAPONS.size() == 9 and D.ENEMY_ORDER.size() == 14 and D.BOSSES.size() == 8 and D.STAGES.size() == 22 and D.HAZARDS.has("sky") and D.BIOME_MUSIC.has("sky") and D.HAZARDS.has("castle"), "22.1", "content v4: 24 weapons (72 modes), 9 pools, 14 enemies, 8 bosses, 22 stages, sky + castle biomes")
     Save.data["stages"]["best"]["mycelium_core"] = {"cleared": true, "best_time": 100.0}
     check(D.ASC_MAX == 15 and D.ASC_TEXT.size() == 15 and Save.asc_max_avail() == 5 and Save.asc_unlocked(), "22.2", "ascension 6-15 exists but is gated behind Sky Citadel / Throne of Shadows (cap %d)" % Save.asc_max_avail())
     for k in 4:
@@ -1485,7 +1486,7 @@ func _t_features11() -> void:
     var run2 = app.run
     run2.hazard_t = 9999.0
     check(str(run2.stage["biome"]) == "sky" and run2.hazard_kind == "bolt" and run2.weapon_pool.has("kite") and run2.weapon_pool.has("pinwheel") and run2.weapon_pool.has("tea") and int(run2.world.tile_names[0]) == 28, "22.12", "sky stage: bolt hazard, sky weapon pool, tile row 7 (first tile %d)" % int(run2.world.tile_names[0]))
-    check(D.ACH_ORDER.size() == 49 and D.ACHIEVEMENTS.has("clear_sky_citadel") and D.ACHIEVEMENTS.has("asc_10") and D.ACH_ORDER.has("asc_10") and D.ACHIEVEMENTS.has("clear_throne_shadows"), "22.13", "49 achievements incl. sky + castle clears + Asc 10")
+    check(D.ACH_ORDER.size() == 53 and D.ACHIEVEMENTS.has("clear_sky_citadel") and D.ACHIEVEMENTS.has("asc_10") and D.ACH_ORDER.has("asc_10") and D.ACHIEVEMENTS.has("clear_throne_shadows"), "22.13", "53 achievements incl. sky + castle clears + Asc 10")
     app.quit_to_title()
     await frames(2)
     Save.reset_progress()
@@ -1495,7 +1496,7 @@ func _t_features12() -> void:
     Save.reset_progress()
     app.quit_to_title()
     await frames(2)
-    check(D.VERSION == "0.23.2" and D.HEROES.size() == 11 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 8 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 22, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22")
+    check(D.VERSION == "0.24.0" and D.HEROES.size() == 11 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 8 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 22, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22")
     check(D.HAZARDS.has("castle") and D.BIOME_MUSIC.has("castle") and D.BIOME_WEAPONS.has("castle") and str(D.STAGES[21]["biome"]) == "castle" and int(D.STAGES[21]["tile_row"]) == 8 and str(D.STAGES[21]["bosses"][2]) == "phantom_king", "23.2", "castle biome: hazard, music, pool, tile row 8, Phantom King final boss")
     check(Save.stage_requirement("castle_crypt") == "Sky Citadel", "23.3", "Castle Crypt requires clearing Sky Citadel")
     Save.data["stages"]["best"]["mycelium_core"] = {"cleared": true, "best_time": 100.0}
@@ -1637,6 +1638,98 @@ func _t_features12() -> void:
         swipe_ok = app.screens._swipe_state == 2 and sc.scroll_vertical >= 95
         app.screens._swipe_state = 0
     check(bar_w <= 0.5 and swipe_ok, "23.29", "press-hold-swipe scrolls menus with the scrollbar hidden (bar %.0f px)" % bar_w)
+    app.goto("title")
+    Save.reset_progress()
+
+## Log 24.x: v0.24.0 - 4 more fusions, Warden, pet abilities, left-handed, low fx, rotate prompt, achievements.
+func _t_features13() -> void:
+    Save.reset_progress()
+    app.quit_to_title()
+    await frames(2)
+    var fcov := {}
+    for fid in D.FUSION_ORDER:
+        fcov[str(D.FUSIONS[fid]["a"])] = true
+        fcov[str(D.FUSIONS[fid]["b"])] = true
+    var all_f := true
+    for wid in D.WEAPON_ORDER:
+        if not fcov.has(wid):
+            all_f = false
+    check(D.FUSION_ORDER.size() == 12 and all_f and D.ENEMY_ORDER.has("warden") and D.ACH_ORDER.size() == 53 and D.ACHIEVEMENTS.has("fusion_master") and D.ACHIEVEMENTS.has("pact_bearer") and D.ACHIEVEMENTS.has("asc_15") and D.ACHIEVEMENTS.has("sandbox"), "24.1", "12 fusions (every weapon in one), Warden enemy, 53 achievements incl. new-system ones")
+    check(Save.defaults()["stats"].has("fusions") and Save.defaults()["stats"].has("pacts_max") and Save.defaults()["stats"].has("sandbox_runs") and Save.defaults()["settings"].has("left_handed") and Save.defaults()["settings"].has("low_fx"), "24.2", "new save keys: fusions/pacts_max/sandbox_runs + left_handed/low_fx settings")
+    app.start_run({"no_boon": true, "stage": "clover_park", "mutators": [], "asc": 0, "medal": 0})
+    await frames(6)
+    var run = app.run
+    run.hazard_t = 9999.0
+    run.boss_kill_targets = [9999990, 9999990, 9999990]
+    run.player.weapons.clear()
+    run.player._on_weapons_changed()
+    run.cheat_action("clear_wave")
+    var wi: int = run.spawn_enemy("warden", run.player.x + 200.0, run.player.y, false)
+    var wa: int = run.spawn_enemy("chonk", run.player.x + 260.0, run.player.y, false)
+    var wf: int = run.spawn_enemy("chonk", run.player.x + 520.0, run.player.y, false)
+    await frames(2)
+    var sh_a: bool = run.eshield[wa] > 0.0
+    var sh_f: bool = run.eshield[wf] > 0.0
+    var sh_w: bool = run.eshield[wi] > 0.0
+    var hp_a: float = run.ehp[wa]
+    run.damage_enemy(wa, 100.0, false, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, false)
+    var dealt_a: float = hp_a - run.ehp[wa]
+    var hp_f: float = run.ehp[wf]
+    run.damage_enemy(wf, 100.0, false, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, false)
+    var dealt_f: float = hp_f - run.ehp[wf]
+    check(sh_a and not sh_f and not sh_w and absf(dealt_a - 55.0) < 1.0 and absf(dealt_f - 100.0) < 1.0, "24.3", "Warden barrier: shielded ally takes 55, far foe 100, the Warden itself is unshielded")
+    check(D.ENEMIES["warden"]["ai"] == "shielder" and D.PETS["cat"].has("ability") and D.PETS["dragon"].has("ability"), "24.4", "Warden AI + pet ability descriptions are data-driven")
+    app.quit_to_title()
+    await frames(2)
+    Save.data["stages"]["best"]["brick_boulevard"] = {"cleared": true, "best_time": 60.0}
+    Save.set_setting("pet", "cat")
+    app.start_run({"no_boon": true, "stage": "clover_park", "mutators": [], "asc": 0, "medal": 0})
+    await frames(8)
+    var run2 = app.run
+    run2.hazard_t = 9999.0
+    run2.boss_kill_targets = [9999990, 9999990, 9999990]
+    run2.cheat_action("clear_wave")
+    var k0: int = run2.kcount
+    run2.pet_ab_t = 0.05
+    await frames(4)
+    check(run2.pet_spr != null and run2.kcount > k0, "24.5", "pet ability fires: Coin Cat drops a bonus coin (%d -> %d pickups)" % [k0, run2.kcount])
+    Save.set_setting("low_fx", true)
+    app.quit_to_title()
+    await frames(2)
+    app.start_run({"no_boon": true, "stage": "clover_park", "mutators": [], "asc": 0, "medal": 0})
+    await frames(6)
+    var run3 = app.run
+    check(run3.fx.low_fx, "24.6", "Low effects setting reaches the FX layer")
+    app.quit_to_title()
+    await frames(2)
+    Save.set_setting("low_fx", false)
+    Save.set_setting("left_handed", true)
+    app.start_run({"no_boon": true, "stage": "clover_park", "mutators": [], "asc": 0, "medal": 0})
+    await frames(6)
+    var run4 = app.run
+    run4.hazard_t = 9999.0
+    run4.boss_kill_targets = [9999990, 9999990, 9999990]
+    var hud4 = run4.hud
+    var mirrored: bool = hud4._left and hud4.joy_base.position.x > 300.0 and hud4.ult_btn.position.x < 100.0
+    var tev := InputEventScreenTouch.new()
+    tev.index = 0
+    tev.pressed = true
+    tev.position = Vector2(hud4._W * 0.9, hud4._H * 0.5)
+    hud4._unhandled_input(tev)
+    var stick_ok: bool = hud4._stick_active
+    hud4._stick_active = false
+    hud4._reset_stick_ui()
+    check(mirrored and stick_ok, "24.7", "left-handed mode mirrors the joystick zone + buttons")
+    app.quit_to_title()
+    await frames(2)
+    Save.set_setting("left_handed", false)
+    app.overlays.show_rotate_prompt()
+    var rot_on: bool = app.overlays.state() == "rotate"
+    app.overlays.hide_rotate_prompt()
+    check(rot_on and app.overlays.state() == "", "24.8", "landscape rotate prompt shows/hides")
+    app.goto("heroes")
+    await frames(3)
+    check(app.screens.content.modulate.a == 1.0 and app.screens.content.position == Vector2.ZERO, "24.9", "screen transitions settle to the final layout (selftest skips the tween)")
     app.goto("title")
     Save.reset_progress()
 

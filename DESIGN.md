@@ -170,6 +170,34 @@ cloud_puff / sky_balloon / wind_vane / kite_stack and the THUNDER TROUBLE! bolt-
 boss is the new Kite Drake. Unlock is purely coin-gated. Once Mycelium Core is cleared, every stage's card gains an
 ASC picker (see below).
 
+## v0.24.0 - mobile options, Warden, pet abilities (log 24.x)
+
+- LEFT-HANDED MODE (settings.left_handed): hud._left mirrors the run controls - joystick zone becomes the
+  right 64% (_in_move_zone), the fixed joystick centre flips (_fixed_center), ult/dash buttons + labels move
+  left, and the hint label reads "drag the right side".
+- LANDSCAPE GUARD: main._update_orientation_prompt (boot + debounced resize) shows overlays.show_rotate_prompt
+  when width > height*1.08; a live run is paused while it is up and resumed on rotate-back; input is
+  swallowed in the "rotate" overlay state.
+- LOW EFFECTS (settings.low_fx): fx.low_fx (set in begin) cuts fx.burst counts to n/3 - telegraphs/rings and
+  damage numbers untouched.
+- FUSIONS 8 -> 12: honeybomb (acorn+bee, lob w/ shards), scaldgeyser (sprinkler+tea, drop w/ burn+slow+pulse),
+  thundercomet (comet+boltcaster, meteor), stormblades (shuriken+kite, boomerang w/ pull). Every weapon now
+  appears in at least one recipe (selftest 24.1).
+- ENEMY #14 WARDEN (ai "shielder" = kind 8): strafes at keep range, pulses a barrier ring; run.eshield is
+  recomputed per frame in _update_enemies (allies within shield_r of a Warden take SHIELD_MUL 0.55 damage in
+  damage_enemy; the Warden is never shielded itself). monsters.svg grew to 14 cells (+warden). In castle mixes.
+- PET ABILITIES: run._pet_ability fires on run.pet_ab_t inside _update_pet - pup pulls nearby gems (4s), cat
+  drops a coin (12s), owl moon orb (18s), bee sting+slow (10s), ghost heal (15s), dragon AoE (9s); scales
+  with pet level (+15%/level). Ability text lives in D.PETS[id].ability + shown in the companion card.
+- ACHIEVEMENTS 49 -> 53: fusion_master (stats.fusions), pact_bearer (stats.pacts_max), asc_15 (asc_best 15),
+  sandbox (stats.sandbox_runs). rs carries fusions + pacts; flush_run updates the stats.
+- SCREEN TRANSITIONS: screens.show_screen slides/fades content in when the screen name changes (skipped in
+  selftests); _nav_tw killed on rapid switches.
+- SFX VARIATION: Audio.play adds +-4.5% pitch / -1.2 dB jitter; new "fusion" synth sfx used by fuse picks.
+- BALANCE: Clover 600/1700/4200, Brick 800/2200/5200, Sunny 960/2600/6100 boss-kill thresholds.
+- Selftest log 24.x: 24.1-24.9 (12 fusions coverage, new save keys, Warden barrier math, pet ability fires,
+  low fx reaches fx, left-handed mirror + touch zone, rotate prompt, transitions settle) - 260 checks.
+
 ## v0.23.2 - swipe scrolling (log 23.2)
 
 - `screens._input` swipe gesture: press-hold-drag anywhere in the current list scrolls it 1:1 with the

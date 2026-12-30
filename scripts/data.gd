@@ -1,7 +1,7 @@
 extends RefCounted
 ## Horde!.io - all content tables (pure data + tiny helpers).
 
-const VERSION := "0.23.2"
+const VERSION := "0.24.0"
 const INK := Color("2b2140")
 const WHITE := Color("ffffff")
 const YELLOW := Color("ffd23f")
@@ -92,17 +92,17 @@ static func wm_level(kills: int) -> int:
 const PET_ORDER := ["pup", "cat", "owl", "bee", "ghost", "dragon"]
 const PETS := {
     "pup": {"name": "Pip's Pup", "cell": "mini", "tint": Color(1.22, 0.95, 0.7), "stat": "pickup", "val": 0.08,
-        "desc": "+8% pickup radius", "unlock": "Clear Clover Park"},
+        "desc": "+8% pickup radius", "unlock": "Clear Clover Park", "ability": "Fetches nearby gems every 4s"},
     "cat": {"name": "Coin Cat", "cell": "mini", "tint": Color(1.3, 1.15, 0.55), "stat": "gold", "val": 0.05,
-        "desc": "+5% coins", "unlock": "Clear Brick Boulevard"},
+        "desc": "+5% coins", "unlock": "Clear Brick Boulevard", "ability": "Drops a bonus coin every 12s"},
     "owl": {"name": "Night Owl", "cell": "mini", "tint": Color(0.8, 0.75, 1.3), "stat": "xp", "val": 0.08,
-        "desc": "+8% XP from gems", "unlock": "Earn any Gold medal"},
+        "desc": "+8% XP from gems", "unlock": "Earn any Gold medal", "ability": "Hurls a moon orb every 18s"},
     "bee": {"name": "Buzz Buddy", "cell": "wobble", "tint": Color(1.25, 1.2, 0.6), "stat": "aspd", "val": 0.04,
-        "desc": "+4% attack speed", "unlock": "Win the Boss Rush Gauntlet"},
+        "desc": "+4% attack speed", "unlock": "Win the Boss Rush Gauntlet", "ability": "Stings and slows a foe every 10s"},
     "ghost": {"name": "Rebirth Ghost", "cell": "wobble", "tint": Color(0.85, 0.9, 1.2), "stat": "dmg", "val": 0.05,
-        "desc": "+5% damage", "unlock": "Rebirth once"},
+        "desc": "+5% damage", "unlock": "Rebirth once", "ability": "Heals you a little every 15s"},
     "dragon": {"name": "Master Dragon", "cell": "mini", "tint": Color(1.3, 0.6, 0.55), "stat": "hp", "val": 0.05,
-        "desc": "+5% max HP", "unlock": "Reach hero mastery Lv 10"},
+        "desc": "+5% max HP", "unlock": "Reach hero mastery Lv 10", "ability": "Breathes fire on nearby foes every 9s"},
 }
 
 const MUTATOR_ORDER := ["swarm", "glass", "speed", "fury"]
@@ -697,7 +697,8 @@ static func evo_stats(id: String) -> Dictionary:
 # ---------------------------------------------------------------- weapon fusion (tier 3)
 ## Fuse two EVOLVED weapons into one fused weapon. "a" is the weapon that is upgraded in place,
 ## "b" is consumed. Fused weapons keep their weapon id but carry a "fuse" key on the runtime dict.
-const FUSION_ORDER := ["stormpipe", "lavabreaker", "gumball_hurricane", "petal_cyclone", "frostfire", "black_moon", "ricochet_top", "fortress"]
+const FUSION_ORDER := ["stormpipe", "lavabreaker", "gumball_hurricane", "petal_cyclone", "frostfire", "black_moon", "ricochet_top", "fortress",
+    "honeybomb", "scaldgeyser", "thundercomet", "stormblades"]
 const FUSIONS := {
     "stormpipe": {"name": "Storm Pipe", "icon": "w_spire", "color": Color("4fc3f7"), "a": "zap", "b": "bubblepipe", "kind": "chain",
         "desc": "Chains 8 stunning bolts that crit on every jump.",
@@ -724,6 +725,20 @@ const FUSIONS := {
     "fortress": {"name": "Toy Fortress", "icon": "w_cannon", "color": Color("8a9bb8"), "a": "turret", "b": "sentry", "kind": "turret",
         "desc": "Three rapid-fire cannons that never stop.",
         "stats": {"dmg": 24.0, "cd": 4.5, "count": 3.0, "life": 12.0, "range": 460.0, "turret_cd": 0.25, "size": 0.56, "pierce": 0.0}},
+    "honeybomb": {"name": "Honey Bombard", "icon": "w_acorn", "color": Color("e8b44a"), "a": "acorn", "b": "bee", "kind": "lob",
+        "desc": "Sticky honey bombs that burst into buzzing shards.",
+        "stats": {"dmg": 46.0, "cd": 1.0, "count": 1.0, "range": 420.0, "size": 0.72, "radius": 124.0, "slow": 0.45, "slow_t": 2.2, "delay": 0.45, "splash_pct": 1.0,
+            "shards": 4.0, "shard_dmg": 13.0, "shard_range": 170.0}},
+    "scaldgeyser": {"name": "Scald Geyser", "icon": "w_geyser", "color": Color("7fd8c8"), "a": "sprinkler", "b": "tea", "kind": "drop",
+        "desc": "Burning tea pools that erupt in scalding geysers.",
+        "stats": {"dmg": 0.0, "cd": 0.85, "count": 1.0, "range": 340.0, "size": 0.68, "radius": 130.0, "dps": 15.0, "zone_t": 3.6, "delay": 0.15, "splash_pct": 0.0,
+            "burn_dps": 8.0, "burn_t": 3.0, "slow": 0.25, "slow_t": 0.8, "pulse_cd": 1.8, "pulse_dmg": 28.0, "pulse_r": 125.0, "tint": Color("7fd8c8")}},
+    "thundercomet": {"name": "Thunder Comet", "icon": "w_comet", "color": Color("6a9af0"), "a": "comet", "b": "boltcaster", "kind": "meteor",
+        "desc": "Three charged comets crash down every call.",
+        "stats": {"dmg": 52.0, "cd": 1.7, "count": 3.0, "range": 480.0, "size": 0.74, "radius": 96.0, "delay": 0.7}},
+    "stormblades": {"name": "Storm Blades", "icon": "w_kunai", "color": Color("8fb8e8"), "a": "shuriken", "b": "kite", "kind": "boomerang",
+        "desc": "Four crackling blades that sweep out and drag foes in.",
+        "stats": {"dmg": 30.0, "cd": 0.8, "count": 4.0, "range": 320.0, "speed": 700.0, "pierce": 999.0, "size": 0.54, "pull": 55.0}},
 }
 
 ## Does a weapon runtime dict carry a fusion?
@@ -761,7 +776,7 @@ static func split_bonus(passive_lvl: int) -> int:
     return n
 
 # ---------------------------------------------------------------- enemies
-const ENEMY_ORDER := ["wobble", "grump", "zippy", "spitter", "kaboom", "splitter", "mini", "chonk", "shell", "medic", "goblin", "mama", "bumper"]
+const ENEMY_ORDER := ["wobble", "grump", "zippy", "spitter", "kaboom", "splitter", "mini", "chonk", "shell", "medic", "goblin", "mama", "bumper", "warden"]
 const ENEMIES := {
     "wobble": {"cell": "wobble", "hp": 18.0, "speed": 95.0, "dmg": 8.0, "r": 22.0, "xp": 1.0, "coin": 0.04, "coin_v": 1, "scale": 0.52, "ai": "chase"},
     "grump": {"cell": "grump", "hp": 46.0, "speed": 70.0, "dmg": 14.0, "r": 26.0, "xp": 3.0, "coin": 0.07, "coin_v": 2, "scale": 0.58, "ai": "chase"},
@@ -776,6 +791,7 @@ const ENEMIES := {
     "goblin": {"cell": "goblin", "hp": 42.0, "speed": 185.0, "dmg": 6.0, "r": 18.0, "xp": 3.0, "coin": 0.0, "coin_v": 1, "scale": 0.52, "ai": "flee"},
     "mama": {"cell": "mama", "hp": 160.0, "speed": 70.0, "dmg": 14.0, "r": 30.0, "xp": 9.0, "coin": 0.16, "coin_v": 3, "scale": 0.66, "ai": "summon", "keep": 170.0, "shot_cd": 4.2, "summon": "mini", "summon_n": 2},
     "bumper": {"cell": "bumper", "hp": 58.0, "speed": 105.0, "dmg": 18.0, "r": 24.0, "xp": 4.0, "coin": 0.08, "coin_v": 2, "scale": 0.56, "ai": "lunger", "shot_cd": 2.8, "lunge": 820.0},
+    "warden": {"cell": "warden", "hp": 115.0, "speed": 70.0, "dmg": 10.0, "r": 27.0, "xp": 7.0, "coin": 0.12, "coin_v": 3, "scale": 0.6, "ai": "shielder", "keep": 150.0, "shot_cd": 2.6, "shield_r": 150.0},
 }
 
 const BOSS_ORDER := ["king_wobble", "conezilla", "dune_maw", "slush_king", "magma_golem", "boom_cloud", "kite_drake", "phantom_king"]
@@ -794,6 +810,7 @@ const ENEMY_DESC := {
     "goblin": "Flees with a coin bag. Catch it in 14s!",
     "mama": "Keeps birthing minis every few seconds.",
     "bumper": "Coils up, then lunges across the screen.",
+    "warden": "Projects a barrier: nearby foes take 45% less damage. Kill it first!",
 }
 const BOSS_DESC := {
     "king_wobble": "Ring blasts, charges and wobble summons.",
@@ -876,17 +893,17 @@ const BOSSES := {
 
 # ---------------------------------------------------------------- stages
 const STAGES := [
-    {"id": "clover_park", "name": "Clover Park", "biome": "grass", "tile_row": 0, "diff": 1.0, "bosses": ["slush_king", "conezilla", "king_wobble"], "boss_kills": [800, 2200, 5200], "cost": 0,
+    {"id": "clover_park", "name": "Clover Park", "biome": "grass", "tile_row": 0, "diff": 1.0, "bosses": ["slush_king", "conezilla", "king_wobble"], "boss_kills": [600, 1700, 4200], "cost": 0,
         "desc": "A sunny meadow full of squishy trouble.",
         "props": ["bush_berry", "flower_tuft", "tree_round", "rock_small", "crate"],
         "mix": [{"id": "wobble", "from": 0, "w": 10}, {"id": "grump", "from": 0, "w": 4}, {"id": "zippy", "from": 30, "w": 5}, {"id": "kaboom", "from": 120, "w": 3}, {"id": "spitter", "from": 240, "w": 3}, {"id": "splitter", "from": 360, "w": 2}, {"id": "goblin", "from": 70, "w": 1.5}],
         "elites": [120.0, 300.0, 480.0], "hordes": [240.0, 480.0]},
-    {"id": "brick_boulevard", "name": "Brick Boulevard", "biome": "street", "tile_row": 1, "diff": 1.35, "bosses": ["king_wobble", "boom_cloud", "conezilla"], "boss_kills": [920, 2530, 5980], "cost": 500,
+    {"id": "brick_boulevard", "name": "Brick Boulevard", "biome": "street", "tile_row": 1, "diff": 1.35, "bosses": ["king_wobble", "boom_cloud", "conezilla"], "boss_kills": [800, 2200, 5200], "cost": 500,
         "desc": "Mean streets. Watch out for the big cone.",
         "props": ["trash_can", "hydrant", "bench", "cone", "crate", "street_lamp"],
         "mix": [{"id": "wobble", "from": 0, "w": 8}, {"id": "grump", "from": 0, "w": 6}, {"id": "zippy", "from": 20, "w": 5}, {"id": "spitter", "from": 90, "w": 4}, {"id": "kaboom", "from": 150, "w": 4}, {"id": "chonk", "from": 420, "w": 2}, {"id": "shell", "from": 120, "w": 3}, {"id": "goblin", "from": 60, "w": 1.5}],
         "elites": [120.0, 300.0, 480.0], "hordes": [240.0, 480.0]},
-    {"id": "sunny_dunes", "name": "Sunny Dunes", "biome": "sand", "tile_row": 2, "diff": 1.75, "bosses": ["conezilla", "magma_golem", "dune_maw"], "boss_kills": [1040, 2860, 6760], "cost": 900,
+    {"id": "sunny_dunes", "name": "Sunny Dunes", "biome": "sand", "tile_row": 2, "diff": 1.75, "bosses": ["conezilla", "magma_golem", "dune_maw"], "boss_kills": [960, 2600, 6100], "cost": 900,
         "desc": "Hot sand, hungry sandworm.",
         "props": ["cactus", "desert_rock", "tumbleweed", "skull_sign"],
         "mix": [{"id": "zippy", "from": 0, "w": 7}, {"id": "grump", "from": 0, "w": 4}, {"id": "spitter", "from": 40, "w": 5}, {"id": "splitter", "from": 90, "w": 3}, {"id": "kaboom", "from": 150, "w": 4}, {"id": "chonk", "from": 300, "w": 3}, {"id": "medic", "from": 140, "w": 2}, {"id": "shell", "from": 90, "w": 3}, {"id": "goblin", "from": 60, "w": 1.5}],
@@ -974,17 +991,17 @@ const STAGES := [
     {"id": "castle_crypt", "name": "Castle Crypt", "biome": "castle", "tile_row": 8, "diff": 15.6, "bosses": ["king_wobble", "slush_king", "phantom_king"], "boss_kills": [5760, 15840, 37440], "cost": 29000,
         "desc": "Dusty castle hallways and rattling bones.",
         "props": ["candle", "armor_stand", "cobweb", "ghost_crystal"],
-        "mix": [{"id": "bumper", "from": 0, "w": 6}, {"id": "spitter", "from": 0, "w": 6}, {"id": "kaboom", "from": 0, "w": 9}, {"id": "mama", "from": 0, "w": 5}, {"id": "splitter", "from": 5, "w": 6}, {"id": "chonk", "from": 8, "w": 9}, {"id": "medic", "from": 8, "w": 6}, {"id": "shell", "from": 8, "w": 6}, {"id": "goblin", "from": 8, "w": 3}],
+        "mix": [{"id": "bumper", "from": 0, "w": 6}, {"id": "spitter", "from": 0, "w": 6}, {"id": "kaboom", "from": 0, "w": 9}, {"id": "mama", "from": 0, "w": 5}, {"id": "splitter", "from": 5, "w": 6}, {"id": "chonk", "from": 8, "w": 9}, {"id": "medic", "from": 8, "w": 6}, {"id": "shell", "from": 8, "w": 6}, {"id": "goblin", "from": 8, "w": 3}, {"id": "warden", "from": 25, "w": 2.5}],
         "elites": [33.0, 95.0, 190.0, 290.0], "hordes": [72.0, 240.0]},
     {"id": "haunted_halls", "name": "Haunted Halls", "biome": "castle", "tile_row": 8, "diff": 16.8, "bosses": ["slush_king", "kite_drake", "phantom_king"], "boss_kills": [6400, 17600, 41600], "cost": 32000, "tint": Color(0.70, 0.62, 1.0),
         "desc": "The portraits are watching you. So is everything else.",
         "props": ["candle", "armor_stand", "cobweb", "ghost_crystal"],
-        "mix": [{"id": "bumper", "from": 0, "w": 6}, {"id": "spitter", "from": 0, "w": 7}, {"id": "kaboom", "from": 0, "w": 9}, {"id": "mama", "from": 0, "w": 5}, {"id": "splitter", "from": 4, "w": 6}, {"id": "chonk", "from": 6, "w": 10}, {"id": "medic", "from": 6, "w": 6}, {"id": "shell", "from": 6, "w": 6}, {"id": "goblin", "from": 6, "w": 3}],
+        "mix": [{"id": "bumper", "from": 0, "w": 6}, {"id": "spitter", "from": 0, "w": 7}, {"id": "kaboom", "from": 0, "w": 9}, {"id": "mama", "from": 0, "w": 5}, {"id": "splitter", "from": 4, "w": 6}, {"id": "chonk", "from": 6, "w": 10}, {"id": "medic", "from": 6, "w": 6}, {"id": "shell", "from": 6, "w": 6}, {"id": "goblin", "from": 6, "w": 3}, {"id": "warden", "from": 20, "w": 3}],
         "elites": [30.0, 90.0, 180.0, 280.0], "hordes": [68.0, 230.0]},
     {"id": "throne_of_shadows", "name": "Throne of Shadows", "biome": "castle", "tile_row": 8, "diff": 18.0, "bosses": ["magma_golem", "boom_cloud", "phantom_king"], "boss_kills": [7040, 19360, 45760], "cost": 35000, "tint": Color(1.0, 0.78, 0.9),
         "desc": "The Phantom King waits on his broken throne.",
         "props": ["candle", "armor_stand", "cobweb", "ghost_crystal"],
-        "mix": [{"id": "bumper", "from": 0, "w": 7}, {"id": "spitter", "from": 0, "w": 7}, {"id": "kaboom", "from": 0, "w": 10}, {"id": "mama", "from": 0, "w": 6}, {"id": "splitter", "from": 3, "w": 6}, {"id": "chonk", "from": 5, "w": 10}, {"id": "medic", "from": 5, "w": 7}, {"id": "shell", "from": 5, "w": 7}, {"id": "goblin", "from": 5, "w": 3}],
+        "mix": [{"id": "bumper", "from": 0, "w": 7}, {"id": "spitter", "from": 0, "w": 7}, {"id": "kaboom", "from": 0, "w": 10}, {"id": "mama", "from": 0, "w": 6}, {"id": "splitter", "from": 3, "w": 6}, {"id": "chonk", "from": 5, "w": 10}, {"id": "medic", "from": 5, "w": 7}, {"id": "shell", "from": 5, "w": 7}, {"id": "goblin", "from": 5, "w": 3}, {"id": "warden", "from": 15, "w": 3.5}],
         "elites": [28.0, 85.0, 175.0, 270.0], "hordes": [64.0, 220.0]},
 ]
 
@@ -1081,7 +1098,8 @@ const ACH_ORDER := ["first_steps", "pop_100", "pop_1000", "pop_10000", "coins_10
     "clear_castle_crypt", "clear_haunted_halls", "clear_throne_shadows",
     "overdriver", "chaos_clear", "daily_daredevil", "train_10", "rebirth_1",
     "medal_gold", "mastery_10", "gauntlet", "item_hoarder", "item_maxed", "weapon_master",
-    "hero_collector", "chest_15", "boss_10", "daily_all"]
+    "hero_collector", "chest_15", "boss_10", "daily_all",
+    "fusion_master", "pact_bearer", "asc_15", "sandbox"]
 
 const ACHIEVEMENTS := {
     "first_steps": {"name": "Hello, Horde", "text": "Finish your first run", "icon": "nav_play", "reward": 100, "stat": "runs", "need": 1.0},
@@ -1133,6 +1151,10 @@ const ACHIEVEMENTS := {
     "chest_15": {"name": "Treasure Hunter", "text": "Open 15 chests", "icon": "nav_chest", "reward": 250, "stat": "chests_opened", "need": 15.0},
     "boss_10": {"name": "Boss Slayer", "text": "Defeat 10 bosses", "icon": "nav_achieve", "reward": 350, "stat": "boss_kills", "need": 10.0},
     "daily_all": {"name": "Daily Devotee", "text": "Claim all 3 daily missions", "icon": "ui_check", "reward": 150, "stat": "dailies_done", "need": 1.0},
+    "fusion_master": {"name": "Fusion Master", "text": "Fuse two evolved weapons", "icon": "w_spire", "reward": 400, "stat": "fusions", "need": 1.0},
+    "pact_bearer": {"name": "Pact Bearer", "text": "Hold all 4 blood pacts in one run", "icon": "ui_skull", "reward": 500, "stat": "pacts_max", "need": 4.0},
+    "asc_15": {"name": "Fifteen Layers Deep", "text": "Clear any stage at Ascension 15", "icon": "ui_star", "reward": 1500, "stat": "asc_best", "need": 15.0},
+    "sandbox": {"name": "Mad Scientist", "text": "Try a SANDBOX run", "icon": "nav_play", "reward": 150, "stat": "sandbox_runs", "need": 1.0},
 }
 
 # ---------------------------------------------------------------- helpers

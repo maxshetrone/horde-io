@@ -19,6 +19,7 @@ const MAXK := 320
 const MAXZ := 28
 const MAXT := 8
 const CELL_SHIFT := 6
+const SHIELD_MUL := 0.55
 const PICKUP_KINDS := ["gem_green", "gem_blue", "gem_rainbow", "coin", "coin_bag", "heart", "magnet", "bomb", "star", "coin_bag", "coin_bag", "star", "sparkle", "coin_bag"]
 const PICKUP_DEF := [1.0, 5.0, 25.0, 1.0, 25.0, 25.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 const PICKUP_SCALE := [0.42, 0.47, 0.58, 0.4, 0.5, 0.5, 0.5, 0.5, 0.64, 0.72, 0.66, 0.74, 0.66, 0.72]
@@ -86,6 +87,7 @@ var t_split_to := PackedInt32Array()
 var t_sum_to := PackedInt32Array()
 var t_sum_n := PackedInt32Array()
 var t_lunge := PackedFloat32Array()
+var t_shield_r := PackedFloat32Array()
 var t_coin := PackedFloat32Array()
 var t_coinv := PackedInt32Array()
 var t_pop := PackedInt32Array()
@@ -247,6 +249,9 @@ var pact_aspd := 1.0
 var gamble_t := 0.0
 var cursedchest_t := 0.0
 var starfall_t := 8.0
+var fusions_count := 0
+var pet_ab_t := 4.0
+var eshield := PackedFloat32Array()
 
 signal pick_opened(title: String, sub: String, opts: Array, skip_label: String)
 # turrets
@@ -384,6 +389,8 @@ func begin(stage_data: Dictionary, hero_data: Dictionary, opts: Dictionary = {})
 	gamble_t = 95.0 + rng.randf() * 55.0
 	cursedchest_t = 150.0 + rng.randf() * 60.0
 	starfall_t = 8.0
+	fusions_count = 0
+	pet_ab_t = 4.0
 	_init_arrays()
 	world = WorldScript.new()
 	add_child(world)
@@ -391,6 +398,7 @@ func begin(stage_data: Dictionary, hero_data: Dictionary, opts: Dictionary = {})
 	fx = FxScript.new()
 	add_child(fx)
 	fx.set_font(Ui.font())
+	fx.low_fx = bool(Save.setting("low_fx", false))
 	_init_pools()
 	player = PlayerScript.new()
 	world.ysort.add_child(player)
@@ -455,6 +463,7 @@ func _init_arrays() -> void:
 	efuse.resize(MAXE); eorbit_cd.resize(MAXE); escale.resize(MAXE); eshott.resize(MAXE)
 	etype.resize(MAXE); eflags.resize(MAXE); epuid.resize(MAXE)
 	eaffix.resize(MAXE); bwid.resize(MAXB); zwid.resize(MAXZ); tur_wid.resize(MAXT)
+	eshield.resize(MAXE)
 	bx.resize(MAXB); by.resize(MAXB); bvx.resize(MAXB); bvy.resize(MAXB)
 	bdmg.resize(MAXB); blife.resize(MAXB); bpierce.resize(MAXB); br.resize(MAXB)
 	bslow.resize(MAXB); bslow_t.resize(MAXB); bsplash.resize(MAXB); bsplash_pct.resize(MAXB)
@@ -490,6 +499,8 @@ func _init_pools() -> void:
 			ai_n = 6
 		elif ai == "summon":
 			ai_n = 7
+		elif ai == "shielder":
+			ai_n = 8
 		t_ai.append(ai_n)
 		t_dr.append(float(def.get("armor", 1.0)))
 		t_heal.append(float(def.get("heal", 0.0)))
@@ -507,6 +518,7 @@ func _init_pools() -> void:
 		t_sum_to.append(t_ids.find(sumn) if sumn != "" else -1)
 		t_sum_n.append(int(def.get("summon_n", 2)))
 		t_lunge.append(float(def.get("lunge", 800.0)))
+		t_shield_r.append(float(def.get("shield_r", 150.0)))
 		t_coin.append(float(def.get("coin", 0.0)))
 		t_coinv.append(int(def.get("coin_v", 1)))
 		t_tex.append(Sp.tex("monsters", def["cell"]))
@@ -1160,6 +1172,52 @@ func _update_pet(delta: float) -> void:
 	var tx: float = player.x - 46.0 + cos(run_time * 2.2) * 10.0
 	var ty: float = player.y + 6.0 + sin(run_time * 3.1) * 8.0
 	pet_spr.position = pet_spr.position.lerp(Vector2(tx, ty), clampf(1.0 - exp(-6.0 * delta), 0.0, 1.0))
+	pet_ab_t -= delta
+	if pet_ab_t <= 0.0:
+		_pet_ability()
+
+## Each companion pet has a small periodic ability (scales with pet level).
+func _pet_ability() -> void:
+	var pet_id: String = Save.pet_selected()
+	if pet_id == "" or not D.PETS.has(pet_id):
+		pet_ab_t = 99999.0
+		return
+	var pl := 1.0 + 0.15 * float(maxi(0, Save.pet_level(pet_id) - 1))
+	match pet_id:
+		"pup":
+			pet_ab_t = 4.0
+			var pulled := 0
+			for i in kcount:
+				if ktype[i] <= 2 and (kflags[i] & 1) == 0:
+					var pdx: float = player.x - kx[i]
+					var pdy: float = player.y - 24.0 - ky[i]
+					if pdx * pdx + pdy * pdy <= 28900.0:
+						kflags[i] = kflags[i] | 1
+						pulled += 1
+			if pulled > 0:
+				fx.glow(pet_spr.position.x, pet_spr.position.y - 8.0, 30.0, Color("ffe066"), 0.25)
+		"cat":
+			pet_ab_t = 12.0
+			add_pickup(3, player.x + rng.randf_range(-40.0, 40.0), player.y + rng.randf_range(-10.0, 40.0), 2.0 + float(Save.pet_level(pet_id)))
+		"owl":
+			pet_ab_t = 18.0
+			var t1: int = nearest_enemy(player.x, player.y - 20.0, 420.0)
+			if t1 >= 0:
+				damage_enemy(t1, 35.0 * pl * player.dmg_mult, false, 0.0, pet_spr.position.x, pet_spr.position.y, 30.0)
+				fx.ring(ex[t1], ey[t1] - 10.0, 40.0, Color("c8b0ff"), 0.3)
+		"bee":
+			pet_ab_t = 10.0
+			var t2: int = nearest_enemy(player.x, player.y - 20.0, 360.0)
+			if t2 >= 0:
+				damage_enemy(t2, 26.0 * pl * player.dmg_mult, false, 0.0, pet_spr.position.x, pet_spr.position.y, 20.0, 0.4, 1.2)
+		"ghost":
+			pet_ab_t = 15.0
+			if player.hp < player.max_hp:
+				player.heal(4.0 * pl)
+		"dragon":
+			pet_ab_t = 9.0
+			fx.ring(player.x, player.y - 10.0, 110.0, Color("ffb060"), 0.3)
+			_radial_damage(player.x, player.y - 10.0, 110.0, 45.0 * pl * player.dmg_mult, 30.0, 0.0, 0.0, 0.0, 0.0, false, false)
 
 func _evo_hint(def: Dictionary) -> String:
 	var a: String = "Evo: %s + %s" % [str(def["evo_name"]), str(D.PASSIVES[str(def["evo_passive"])]["name"])]
@@ -1256,6 +1314,7 @@ func spawn_enemy(type_id: String, px: float, py: float, elite: bool = false) -> 
 	eburn_t[i] = 0.0
 	eburn_tick[i] = 0.0
 	efuse[i] = -1.0
+	eshield[i] = 0.0
 	if t_ai[ti] == 5:
 		efuse[i] = 14.0
 	eorbit_cd[i] = 0.0
@@ -1336,6 +1395,22 @@ func _update_enemies(delta: float) -> void:
 		if arr.is_empty():
 			grid_keys.append(key)
 		arr.append(i)
+	var shielders := []
+	for i in ecount:
+		eshield[i] = 0.0
+		if t_ai[etype[i]] == 8:
+			shielders.append(i)
+	if not shielders.is_empty():
+		for i in ecount:
+			for si in shielders:
+				if si == i:
+					continue
+				var sdx: float = ex[i] - ex[si]
+				var sdy: float = ey[i] - ey[si]
+				var srr: float = t_shield_r[etype[si]]
+				if sdx * sdx + sdy * sdy <= srr * srr:
+					eshield[i] = 1.0
+					break
 	var px: float = player.x
 	var py: float = player.y
 	var pr: float = player.r
@@ -1467,6 +1542,26 @@ func _update_enemies(delta: float) -> void:
 			if eshott[i2] <= 0.0:
 				eshott[i2] = t_shotcd[ti] * (0.85 + rng.randf() * 0.3)
 				_summon_minis(i2)
+		elif ai == 8:
+			var keep4 := t_keep[ti]
+			var sx4 := 0.0
+			var sy4 := 0.0
+			if dist > keep4 + 30.0:
+				sx4 = dirx
+				sy4 = diry
+			elif dist < keep4 - 30.0:
+				sx4 = -dirx
+				sy4 = -diry
+			else:
+				sx4 = -diry
+				sy4 = dirx
+			mvx = sx4 * sp
+			mvy = sy4 * sp
+			eshott[i2] -= delta
+			if eshott[i2] <= 0.0:
+				eshott[i2] = t_shotcd[ti] * (0.85 + rng.randf() * 0.3)
+				fx.ring(ex[i2], ey[i2] - 10.0, t_shield_r[ti], Color("9fd0ff"), 0.35)
+				Audio.play("deny", -16.0, 1.5)
 		else:
 			var sw2 := sin(run_time * 5.0 + eanim[i2])
 			mvx = (-dirx - diry * sw2 * 0.5) * sp
@@ -1582,6 +1677,8 @@ func damage_enemy(j: int, dmg: float, crit: bool = false, stun: float = 0.0, fro
 		if eaffix[j] == 2:
 			dmg *= 0.6
 		dmg *= edr_mul
+		if eshield[j] > 0.0:
+			dmg *= SHIELD_MUL
 	ehp[j] -= dmg
 	if wid >= 0 and wid < player.weapons.size():
 		var wkey: String = str(player.weapons[wid]["id"])
@@ -1711,6 +1808,7 @@ func _remove_enemy(i: int) -> void:
 		eslow_t[i] = eslow_t[last]; eburn[i] = eburn[last]; eburn_t[i] = eburn_t[last]; eburn_tick[i] = eburn_tick[last]
 		efuse[i] = efuse[last]; eorbit_cd[i] = eorbit_cd[last]; escale[i] = escale[last]; eshott[i] = eshott[last]
 		etype[i] = etype[last]; eflags[i] = eflags[last]; epuid[i] = epuid[last]
+		eshield[i] = eshield[last]
 		espr[i] = espr[last]
 	espr[last] = s
 	ecount = last
@@ -2904,8 +3002,9 @@ func _apply_choice(ch: Dictionary) -> void:
 			wa2["fuse"] = str(ch["id"])
 			player.weapons.erase(wb2)
 			evolved_count += 1
+			fusions_count += 1
 			player._on_weapons_changed()
-			Audio.play("evolve")
+			Audio.play("fusion")
 			_evolution_cutin(str(fd3["name"]), str(fd3["icon"]), "FUSED!")
 			_maybe_evolution_augment(wa2, str(fd3["name"]))
 	elif t == "weapon_oc":
@@ -3100,6 +3199,7 @@ func _finish(win: bool) -> void:
 		"asc": asc, "seed": seed_str, "boon": boon_picked,
 		"practice": practice != "" or sandbox, "pet": Save.pet_selected(),
 		"sandbox": sandbox, "unlocked_stage": Save.take_pending_unlock(),
+		"fusions": fusions_count, "pacts": curses_taken.size(),
 	}
 	if daily and win:
 		rs["daily_claimed"] = Save.claim_daily_challenge()

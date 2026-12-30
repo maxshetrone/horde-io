@@ -89,7 +89,10 @@ func _process(_delta: float) -> void:
         if _scroll_restore_t == 0 and _cur_scroll != null and is_instance_valid(_cur_scroll):
             _cur_scroll.scroll_vertical = _scroll_restore_val
 
+var _nav_tw: Tween
+
 func show_screen(name: String) -> void:
+    var same := name == cur
     if name != "items":
         _confirm_scrap = ""
     cur = name
@@ -117,6 +120,15 @@ func show_screen(name: String) -> void:
             _build_achievements()
         "settings":
             _build_settings()
+    if not same and not Save.selftest:
+        if _nav_tw != null and _nav_tw.is_valid():
+            _nav_tw.kill()
+        content.modulate.a = 0.0
+        content.position = Vector2(46.0, 0.0)
+        _nav_tw = create_tween()
+        _nav_tw.set_parallel(true)
+        _nav_tw.tween_property(content, "modulate:a", 1.0, 0.16)
+        _nav_tw.tween_property(content, "position", Vector2.ZERO, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 func open_settings_tab(tab: String) -> void:
     settings_tab = tab
@@ -386,6 +398,10 @@ func _build_heroes() -> void:
     pv.add_child(pdl)
     if psel != "" and D.PETS.has(psel):
         pv.add_child(_dark("Pet Lv %d  (%d / %d XP to next level)" % [Save.pet_level(psel), Save.pet_xp(psel) % D.PET_XP_STEP, D.PET_XP_STEP], 13, Color("b06e10")))
+        if D.PETS[psel].has("ability"):
+            var pab := _dark("Ability: %s" % str(D.PETS[psel]["ability"]), 13, Color("2e7ab0"))
+            pab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+            pv.add_child(pab)
     var pbtn := Ui.button("CYCLE", Color("4fb85a"), 120.0, 62.0, 17)
     pbtn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
     pbtn.pressed.connect(_cycle_pet)
@@ -2065,6 +2081,15 @@ func _build_settings() -> void:
         apb.pressed.connect(_toggle_setting.bind("auto_pick", not apk))
         body.add_child(apb)
         body.add_child(_dark("Auto-pick: level-up cards are picked for you (handy deep in Overdrive).", 16, Color("5a4a7a")))
+        var lh: bool = bool(Save.setting("left_handed", false))
+        var lhb := Ui.button("Left-handed Mode: %s" % ("ON" if lh else "OFF"), Color("4caf50") if lh else Color("8a9bb8"), 420.0, 86.0, 26)
+        lhb.pressed.connect(_toggle_setting.bind("left_handed", not lh))
+        body.add_child(lhb)
+        var lf: bool = bool(Save.setting("low_fx", false))
+        var lfb := Ui.button("Effects: %s" % ("Low" if lf else "Full"), Color("ffb03c") if lf else Color("4caf50"), 420.0, 86.0, 26)
+        lfb.pressed.connect(_toggle_setting.bind("low_fx", not lf))
+        body.add_child(lfb)
+        body.add_child(_dark("Left-handed: joystick right, ult/dash left. Effects Low cuts particles for weaker phones.", 16, Color("5a4a7a")))
         body.add_child(_dark("Vibration needs a gamepad. Fixed joystick stays at the bottom-left; dynamic appears where you touch.", 16, Color("5a4a7a")))
         body.add_child(_dark("Move: WASD / arrows / left stick / drag. Pause: Esc or P. Fullscreen: F11. Ultimate: Space.", 18, Color("5a4a7a")))
     elif settings_tab == "keys":

@@ -44,13 +44,14 @@ original.
 - **11 heroes** — each with a unique trait, a signature ultimate and unlockable skins (plus hero mastery).
 - **24 weapons × 3 modes = 72 weapon builds** — every weapon has a primary **EVOLVE** path and an
   alternate **MUTATE** path (weapon Lv 5 + its paired passive at max Lv). Plus **OVERCHARGE** stacks for
-  fully evolved weapons and **8 weapon FUSIONS** that combine two evolved weapons into tier-3 hybrids
-  (Storm Pipe, Lava Breaker, Gumball Hurricane, Petal Cyclone, Frostfire Field, Black Moon, Ricochet Top,
-  Toy Fortress).
+  fully evolved weapons and **12 weapon FUSIONS** that combine two evolved weapons into tier-3 hybrids —
+  every weapon sits in at least one recipe (Storm Pipe, Lava Breaker, Gumball Hurricane, Petal Cyclone,
+  Frostfire Field, Black Moon, Ricochet Top, Toy Fortress, Honey Bombard, Scald Geyser, Thunder Comet,
+  Storm Blades).
 - **16 passives**, 6 weapon + 6 passive slots, level-up card picker with rerolls and a once-per-run banish.
-- **13 enemy types** (swarmers, shooters, splitters, bombers, healers, tanks, fleeing coin goblins, summoners,
-  lungers…), random **elite affixes**, hordes, ambushes and **8 three-phase bosses** with kill-driven
-  mini-boss → final-boss rosters.
+- **14 enemy types** (swarmers, shooters, splitters, bombers, healers, tanks, fleeing coin goblins, summoners,
+  lungers, barrier-projecting **Wardens**…), random **elite affixes**, hordes, ambushes and **8 three-phase
+  bosses** with kill-driven mini-boss → final-boss rosters.
 - **22 stages across 9 biomes** (grass, street, sand, snow, lava, marsh, toy, sky, castle) unlocked by
   **chapter progression** — clear a stage to unlock the next one. Per-biome hazards, breakable props, tinted
   remix variants, **medals** (Bronze / Silver / Gold), and **Ascension 0–15** (11–15 change the rules:
@@ -61,17 +62,19 @@ original.
   **local leaderboards** (Awards ▸ Records).
 - **Meta progression:** coins, permanent gear upgrades, hero training, **Rebirth** + Sanctum perks,
   **42 items** across 6 slots (merge, awaken to ★★★, reforge, scrap) with **3 named item sets** that add
-  real procs at 4 pieces, **10 trinkets**, **6 companion pets**, chests + a daily traveling merchant, daily
-  missions, weekly contracts and **49 achievements** with a Compendium, stats and records tabs.
+  real procs at 4 pieces, **10 trinkets**, **6 companion pets with level-scaling abilities**, chests + a
+  daily traveling merchant, daily missions, weekly contracts and **53 achievements** with a Compendium,
+  stats and records tabs.
 - **Run variety:** start-of-run boons, optional mutators, weapon charms, evolution augments and cut-ins,
   **4 blood pacts** (Blood / Glass / Greed / Frenzy), mystery events (run peddler, rift surge, shrines,
   treasure goblin, gambler's dice, cursed chests), gift chests, revives and per-hero ultimates.
-- **Comfort & accessibility:** keyboard, mouse-drag / touch virtual joystick and gamepad; **key rebinding**
-  (Settings ▸ Keys), text scaling, colorblind palette, reduce-flashing mode, hint toggle, fullscreen
-  (F11 or the title-screen button), auto-pause on focus loss and clipboard **save export/import**
-  (Settings ▸ Data).
-- **Mobile web ready:** the browser build blocks page scroll/pinch/zoom, uses deadzone touch scrolling in
-  menus, a one-finger virtual joystick in runs, and is installable as a PWA.
+- **Comfort & accessibility:** keyboard, mouse-drag / touch virtual joystick and gamepad; **left-handed
+  mode**, **low-effects mode**, **key rebinding** (Settings ▸ Keys), text scaling, colorblind palette,
+  reduce-flashing mode, hint toggle, fullscreen (F11 or the title-screen button), auto-pause on focus loss
+  and clipboard **save export/import** (Settings ▸ Data).
+- **Mobile web ready:** the browser build blocks page scroll/pinch/zoom, uses swipe scrolling in menus
+  (press-hold-swipe, no scrollbar), a one-finger virtual joystick in runs, a landscape "rotate your
+  device" prompt, and is installable as a PWA with an add-to-home-screen hint.
 - **Offline cheats panel** (`~`): god mode, one-hit kills, multipliers, unlock-all, upgrade browser and more.
 
 ## Controls
