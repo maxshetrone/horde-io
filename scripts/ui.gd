@@ -193,7 +193,13 @@ static func _style_button(b: Button, kit_name: String, color: Color, pad: float)
     var lip_p: int = maxi(2, lip / 3)
     _btn_state(b, "pressed", color.darkened(0.10), radius, 3, lip_p, float(lip - lip_p) * 0.5)
     _btn_state(b, "disabled", Color(0.64, 0.66, 0.72), radius, 3, lip, 0.0)
-    b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+    var fsb := StyleBoxFlat.new()
+    fsb.bg_color = Color(1, 1, 1, 0.10)
+    fsb.border_color = Color("ffe066")
+    fsb.set_border_width_all(int(maxf(5.0, float(lip) * 0.8)))
+    fsb.set_corner_radius_all(radius + 5)
+    fsb.draw_center = false
+    b.add_theme_stylebox_override("focus", fsb)
 
 static func _btn_state(b: Button, st: String, col: Color, radius: int, border: int, lip: int, push: float) -> void:
     var sb := StyleBoxFlat.new()

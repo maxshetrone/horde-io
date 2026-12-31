@@ -796,6 +796,9 @@ func show_results(stats: Dictionary, on_retry: Callable, on_return: Callable) ->
     _count_to(_stat_row(grid, "ui_skull", "Kills", str(int(stats["kills"]))), float(stats["kills"]))
     _stat_row(grid, "ui_star", "Level reached", str(int(stats["level"])))
     _stat_row(grid, "ui_clock", "Time survived", D.fmt_time(float(stats["time"])))
+    if float(stats.get("pb_time", 0.0)) > 0.0:
+        var pbd: float = float(stats["time"]) - float(stats["pb_time"])
+        _stat_row(grid, "ui_clock", "Stage PB", "%s  (%s%s)" % [D.fmt_time(float(stats["pb_time"])), "-" if pbd <= 0.0 else "+", D.fmt_time(absf(pbd))])
     if float(stats.get("od_time", 0.0)) > 0.0:
         _stat_row(grid, "ui_clock", "Overdrive survived", D.fmt_time(float(stats["od_time"])))
     if bool(stats.get("chaos", false)):
@@ -873,6 +876,21 @@ func show_results(stats: Dictionary, on_retry: Callable, on_return: Callable) ->
         kl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
         kl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
         body.add_child(kl)
+    if bool(stats.get("new_record_time", false)):
+        var nrl := Ui.label("NEW RECORD TIME!", 30, Color("7fe066"), 9)
+        nrl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        body.add_child(nrl)
+    var nq: Array = stats.get("new_quests", [])
+    if not nq.is_empty():
+        var ql := Ui.label("QUEST COMPLETE!  " + ", ".join(nq), 23, Color("8fe066"), 7)
+        ql.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        ql.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        body.add_child(ql)
+    if str(stats.get("weapon_goal", "")) != "":
+        var wgl := Ui.label("WEAPON GOAL: starter win with %s! +100 coins" % str(stats["weapon_goal"]), 23, Color("7fe7ff"), 7)
+        wgl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        wgl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        body.add_child(wgl)
     _last_stats = stats
     var cprow := Ui.hbox(10)
     cprow.alignment = BoxContainer.ALIGNMENT_CENTER

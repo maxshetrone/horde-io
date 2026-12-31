@@ -382,6 +382,19 @@ func _on_joy_button(jb: int) -> void:
     var odo: String = overlays.state()
     if odo == "rotate":
         return
+    if cur_screen != "run":
+        if odo == "webstart":
+            if jb == JOY_BUTTON_A:
+                _on_web_start()
+            return
+        if odo == "" and screens != null:
+            if jb == JOY_BUTTON_B and screens.cur != "title":
+                Audio.play("back")
+                goto("title")
+                return
+            if jb == JOY_BUTTON_A or jb == JOY_BUTTON_DPAD_UP or jb == JOY_BUTTON_DPAD_DOWN or jb == JOY_BUTTON_DPAD_LEFT or jb == JOY_BUTTON_DPAD_RIGHT:
+                screens.ensure_focus()
+        return
     if jb == JOY_BUTTON_START:
         if odo == "" and cur_screen == "run":
             _on_pause_pressed()

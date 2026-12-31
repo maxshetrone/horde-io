@@ -1,7 +1,7 @@
 extends RefCounted
 ## Horde!.io - all content tables (pure data + tiny helpers).
 
-const VERSION := "0.26.1"
+const VERSION := "0.27.0"
 const INK := Color("2b2140")
 const WHITE := Color("ffffff")
 const YELLOW := Color("ffd23f")
@@ -69,6 +69,7 @@ const HAZARDS := {
     "toy": {"kind": "wind", "name": "WIND-UP WHIRL!", "color": Color("8fe8ff")},
     "sky": {"kind": "bolt", "name": "THUNDER TROUBLE!", "color": Color("ffe066")},
     "castle": {"kind": "bolt", "name": "HAUNT!", "color": Color("c8a0ff")},
+    "candy": {"kind": "eruption", "name": "SODA POP!", "color": Color("ff9fd0")},
 }
 
 # ---------------------------------------------------------------- ultimates / pets / mutators / weekly
@@ -207,7 +208,7 @@ const COMP_REWARDS := {25: {"coins": 500}, 50: {"coins": 1000}, 75: {"coins": 20
 const BIOME_MUSIC := {
     "grass": [128.0, 0], "street": [132.0, -2], "sand": [118.0, 2], "snow": [122.0, 3],
     "lava": [144.0, -3], "marsh": [116.0, -4], "toy": [152.0, 5], "sky": [138.0, 4],
-    "castle": [126.0, -5],
+    "castle": [126.0, -5], "candy": [166.0, 2],
 }
 
 # ---------------------------------------------------------------- items (equipment)
@@ -305,7 +306,7 @@ static func item_stat_text(id: String, lvl: int) -> String:
     return " · ".join(parts)
 
 ## Named item sets: equip 2 pieces for a stat bonus, 4 pieces for a unique proc.
-const ITEM_SET_ORDER := ["slime", "astro", "forge"]
+const ITEM_SET_ORDER := ["slime", "astro", "forge", "rookie", "street", "garden"]
 const ITEM_SETS := {
     "slime": {"name": "Slime Set", "pieces": ["armor_4", "amulet_5", "ring_1", "boots_2"],
         "b2": {"hp": 0.10}, "proc": "slime_trail",
@@ -316,6 +317,15 @@ const ITEM_SETS := {
     "forge": {"name": "Forge Set", "pieces": ["armor_7", "gloves_7", "boots_7", "belt_7"],
         "b2": {"dmg": 0.08}, "proc": "bulwark",
         "b2_text": "2pc: +8% damage", "proc_text": "4pc: take 15% less damage"},
+    "rookie": {"name": "Rookie Set", "pieces": ["armor_1", "gloves_1", "boots_1", "belt_1"],
+        "b2": {"pickup": 0.15}, "proc": "coin_drop",
+        "b2_text": "2pc: +15% pickup range", "proc_text": "4pc: 15% of kills drop a bonus coin"},
+    "street": {"name": "Street Set", "pieces": ["gloves_2", "ring_2", "belt_2", "amulet_1"],
+        "b2": {"aspd": 0.05}, "proc": "free_reroll",
+        "b2_text": "2pc: +5% attack speed", "proc_text": "4pc: +1 free reroll every run"},
+    "garden": {"name": "Garden Set", "pieces": ["armor_2", "amulet_2", "boots_4", "gloves_4"],
+        "b2": {"regen": 0.3}, "proc": "gem_nova",
+        "b2_text": "2pc: +0.3 HP/s regen", "proc_text": "4pc: rainbow gems burst for 50 damage"},
 }
 
 const RARITY := {"common": Color("fffdf6"), "rare": Color("b8e2ff"), "epic": Color("dcc2ff"), "legendary": Color("ffdf85")}
@@ -400,6 +410,7 @@ const BIOME_WEAPONS := {
     "toy": ["top", "bounce", "comet", "turret", "shuriken", "boltcaster", "stomp", "bubblepipe"],
     "sky": ["kite", "pinwheel", "tea", "comet", "dart", "bubblepipe", "sentry", "top"],
     "castle": ["moon", "vortex", "bubblepipe", "turret", "dart", "tea", "shuriken", "bee"],
+    "candy": ["gumdrop", "snowcone", "top", "bounce", "comet", "pinwheel", "bubblepipe", "tea"],
 }
 
 const WEAPONS := {
@@ -810,7 +821,7 @@ const ENEMIES := {
     "warden": {"cell": "warden", "hp": 115.0, "speed": 70.0, "dmg": 10.0, "r": 27.0, "xp": 7.0, "coin": 0.12, "coin_v": 3, "scale": 0.6, "ai": "shielder", "keep": 150.0, "shot_cd": 2.6, "shield_r": 150.0},
 }
 
-const BOSS_ORDER := ["king_wobble", "conezilla", "dune_maw", "slush_king", "magma_golem", "boom_cloud", "kite_drake", "phantom_king"]
+const BOSS_ORDER := ["king_wobble", "conezilla", "dune_maw", "slush_king", "magma_golem", "boom_cloud", "kite_drake", "phantom_king", "cupcake_colossus"]
 
 const ENEMY_DESC := {
     "wobble": "Swarmer slime. Comes in packs.",
@@ -837,6 +848,7 @@ const BOSS_DESC := {
     "boom_cloud": "Lightning rain, fans and spitter storms.",
     "kite_drake": "Gale pulls, fans and bumper drops.",
     "phantom_king": "Blinks through walls, will-o-wisp fans and ghost healers.",
+    "cupcake_colossus": "Sprinkle rain, frosting slams and exploding cupcake minions.",
 }
 
 # ---------------------------------------------------------------- bosses
@@ -904,6 +916,15 @@ const BOSSES := {
             {"t": "summon", "enemy": "medic", "n": 3, "cd": 7.0, "phase": 1},
             {"t": "ring", "n": 16, "dmg": 15.0, "speed": 240.0, "cd": 3.2, "phase": 2},
             {"t": "rain", "n": 7, "r": 74.0, "dmg": 20.0, "cd": 3.6, "phase": 3},
+        ]},
+    "cupcake_colossus": {"name": "Cupcake Colossus", "cell": "cupcake", "hp": 10500.0, "speed": 60.0, "dmg": 34.0, "r": 108.0, "scale": 0.84, "xp": 265.0, "coins": 235,
+        "patterns": [
+            {"t": "rain", "n": 9, "r": 70.0, "dmg": 20.0, "cd": 4.0, "phase": 1},
+            {"t": "slam", "r": 140.0, "dmg": 28.0, "cd": 4.4, "phase": 1},
+            {"t": "summon", "enemy": "kaboom", "n": 4, "cd": 7.0, "phase": 1},
+            {"t": "fan", "n": 9, "dmg": 15.0, "speed": 260.0, "cd": 2.8, "phase": 2},
+            {"t": "ring", "n": 18, "dmg": 16.0, "speed": 240.0, "cd": 3.0, "phase": 2},
+            {"t": "charge", "speed": 520.0, "cd": 4.6, "phase": 3},
         ]},
 }
 
@@ -1019,6 +1040,21 @@ const STAGES := [
         "props": ["candle", "armor_stand", "cobweb", "ghost_crystal"],
         "mix": [{"id": "bumper", "from": 0, "w": 7}, {"id": "spitter", "from": 0, "w": 7}, {"id": "kaboom", "from": 0, "w": 10}, {"id": "mama", "from": 0, "w": 6}, {"id": "splitter", "from": 3, "w": 6}, {"id": "chonk", "from": 5, "w": 10}, {"id": "medic", "from": 5, "w": 7}, {"id": "shell", "from": 5, "w": 7}, {"id": "goblin", "from": 5, "w": 3}, {"id": "warden", "from": 15, "w": 3.5}],
         "elites": [28.0, 85.0, 175.0, 270.0], "hordes": [64.0, 220.0]},
+    {"id": "gumdrop_gulch", "name": "Gumdrop Gulch", "biome": "candy", "tile_row": 9, "diff": 19.2, "bosses": ["boom_cloud", "magma_golem", "phantom_king"], "boss_kills": [7500, 21000, 50000], "cost": 38000, "tint": Color(1.0, 0.92, 0.97),
+        "desc": "A pastel valley where the hills are frosted and sticky.",
+        "props": ["lollipop", "candy_cane", "gum_arch", "cake_slice"],
+        "mix": [{"id": "bumper", "from": 0, "w": 6}, {"id": "spitter", "from": 0, "w": 6}, {"id": "kaboom", "from": 0, "w": 9}, {"id": "mama", "from": 0, "w": 5}, {"id": "splitter", "from": 3, "w": 6}, {"id": "chonk", "from": 5, "w": 10}, {"id": "medic", "from": 5, "w": 6}, {"id": "shell", "from": 5, "w": 7}, {"id": "goblin", "from": 4, "w": 3}, {"id": "warden", "from": 12, "w": 3.5}],
+        "elites": [27.0, 82.0, 170.0, 265.0], "hordes": [62.0, 215.0]},
+    {"id": "licorice_labyrinth", "name": "Licorice Labyrinth", "biome": "candy", "tile_row": 9, "diff": 20.4, "bosses": ["magma_golem", "phantom_king", "boom_cloud"], "boss_kills": [8000, 22500, 53000], "cost": 41000, "tint": Color(0.93, 0.86, 1.0),
+        "desc": "Twisting black-vine walls under a sherbet sky.",
+        "props": ["lollipop", "candy_cane", "gum_arch", "cake_slice"],
+        "mix": [{"id": "bumper", "from": 0, "w": 7}, {"id": "spitter", "from": 0, "w": 7}, {"id": "kaboom", "from": 0, "w": 10}, {"id": "mama", "from": 0, "w": 6}, {"id": "splitter", "from": 2, "w": 6}, {"id": "chonk", "from": 4, "w": 10}, {"id": "medic", "from": 4, "w": 7}, {"id": "shell", "from": 4, "w": 7}, {"id": "goblin", "from": 3, "w": 3}, {"id": "warden", "from": 10, "w": 3.5}],
+        "elites": [26.0, 80.0, 165.0, 260.0], "hordes": [60.0, 210.0]},
+    {"id": "sugar_spire", "name": "Sugar Spire", "biome": "candy", "tile_row": 9, "diff": 21.6, "bosses": ["phantom_king", "boom_cloud", "cupcake_colossus"], "boss_kills": [8600, 24000, 57000], "cost": 44000, "tint": Color(1.0, 0.95, 0.9),
+        "desc": "The Cupcake Colossus rules from the top of the sweetest tower.",
+        "props": ["lollipop", "candy_cane", "gum_arch", "cake_slice"],
+        "mix": [{"id": "bumper", "from": 0, "w": 7}, {"id": "spitter", "from": 0, "w": 7}, {"id": "kaboom", "from": 0, "w": 11}, {"id": "mama", "from": 0, "w": 6}, {"id": "splitter", "from": 2, "w": 6}, {"id": "chonk", "from": 4, "w": 11}, {"id": "medic", "from": 4, "w": 7}, {"id": "shell", "from": 4, "w": 8}, {"id": "goblin", "from": 3, "w": 3}, {"id": "warden", "from": 8, "w": 4}],
+        "elites": [25.0, 78.0, 160.0, 255.0], "hordes": [58.0, 205.0]},
 ]
 
 static func stage(id: String) -> Dictionary:
@@ -1115,7 +1151,8 @@ const ACH_ORDER := ["first_steps", "pop_100", "pop_1000", "pop_10000", "coins_10
     "overdriver", "chaos_clear", "daily_daredevil", "train_10", "rebirth_1",
     "medal_gold", "mastery_10", "gauntlet", "item_hoarder", "item_maxed", "weapon_master",
     "hero_collector", "chest_15", "boss_10", "daily_all",
-    "fusion_master", "pact_bearer", "asc_15", "sandbox"]
+    "fusion_master", "pact_bearer", "asc_15", "sandbox",
+    "clear_gumdrop_gulch", "clear_licorice_labyrinth", "clear_sugar_spire"]
 
 const ACHIEVEMENTS := {
     "first_steps": {"name": "Hello, Horde", "text": "Finish your first run", "icon": "nav_play", "reward": 100, "stat": "runs", "need": 1.0},
@@ -1171,6 +1208,38 @@ const ACHIEVEMENTS := {
     "pact_bearer": {"name": "Pact Bearer", "text": "Hold all 4 blood pacts in one run", "icon": "ui_skull", "reward": 500, "stat": "pacts_max", "need": 4.0},
     "asc_15": {"name": "Fifteen Layers Deep", "text": "Clear any stage at Ascension 15", "icon": "ui_star", "reward": 1500, "stat": "asc_best", "need": 15.0},
     "sandbox": {"name": "Mad Scientist", "text": "Try a SANDBOX run", "icon": "nav_play", "reward": 150, "stat": "sandbox_runs", "need": 1.0},
+    "clear_gumdrop_gulch": {"name": "Sweet Tooth", "text": "Clear Gumdrop Gulch", "icon": "nav_stage", "reward": 2600, "stage": "gumdrop_gulch"},
+    "clear_licorice_labyrinth": {"name": "Twist of Fate", "text": "Clear Licorice Labyrinth", "icon": "nav_stage", "reward": 2700, "stage": "licorice_labyrinth"},
+    "clear_sugar_spire": {"name": "Sugar Slayer", "text": "Clear Sugar Spire", "icon": "nav_stage", "reward": 2800, "stage": "sugar_spire"},
+}
+
+# ---------------------------------------------------------------- relics (minor run-long rewards from mini-bosses)
+const RELIC_ORDER := ["whetstone", "wind_charm", "magnet_stone", "coin_charm", "scholar_eye", "bubble_plate", "regen_root", "crit_lens", "quick_clock"]
+const RELICS := {
+    "whetstone": {"name": "Whetstone Shard", "icon": "p_whet", "desc": "+10% damage for the rest of the run", "dmg": 1.10},
+    "wind_charm": {"name": "Wind Charm", "icon": "p_boots", "desc": "+8% move speed for the rest of the run", "spd": 1.08},
+    "magnet_stone": {"name": "Magnet Stone", "icon": "p_magnet", "desc": "+40% pickup range for the rest of the run", "pickup": 1.40},
+    "coin_charm": {"name": "Coin Charm", "icon": "p_purse", "desc": "+15% coins for the rest of the run", "coin": 1.15},
+    "scholar_eye": {"name": "Scholar Eye", "icon": "p_brain", "desc": "+15% XP for the rest of the run", "xp": 1.15},
+    "bubble_plate": {"name": "Bubble Plate", "icon": "p_iron", "desc": "+2 armor for the rest of the run", "armor": 2.0},
+    "regen_root": {"name": "Regen Root", "icon": "p_cocoa", "desc": "+0.6 HP/s regen for the rest of the run", "regen": 0.6},
+    "crit_lens": {"name": "Crit Lens", "icon": "p_clover", "desc": "+5% crit chance for the rest of the run", "crit": 0.05},
+    "quick_clock": {"name": "Quick Clock", "icon": "p_trigger", "desc": "+8% attack speed for the rest of the run", "aspd": 1.08},
+}
+
+# ---------------------------------------------------------------- quest line (one-time guided goals)
+const QUEST_ORDER := ["q_first_run", "q_lv5", "q_250", "q_brick", "q_evolve", "q_chest", "q_pact", "q_daily", "q_fusion", "q_sunny"]
+const QUESTS := {
+    "q_first_run": {"text": "Finish your first run", "reward": 50, "stat": "runs", "need": 1.0},
+    "q_lv5": {"text": "Reach level 5 in a run", "reward": 50, "stat": "best_level", "need": 5.0},
+    "q_250": {"text": "Pop 250 enemies", "reward": 50, "stat": "kills", "need": 250.0},
+    "q_brick": {"text": "Clear Brick Boulevard", "reward": 100, "stage": "brick_boulevard"},
+    "q_evolve": {"text": "Evolve a weapon", "reward": 150, "stat": "evolutions", "need": 1.0},
+    "q_chest": {"text": "Open a chest", "reward": 100, "stat": "chests_opened", "need": 1.0},
+    "q_pact": {"text": "Accept a blood pact", "reward": 100, "stat": "pacts_max", "need": 1.0},
+    "q_daily": {"text": "Win a Daily Challenge", "reward": 150, "stat": "daily_runs", "need": 1.0},
+    "q_fusion": {"text": "Fuse two evolved weapons", "reward": 200, "stat": "fusions", "need": 1.0},
+    "q_sunny": {"text": "Clear Sunny Dunes", "reward": 200, "stage": "sunny_dunes"},
 }
 
 # ---------------------------------------------------------------- helpers

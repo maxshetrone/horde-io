@@ -129,6 +129,27 @@ func show_screen(name: String) -> void:
         _nav_tw.set_parallel(true)
         _nav_tw.tween_property(content, "modulate:a", 1.0, 0.16)
         _nav_tw.tween_property(content, "position", Vector2.ZERO, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+    if not Save.selftest and Input.get_connected_joypads().size() > 0:
+        ensure_focus.call_deferred()
+
+## Gamepad/keyboard focus: put the focus ring on the first usable button of the screen
+## so D-pad / left stick can move around and A / Enter activates.
+func ensure_focus() -> void:
+    var fo := get_viewport().gui_get_focus_owner()
+    if fo != null and is_ancestor_of(fo) and fo.is_visible_in_tree():
+        return
+    var b := _first_button(content)
+    if b != null:
+        b.grab_focus()
+
+func _first_button(n: Node) -> Button:
+    for c in n.get_children():
+        if c is Button and not (c as Button).disabled and (c as Button).is_visible_in_tree():
+            return c
+        var r := _first_button(c)
+        if r != null:
+            return r
+    return null
 
 func open_settings_tab(tab: String) -> void:
     settings_tab = tab
@@ -587,6 +608,23 @@ func _build_stages() -> void:
     dgbtn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
     dgrow.add_child(dgbtn)
     list.add_child(dcard)
+    var rumble_mid: String = Save.rumble_mutator()
+    var rcard := Ui.panel(Color("d6f6d0"), 12.0)
+    var rrow := Ui.hbox(10)
+    rcard.add_child(rrow)
+    rrow.add_child(Ui.icon_rect("p_clover", 56.0))
+    var rv := Ui.vbox(1)
+    rv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    rrow.add_child(rv)
+    rv.add_child(_dark("CLOVER PARK RUMBLE  -  FREE MUTATOR!", 21, Color("2f7a3a")))
+    var rsub := _dark("Clover Park with %s - a free daily run for everyone, +25%% coins!" % str(D.MUTATORS[rumble_mid]["name"]), 15, Color("5a4a7a"))
+    rsub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    rv.add_child(rsub)
+    var rbtn := Ui.button("GO!", Color("4caf50"), 140.0, 74.0, 26)
+    rbtn.pressed.connect(_start_rumble.bind(rumble_mid))
+    rbtn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    rrow.add_child(rbtn)
+    list.add_child(rcard)
     var wc: Dictionary = Save.weekly_challenge()
     var wcard := Ui.panel(Color("e0d6fb"), 12.0)
     var wrow := Ui.hbox(10)
@@ -918,6 +956,10 @@ func _toggle_chaos() -> void:
 func _start_daily(dc: Dictionary) -> void:
     Audio.play("card_pick")
     app.start_run({"stage": str(dc["stage"]), "hero": str(dc["hero"]), "chaos": true, "daily": true})
+
+func _start_rumble(mid: String) -> void:
+    Audio.play("card_pick")
+    app.start_run({"stage": "clover_park", "mutators": [mid], "rumble": true})
 
 func _start_weekly(wc: Dictionary) -> void:
     Audio.play("card_pick")
@@ -1391,10 +1433,11 @@ func _build_upgrades() -> void:
             var v2 := Ui.vbox(1)
             v2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
             row2.add_child(v2)
-            v2.add_child(_dark(str(td["name"]), 25, Color("2b2140")))
+            var tlvl: int = Save.trinket_level(tid)
+            v2.add_child(_dark(str(td["name"]) + (("  Lv %d%s" % [tlvl, " MAX" if tlvl >= 3 else ""]) if un else ""), 25, Color("2b2140")))
             v2.add_child(_dark(str(td["text"]), 19, Color("5a4a7a")))
             if un:
-                v2.add_child(_dark("Unlocked", 17, Color("3e9e4a")))
+                v2.add_child(_dark("Unlocked%s" % ("  -  duplicate chest pulls upgrade it" if tlvl < 3 else ""), 17, Color("3e9e4a")))
             else:
                 v2.add_child(_dark("From: %s" % str(td["source"]), 17, Color("9a6a2a")))
             var b2: Button
@@ -1616,6 +1659,7 @@ func _open_chest(tier: String) -> void:
     Audio.play("chest_open")
     last_roll_text = "%s opened!  %s" % [str(D.CHESTS[tier]["name"]), str(r["text"])]
     show_screen("chests")
+    _chest_pop(tier)
 
 func _open_chest_x(tier: String) -> void:
     var r: Dictionary = Save.open_chest_x(tier, 10)
@@ -1626,6 +1670,23 @@ func _open_chest_x(tier: String) -> void:
     Audio.play("chest_open")
     last_roll_text = "%s  %s" % [str(D.CHESTS[tier]["name"]), str(r["text"])]
     show_screen("chests")
+    _chest_pop(tier, 1.18)
+
+## Cosmetic chest pop: the chest hops up, squashes and fades over the chests screen.
+func _chest_pop(tier: String, big: float = 1.0) -> void:
+    if Save.selftest or cur != "chests":
+        return
+    var c := Ui.tex_rect(Sp.kit(str(D.CHESTS[tier]["kit"])), 230.0 * big, 230.0 * big)
+    c.pivot_offset = c.size * 0.5
+    c.position = Vector2(_vs().x * 0.5 - c.size.x * 0.5, 330.0 - c.size.y * 0.5)
+    content.add_child(c)
+    c.scale = Vector2(0.2, 0.2)
+    var tw := create_tween()
+    tw.tween_property(c, "scale", Vector2(1.18, 1.18), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+    tw.tween_property(c, "scale", Vector2(1.0, 1.0), 0.10)
+    tw.tween_interval(0.22)
+    tw.tween_property(c, "modulate:a", 0.0, 0.22)
+    tw.tween_callback(c.queue_free)
 
 func _buy_merchant(idx: int) -> void:
     var of: Array = Save.merchant_offers()
@@ -1774,6 +1835,27 @@ func _build_achievements() -> void:
     var list := Ui.vbox(8)
     list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     sc.add_child(list)
+    var qdone := 0
+    for qid in D.QUEST_ORDER:
+        if Save.data["quests"].has(qid):
+            qdone += 1
+    var qcard := Ui.panel(Color("e8f2ff"), 10.0)
+    var qv := Ui.vbox(4)
+    qcard.add_child(qv)
+    qv.add_child(_dark("QUEST LINE  -  %d / %d complete" % [qdone, D.QUEST_ORDER.size()], 22, Color("2e6ab0")))
+    var shown_q := 0
+    for qid in D.QUEST_ORDER:
+        var qd: Dictionary = D.QUESTS[qid]
+        var doneq: bool = Save.data["quests"].has(qid)
+        if doneq and qdone < D.QUEST_ORDER.size():
+            continue
+        if shown_q >= 4:
+            break
+        shown_q += 1
+        var qst: Vector2 = Save.quest_state(qid)
+        var qtxt := ("[DONE] %s" % str(qd["text"])) if doneq else ("[ ] %s  (%d/%d)" % [str(qd["text"]), int(qst.x), int(qst.y)])
+        qv.add_child(_dark("%s  -  +%d coins" % [qtxt, int(qd["reward"])], 17, Color("3e9e4a") if doneq else Color("4a3f66")))
+    list.add_child(qcard)
     for id in D.ACH_ORDER:
         var a: Dictionary = D.ACHIEVEMENTS[id]
         var unlocked: bool = Save.data["achievements"].has(id)
@@ -1819,7 +1901,7 @@ func _build_compendium() -> void:
     var cpl := _dark("Compendium %d/%d (%d%%) - milestones: %s" % [int(cprog["found"]), int(cprog["total"]), int(cprog["pct"]), "  ".join(cmark)], 16, Color("7a4ee0"))
     cpl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     list.add_child(cpl)
-    list.add_child(_dark("WEAPONS (%d)" % D.WEAPON_ORDER.size(), 26, Color("2b2140")))
+    list.add_child(_dark("WEAPONS (%d)  -  starter wins %d/%d" % [D.WEAPON_ORDER.size(), Save.data["weapon_wins"].size(), D.WEAPON_ORDER.size()], 24, Color("2b2140")))
     for id in D.WEAPON_ORDER:
         var w: Dictionary = D.WEAPONS[id]
         var card := Ui.panel(Color.WHITE, 8.0)
@@ -1834,7 +1916,7 @@ func _build_compendium() -> void:
         wd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
         v.add_child(wd)
         var wks: int = int(Save.data["weapon_kills"].get(str(id), 0))
-        v.add_child(_dark("Mastery Lv %d  (%d kills)" % [D.wm_level(wks), wks], 13, Color("b06e10")))
+        v.add_child(_dark("Mastery Lv %d  (%d kills)  |  Starter win: %s" % [D.wm_level(wks), wks, "DONE" if Save.data["weapon_wins"].has(str(id)) else "win a run starting with it (+100 coins)"], 13, Color("b06e10")))
         list.add_child(card)
     list.add_child(Ui.spacer(0, 8))
     list.add_child(_dark("ENEMIES (%d)" % D.ENEMY_ORDER.size(), 26, Color("2b2140")))
@@ -2093,6 +2175,11 @@ func _build_settings() -> void:
         apb.pressed.connect(_toggle_setting.bind("auto_pick", not apk))
         body.add_child(apb)
         body.add_child(_dark("Auto-pick: level-up cards are picked for you (handy deep in Overdrive).", 16, Color("5a4a7a")))
+        var spr: bool = bool(Save.setting("speedrun", false))
+        var sprb := Ui.button("Speedrun Timer: %s" % ("ON" if spr else "OFF"), Color("4caf50") if spr else Color("8a9bb8"), 420.0, 86.0, 26)
+        sprb.pressed.connect(_toggle_setting.bind("speedrun", not spr))
+        body.add_child(sprb)
+        body.add_child(_dark("Speedrun Timer: shows your stage best time and live delta under the kills counter, and a PB row on results.", 16, Color("5a4a7a")))
         if Save.mobile:
             var lh: bool = bool(Save.setting("left_handed", false))
             var lhb := Ui.button("Left-handed Mode: %s" % ("ON" if lh else "OFF"), Color("4caf50") if lh else Color("8a9bb8"), 420.0, 86.0, 26)

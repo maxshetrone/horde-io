@@ -255,6 +255,14 @@ var bounties: Array = []
 var bounty_rev := 0
 var props_smashed := 0
 var eshield := PackedFloat32Array()
+var rec_time := false
+var speedrun := false
+var pb_time := 0.0
+var relic_armor := 0.0
+var relic_regen := 0.0
+var relic_crit := 0.0
+var relic_aspd := 1.0
+var relics_taken: Array = []
 
 signal pick_opened(title: String, sub: String, opts: Array, skip_label: String)
 # turrets
@@ -395,6 +403,20 @@ func begin(stage_data: Dictionary, hero_data: Dictionary, opts: Dictionary = {})
 	fusions_count = 0
 	pet_ab_t = 4.0
 	props_smashed = 0
+	rec_time = false
+	relic_armor = 0.0
+	relic_regen = 0.0
+	relic_crit = 0.0
+	relic_aspd = 1.0
+	relics_taken = []
+	speedrun = bool(Save.setting("speedrun", false))
+	pb_time = 0.0
+	if not rush and practice == "" and not sandbox:
+		var pbb: Dictionary = Save.stage_best(str(stage["id"]))
+		if bool(pbb.get("cleared", false)):
+			pb_time = float(pbb.get("best_time", 0.0))
+	if bool(opts.get("rumble", false)):
+		coin_boost *= 1.25
 	_init_bounties()
 	_init_arrays()
 	world = WorldScript.new()
@@ -1035,6 +1057,10 @@ func resolve_pick(idx: int) -> bool:
 		"curse":
 			if idx == 0:
 				_apply_curse(str(pick_ctx.get("curse", "blood")))
+		"relic":
+			var rids: Array = pick_ctx.get("relics", [])
+			if idx >= 0 and idx < rids.size():
+				_apply_relic(str(rids[idx]))
 		"gamble":
 			if idx == 0:
 				if rng.randf() < 0.5:
@@ -1814,6 +1840,8 @@ func kill_enemy(i: int, fx_on: bool = true, drops: bool = true) -> void:
 		elites_killed += 1
 	if drops and player.set_procs.has("slime_trail") and rng.randf() < 0.25:
 		add_zone(px, py, 46.0, 14.0, 2.0, 0.05, 0.0, 0.0, 0.0, "puddle", Color("9fe8b0"))
+	if drops and player.set_procs.has("coin_drop") and rng.randf() < 0.15:
+		add_pickup(3, px + rng.randf_range(-14.0, 14.0), py + rng.randf_range(-10.0, 10.0), 2.0)
 	_remove_enemy(i)
 	if drops and float(player.nova_dmg) > 0.0 and not nova_busy:
 		nova_busy = true
@@ -2573,6 +2601,9 @@ func _collect_pickup(i: int) -> void:
 		player.gain_xp(val * xp_boost)
 		fx.burst(px, py, Color("9fe8b0") if kt == 0 else (Color("9fd0ff") if kt == 1 else Color("ffd6f0")), 3, 90.0, 0.24)
 		Audio.play("gem", -14.0, 0.9 + minf(0.8, val * 0.05))
+		if kt == 2 and player.set_procs.has("gem_nova"):
+			fx.ring(px, py, 90.0, Color("ffd6f0"), 0.3)
+			_radial_damage(px, py, 90.0, 50.0 * player.dmg_mult, 60.0)
 	elif kt == 3 or kt == 4:
 		var gain := int(round(val * player.gold_mult * float(Save.cheat("gold_mult", 1)) * coin_boost))
 		coins += gain
@@ -2923,6 +2954,8 @@ func _boss_die() -> void:
 		else:
 			boss_delay = 2.5
 		announce("OVERDRIVE BOSS DOWN!" if overdrive else "BOSS DOWN!", Color("ffd23f"))
+		if not rush and not overdrive and practice == "" and not Save.selftest:
+			_open_relic_pick()
 		return
 	Audio.play("stage_clear")
 	var i := ecount - 1
@@ -2932,13 +2965,67 @@ func _boss_die() -> void:
 		i -= 1
 	stage_cleared = true
 	clear_time = run_time
-	if not rush and practice == "" and not sandbox:
-		Save.mark_stage_cleared(str(stage["id"]), clear_time)
-		if medal_tier > 0:
-			medal_reward = Save.record_medal(str(stage["id"]), medal_tier)
+	_note_stage_clear()
 	state = "cleared"
 	end_timer = 2.2
 	announce("STAGE CLEAR!", Color("ffd23f"))
+
+func _note_stage_clear() -> void:
+	if rush or practice != "" or sandbox:
+		return
+	var pb: Dictionary = Save.stage_best(str(stage["id"]))
+	rec_time = (not bool(pb.get("cleared", false))) or float(pb.get("best_time", 0.0)) <= 0.0 or clear_time < float(pb.get("best_time", 0.0))
+	Save.mark_stage_cleared(str(stage["id"]), clear_time)
+	if medal_tier > 0:
+		medal_reward = Save.record_medal(str(stage["id"]), medal_tier)
+
+func _open_relic_pick() -> void:
+	var pool := []
+	for rid in D.RELIC_ORDER:
+		if not relics_taken.has(rid):
+			pool.append(rid)
+	if pool.is_empty():
+		return
+	var opts := []
+	var ids := []
+	for k in 3:
+		if pool.is_empty():
+			break
+		var ri: int = rng.randi_range(0, pool.size() - 1)
+		var rid: String = str(pool[ri])
+		pool.remove_at(ri)
+		ids.append(rid)
+		var rd: Dictionary = D.RELICS[rid]
+		opts.append({"title": str(rd["name"]), "desc": str(rd["desc"]), "icon": str(rd["icon"]), "color": Color("ffd23f"), "label": "TAKE"})
+	pick_ctx = {"relics": ids}
+	_open_pick("relic", "CHOOSE A RELIC!", "A mini-boss fell - take one run-long blessing", opts, "SKIP")
+
+func _apply_relic(rid: String) -> void:
+	if not D.RELICS.has(rid) or relics_taken.has(rid):
+		return
+	var rd: Dictionary = D.RELICS[rid]
+	relics_taken.append(rid)
+	if rd.has("dmg"):
+		boon_dmg *= float(rd["dmg"])
+	if rd.has("spd"):
+		boon_spd *= float(rd["spd"])
+	if rd.has("pickup"):
+		boon_pickup *= float(rd["pickup"])
+	if rd.has("coin"):
+		coin_boost *= float(rd["coin"])
+	if rd.has("xp"):
+		xp_boost *= float(rd["xp"])
+	if rd.has("armor"):
+		relic_armor += float(rd["armor"])
+	if rd.has("regen"):
+		relic_regen += float(rd["regen"])
+	if rd.has("crit"):
+		relic_crit += float(rd["crit"])
+	if rd.has("aspd"):
+		relic_aspd *= float(rd["aspd"])
+	player.recompute()
+	announce("RELIC: %s!" % str(rd["name"]).to_upper(), Color("ffd23f"))
+	Audio.play("purchase", -2.0)
 
 
 # ------------------------------------------------------------ level up
@@ -3253,6 +3340,7 @@ func _finish(win: bool) -> void:
 		"practice": practice != "" or sandbox, "pet": Save.pet_selected(),
 		"sandbox": sandbox, "unlocked_stage": Save.take_pending_unlock(),
 		"fusions": fusions_count, "pacts": curses_taken.size(),
+		"new_record_time": rec_time, "pb_time": pb_time, "start_weapon": player.start_weapon,
 	}
 	if daily and win:
 		rs["daily_claimed"] = Save.claim_daily_challenge()
@@ -3308,7 +3396,7 @@ func cheat_action(action: String) -> void:
 				hud.boss_changed()
 			stage_cleared = true
 			clear_time = run_time
-			Save.mark_stage_cleared(str(stage["id"]), clear_time)
+			_note_stage_clear()
 			announce("STAGE CLEAR!", Color("ffd23f"))
 			_finish(true)
 

@@ -27,6 +27,8 @@ var revives := 1
 var invuln := 0.0
 var alive := true
 var bubble := false
+var bubble_left := 0
+var start_weapon := ""
 var magnet_t := 0.0
 var hurt_flash := 0.0
 var ult_charge := 0.0
@@ -82,6 +84,8 @@ func setup(run_ref, hero_data: Dictionary) -> void:
     add_child(body)
     rerolls = 2 if Save.has_perk("reroll") else 1
     if trinkets.has("lucky_cat"):
+        rerolls += Save.trinket_level("lucky_cat")
+    if set_procs.has("free_reroll"):
         rerolls += 1
     banish_left = 1
     ult_charge = 0.0
@@ -91,12 +95,15 @@ func setup(run_ref, hero_data: Dictionary) -> void:
     _last_dir = Vector2.ZERO
     if trinkets.has("bubble_wrap"):
         bubble = true
+        bubble_left = Save.trinket_level("bubble_wrap")
     for tk in trinkets:
         if D.TRINKET_PASSIVE.has(str(tk)):
-            passives[str(D.TRINKET_PASSIVE[str(tk)])] = 1
+            var pkey: String = str(D.TRINKET_PASSIVE[str(tk)])
+            passives[pkey] = maxi(int(passives.get(pkey, 0)), Save.trinket_level(str(tk)))
     if trinkets.has("head_start"):
-        pending_picks += 1
-        level = 2
+        var hsl := Save.trinket_level("head_start")
+        pending_picks += hsl
+        level = 1 + hsl
     recompute()
     hp = max_hp
     xp_next = float(D.xp_need(level))
@@ -106,6 +113,7 @@ func setup(run_ref, hero_data: Dictionary) -> void:
     var start_wid: String = Save.starter_pick(str(hero["id"]))
     if str(run.starter_override) != "" and D.WEAPONS.has(str(run.starter_override)):
         start_wid = str(run.starter_override)
+    start_weapon = start_wid
     add_weapon(start_wid, wm_start_lvl(start_wid))
     if int(run.starter_evo) > 0:
         var sw = null
@@ -138,20 +146,20 @@ func recompute() -> void:
     hp = minf(hp, max_hp)
     base_speed = float(h["speed"]) * (1.0 + float(gear_b.get("speed", 0.0)) + 0.06 * float(p.get("boots", 0))) * (1.08 if Save.has_perk("swift") else 1.0) * (1.0 + float(ib.get("speed", 0.0))) * float(run.boon_spd)
     dmg_mult = float(h["dmg"]) * (1.0 + float(gear_b.get("dmg", 0.0)) + 0.08 * float(p.get("muscle", 0))) * tmul * (1.0 + float(ib.get("dmg", 0.0))) * float(run.boon_dmg)
-    aspd_mult = float(h["aspd"]) * (1.0 + float(gear_b.get("aspd", 0.0)) + 0.07 * float(p.get("trigger", 0))) * (1.0 + float(ib.get("aspd", 0.0))) * float(run.pact_aspd)
-    crit = float(h["crit"]) + float(gear_b.get("crit", 0.0)) + 0.04 * float(p.get("clover", 0)) + float(ib.get("crit", 0.0))
+    aspd_mult = float(h["aspd"]) * (1.0 + float(gear_b.get("aspd", 0.0)) + 0.07 * float(p.get("trigger", 0))) * (1.0 + float(ib.get("aspd", 0.0))) * float(run.pact_aspd) * float(run.relic_aspd)
+    crit = float(h["crit"]) + float(gear_b.get("crit", 0.0)) + 0.04 * float(p.get("clover", 0)) + float(ib.get("crit", 0.0)) + float(run.relic_crit)
     crit_mult = float(h["crit_mult"]) + 0.25 * float(p.get("whetstone", 0)) + float(ib.get("critdmg", 0.0))
     range_mult = 1.0 + 0.09 * float(p.get("scope", 0))
     area_mult = 1.0 + 0.09 * float(p.get("chunky", 0))
     leech = 0.15 * float(p.get("leech", 0)) + float(ib.get("leech", 0.0))
     nova_dmg = 8.0 * float(p.get("nova", 0))
-    armor = float(h["armor"]) + 1.0 * float(p.get("hat", 0)) + float(ib.get("armor", 0.0))
-    regen = float(h["regen"]) + 0.4 * float(p.get("cocoa", 0)) + float(ib.get("regen", 0.0))
+    armor = float(h["armor"]) + 1.0 * float(p.get("hat", 0)) + float(ib.get("armor", 0.0)) + float(run.relic_armor)
+    regen = float(h["regen"]) + 0.4 * float(p.get("cocoa", 0)) + float(ib.get("regen", 0.0)) + float(run.relic_regen)
     pickup_r = D.PICKUP_BASE * (1.0 + float(gear_b.get("pickup", 0.0)) + 0.22 * float(p.get("magnet", 0)) + float(ib.get("pickup", 0.0))) * float(run.boon_pickup)
     xp_mult = (1.0 + 0.10 * float(p.get("brain", 0))) * (1.0 + float(h.get("xpt", 0.0))) * (1.25 if Save.has_perk("scholar") else 1.0) * (1.0 + float(ib.get("xp", 0.0)))
     gold_mult = (1.0 + float(gear_b.get("gold", 0.0)) + 0.08 * float(p.get("purse", 0))) * Save.rebirth_coin_mult() * (1.15 if Save.has_perk("gold") else 1.0) * (1.0 + float(ib.get("gold", 0.0)))
     if trinkets.has("piggy_bank"):
-        gold_mult *= 1.1
+        gold_mult *= 1.0 + 0.10 * float(Save.trinket_level("piggy_bank"))
     split_extra = D.split_bonus(int(p.get("split", 0)))
     aura = float(h.get("aura", 0.0))
 
@@ -251,7 +259,9 @@ func hurt(dmg: float) -> void:
     if invuln > 0.0:
         return
     if bubble:
-        bubble = false
+        bubble_left -= 1
+        if bubble_left <= 0:
+            bubble = false
         invuln = 1.0
         run.fx.ring(x, y, 96.0, Color("8fd0ff"), 0.35)
         Audio.play("deny", -3.0, 0.7)

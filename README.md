@@ -50,9 +50,9 @@ original.
   Storm Blades).
 - **16 passives**, 6 weapon + 6 passive slots, level-up card picker with rerolls and a once-per-run banish.
 - **14 enemy types** (swarmers, shooters, splitters, bombers, healers, tanks, fleeing coin goblins, summoners,
-  lungers, barrier-projecting **Wardens**…), random **elite affixes**, hordes, ambushes and **8 three-phase
+  lungers, barrier-projecting **Wardens**…), random **elite affixes**, hordes, ambushes and **9 three-phase
   bosses** with kill-driven mini-boss → final-boss rosters.
-- **22 stages across 9 biomes** (grass, street, sand, snow, lava, marsh, toy, sky, castle) unlocked by
+- **25 stages across 10 biomes** (grass, street, sand, snow, lava, marsh, toy, sky, castle, candy) unlocked by
   **chapter progression** — clear a stage to unlock the next one. Per-biome hazards, breakable props, tinted
   remix variants, **medals** (Bronze / Silver / Gold), and **Ascension 0–15** (11–15 change the rules:
   no hearts, armoured hordes, no revives, cursed starts, a rising speed ramp).
@@ -62,10 +62,10 @@ original.
   starter + mutators), shareable run seeds and **local leaderboards** (Awards ▸ Records). Mutators unlock
   after Brick Boulevard.
 - **Meta progression:** coins, permanent gear upgrades, hero training, **Rebirth** + Sanctum perks,
-  **42 items** across 6 slots (merge, awaken to ★★★, reforge, scrap) with **3 named item sets** that add
-  real procs at 4 pieces, **10 trinkets**, **6 companion pets with level-scaling abilities**, chests + a
+  **42 items** across 6 slots (merge, awaken to ★★★, reforge, scrap) with **6 named item sets** that add
+  real procs at 4 pieces, **10 trinkets** (duplicates upgrade them to Lv 3), **6 companion pets with level-scaling abilities**, chests + a
   daily traveling merchant, a **daily gift** on the title screen, **lifetime-kill milestone chests**
-  (every 500 kills), daily missions, weekly contracts and **53 achievements** with a Compendium, stats and
+  (every 500 kills), daily missions, weekly contracts and **56 achievements** with a Compendium, stats and
   records tabs.
 - **Run variety:** start-of-run boons, optional mutators, weapon charms, evolution augments and cut-ins,
   **in-run bounties** (2 random mini-objectives per run paying bonus coins), **4 blood pacts**
@@ -75,6 +75,12 @@ original.
   mode**, **low-effects mode**, **key rebinding** (Settings ▸ Keys), text scaling, colorblind palette,
   reduce-flashing mode, hint toggle, fullscreen (F11 or the title-screen button), auto-pause on focus loss
   and clipboard **save export/import** (Settings ▸ Data).
+- **New in v0.27:** a 10-step **Quest Line** (guided one-time goals on the Awards tab), **Clover Park Rumble**
+  (free rotating daily mutator with +25% coins), **starter-weapon goals** (+100 coins per first win),
+  **mini-boss relics** (1-of-3 run-long blessings), **6 item sets**, **trinket levels** (Lv 1-3), an optional
+  **Speedrun Timer** with stage PB + live delta and "NEW RECORD TIME!" callouts, **gamepad menu navigation**,
+  biome #10 **Candy** with stages 23-25 and boss #9 the **Cupcake Colossus**, plus Windows/Linux desktop builds
+  on the Releases page.
 - **Mobile web ready:** the browser build blocks page scroll/pinch/zoom, uses swipe scrolling in menus
   (press-hold-swipe, no scrollbar), a one-finger virtual joystick in runs, a landscape "rotate your
   device" prompt, and is installable as a PWA with an add-to-home-screen hint. On PC/desktop the game
@@ -96,7 +102,7 @@ original.
 | Revive prompt | `Enter` = revive, `Esc` = give up |
 | Cheat panel | `` ` `` / `~` in a run (in menus it opens Settings ▸ Cheats) |
 | Key rebinding | Settings ▸ Keys — remap move, pause, ultimate and dash (Reset to Defaults included) |
-| Gamepad | Left stick/D-pad move · Start pause · X/RB ultimate · B/LB dash · A/X/Y pick cards 1–3 · RB reroll · A/B revive confirm/cancel |
+| Gamepad | Left stick/D-pad move · Start pause · X/RB ultimate · B/LB dash · A/X/Y pick cards 1–3 · RB reroll · A/B revive confirm/cancel · menus: D-pad/stick navigate, A select, B back, Start pause |
 
 ## Run locally
 
@@ -106,6 +112,9 @@ Requires [**Godot 4.8**](https://godotengine.org/download) (standard build, GL C
 2. Press **F5** (or the ▶ Play button).
 
 That's it — no plugins, no package downloads, no external assets to fetch.
+
+Prefer a download? Grab the latest **Windows / Linux desktop builds** from the
+[Releases page](https://github.com/maxshetrone/horde-io/releases) (built automatically for every version tag).
 
 ### Automated self-tests
 

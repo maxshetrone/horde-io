@@ -170,6 +170,50 @@ cloud_puff / sky_balloon / wind_vane / kite_stack and the THUNDER TROUBLE! bolt-
 boss is the new Kite Drake. Unlock is purely coin-gated. Once Mycelium Core is cleared, every stage's card gains an
 ASC picker (see below).
 
+## v0.27.0 - polish batch: quests, Rumble, relics, speedrun, candy biome, trinket levels, desktop builds (log 27.x)
+
+- QUEST LINE (`D.QUESTS`/`D.QUEST_ORDER` x10; `Save.check_quests()`/`quest_state()`): one-time guided objectives
+  (finish a run, reach Lv 5, 250 kills, clear Brick Boulevard, evolve, open a chest, accept a pact, win a Daily,
+  fuse, clear Sunny Dunes). Evaluated from `data["stats"]` / cleared stages, auto-pay coins, called from
+  `check_achievements()` + `flush_run()` (newly paid list lands in `rs.new_quests` -> results banner). Shown as a
+  card at the top of the Awards tab (up to 4 unfinished quests + n/10 counter).
+- CLOVER PARK RUMBLE: `Save.rumble_mutator()` = date-hash over `MUTATOR_ORDER`; Stages screen card starts
+  `clover_park` with that mutator in `opts.mutators` + `opts.rumble`; `run.begin` multiplies `coin_boost` by 1.25.
+- STARTER-WEAPON GOALS: `player.start_weapon` -> `rs.start_weapon`; first win per weapon stored in
+  `data["weapon_wins"]` (+100 coins), `rs.weapon_goal` banner on results, Compendium shows starter wins n/24.
+- GAMEPAD MENU NAV: `ui_*` defaults already bind D-pad/stick/A/B; `Screens.ensure_focus()` + `_first_button()`
+  grab the first usable button; buttons auto-focus when a pad is connected (`show_screen`, deferred);
+  `ui.gd` focus style = yellow outline StyleBoxFlat (replaces StyleBoxEmpty); `main._on_joy_button` menus
+  branch: B = back to title (plays "back"), A/D-pad ensures focus, A accepts the web-start gate.
+- RECORD + SPEEDRUN: `run._note_stage_clear()` (used by `_boss_die` + cheat complete) computes `rec_time`
+  against the old PB before `Save.mark_stage_cleared`; `rs.new_record_time` -> "NEW RECORD TIME!" banner.
+  Setting `speedrun` (Settings > Game toggle): `run.pb_time` from `Save.stage_best`, `hud.sp_lbl` shows
+  "PB mm:ss +/-delta" (green ahead / red behind), results add a "Stage PB (delta)" row when `rs.pb_time > 0`.
+- CHEST POP: `Screens._chest_pop(tier, big)` tween after `show_screen("chests")` (scale-in back-ease, hold, fade).
+- RELICS (`D.RELICS` x9): `run._open_relic_pick()` offers 1-of-3 on mini-boss death (not rush/overdrive/practice);
+  `resolve_pick` "relic" arm -> `_apply_relic` (boon_dmg/spd/pickup, coin_boost, xp_boost, run.relic_armor/
+  relic_regen/relic_crit/relic_aspd read in `player.recompute()`); owned relics in `run.relics_taken`, never repeat.
+- ITEM SETS 3 -> 6 (common/rare): rookie [armor_1,gloves_1,boots_1,belt_1] 2pc +15% pickup, 4pc coin_drop (15%
+  kill chance add_pickup coin); street [gloves_2,ring_2,belt_2,amulet_1] 2pc +5% aspd, 4pc free_reroll
+  (+1 reroll in `player.setup`); garden [armor_2,amulet_2,boots_4,gloves_4] 2pc +0.3 regen, 4pc gem_nova
+  (rainbow gem pickup pops a 90px nova, 50 dmg).
+- CANDY BIOME (#10) + STAGES 23-25: Gumdrop Gulch (19.2), Licorice Labyrinth (20.4), Sugar Spire (21.6) after
+  Throne of Shadows; tiles row 9 (candy_a..d), props lollipop/candy_cane/gum_arch/cake_slice (props sheet row 3
+  cols 4-7 = name indices 40-43), SODA POP! eruption hazard, music [166, 2], 8-weapon pool, wavering mixes incl.
+  Warden; boss #9 CUPCAKE COLOSSUS (rain/slam/summon kaboom/fan/ring/charge, bosses sheet col 8, cell 384x384);
+  clear achievements Sweet Tooth / Twist of Fate / Sugar Slayer -> 56 total.
+- TRINKET LEVELS: `data["trinket_lv"]` (1-3, `Save.trinket_level`); chest trinket outcome prefers new unlocks
+  (60%) else upgrades an owned trinket below Lv 3; piggy_bank +10%/Lv gold, lucky_cat +Lv rerolls, bubble_wrap
+  Lv shield charges (`player.bubble_left`, hurt() decrements), `TRINKET_PASSIVE` grants its passive at the
+  trinket's Lv, head_start +Lv picks & level 1+Lv; Loadout rows show "Lv N [MAX]".
+- DESKTOP BUILDS: export presets "Windows Desktop" + "Linux" (embed_pck, x86_64, no code signing/rcedit);
+  `.github/workflows/release.yml` (on tags v*): selftest gate -> export both -> zip -> softprops/action-gh-release
+  with generated notes + a neutral body (web link, changelog, CONTRIBUTING). `docs/releases/v0.27.0.md` holds the
+  hand-written notes. CONTRIBUTING.md added (architecture map + modding guide).
+- Selftest log 27.x: 27.1-27.31 (quests, Rumble, weapon goal + record flag, speedrun PB/HUD/PB row, relics,
+  sets + free reroll, gamepad focus/back, chest pop hook, candy content/art/unlock/boot, trinket levels).
+  Count checks bumped: 2.2/22.1/22.13/23.1/18.23/19.1/24.1 (25 stages, 9 bosses, 10 biomes/pools, 56 achievements).
+
 ## v0.26.1 - results screen fix (log 26.1)
 
 - show_results: the vertical column now spans the screen (y 76..vs.y-100); head + stage name pinned on top,

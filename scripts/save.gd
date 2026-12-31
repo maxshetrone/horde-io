@@ -82,6 +82,9 @@ func defaults() -> Dictionary:
         "contracts": {"key": "", "list": []},
         "merchant": {"date": "", "bought": []},
         "weapon_kills": {},
+        "weapon_wins": {},
+        "quests": [],
+        "trinket_lv": {},
         "rebirth": {"level": 0, "tokens": 0, "perks": {}},
         "gear": gear,
         "trinkets": {"unlocked": [], "equipped": []},
@@ -93,7 +96,7 @@ func defaults() -> Dictionary:
             "best_od": 0, "daily_runs": 0, "chaos_clears": 0, "training_max": 0, "mastery_max": 0, "rush_wins": 0,
             "items_owned": 0, "item_max_level": 0, "wm_max": 0, "asc_best": 0,
             "fusions": 0, "pacts_max": 0, "sandbox_runs": 0},
-        "settings": {"music": 0.8, "sfx": 0.9, "shake": true, "damage_numbers": true, "joystick": "dynamic", "chaos": false, "fullscreen": false, "vibration": true, "pet": "", "mutators": [], "tutorial_done": false, "hints": true, "text_scale": 1.0, "recent_seeds": [], "colorblind": false, "reduce_flash": false, "auto_pick": false, "keys": {}, "left_handed": false, "low_fx": false},
+        "settings": {"music": 0.8, "sfx": 0.9, "shake": true, "damage_numbers": true, "joystick": "dynamic", "chaos": false, "fullscreen": false, "vibration": true, "pet": "", "mutators": [], "tutorial_done": false, "hints": true, "text_scale": 1.0, "recent_seeds": [], "colorblind": false, "reduce_flash": false, "auto_pick": false, "keys": {}, "left_handed": false, "low_fx": false, "speedrun": false},
         "cheats": {"god": false, "one_hit": false, "xp_mult": 1, "gold_mult": 1, "game_speed": 1.0, "unlock_all": false},
     }
 
@@ -1281,6 +1284,43 @@ func gear_bonus() -> Dictionary:
 func trinket_unlocked(id: String) -> bool:
     return data["trinkets"]["unlocked"].has(id)
 
+## Trinket levels: duplicates from chests raise a trinket to Lv 2 / Lv 3 (stronger effect).
+func trinket_level(id: String) -> int:
+    return clampi(int(data["trinket_lv"].get(id, 1)), 1, 3)
+
+## Today's free Clover Park Rumble mutator (deterministic per day).
+func rumble_mutator() -> String:
+    var h := absi(hash("rumble:" + today_str()))
+    return str(D.MUTATOR_ORDER[h % D.MUTATOR_ORDER.size()])
+
+## Quest line: one-time guided goals that auto-complete and pay coins.
+## Returns the human-readable texts of quests completed in this call.
+func check_quests() -> Array:
+    var newly := []
+    for qid in D.QUEST_ORDER:
+        if data["quests"].has(qid):
+            continue
+        var q: Dictionary = D.QUESTS[qid]
+        var ok := false
+        if q.has("stat"):
+            ok = float(data["stats"].get(q["stat"], 0)) >= float(q["need"])
+        elif q.has("stage"):
+            ok = bool(data["stages"]["best"].get(str(q["stage"]), {}).get("cleared", false))
+        if ok:
+            data["quests"].append(qid)
+            add_coins(int(q["reward"]))
+            newly.append("%s (+%d coins)" % [str(q["text"]), int(q["reward"])])
+            touch()
+    return newly
+
+func quest_state(qid: String) -> Vector2:
+    var q: Dictionary = D.QUESTS[qid]
+    if data["quests"].has(qid):
+        return Vector2(1.0, 1.0)
+    if q.has("stat"):
+        return Vector2(minf(float(data["stats"].get(q["stat"], 0)), float(q["need"])), float(q["need"]))
+    return Vector2(0.0, 1.0)
+
 func trinket_equipped(id: String) -> bool:
     return data["trinkets"]["equipped"].has(id)
 
@@ -1331,16 +1371,27 @@ func open_chest(tier: String) -> Dictionary:
         for t in D.TRINKET_ORDER:
             if not trinket_unlocked(t):
                 locked_t.append(t)
-        if locked_t.is_empty():
-            add_coins(250)
-            reward["amount"] = 250
-            reward["text"] = "250 coins"
-        else:
+        var dup_t := []
+        for t in D.TRINKET_ORDER:
+            if trinket_unlocked(t) and trinket_level(t) < 3:
+                dup_t.append(t)
+        if not locked_t.is_empty() and (dup_t.is_empty() or rng.randf() < 0.6):
             var pick2: String = locked_t[rng.randi_range(0, locked_t.size() - 1)]
             data["trinkets"]["unlocked"].append(pick2)
+            data["trinket_lv"][pick2] = 1
             reward["kind"] = "trinket"
             reward["trinket"] = pick2
             reward["text"] = "Trinket: %s" % D.TRINKETS[pick2]["name"]
+        elif not dup_t.is_empty():
+            var pick3: String = dup_t[rng.randi_range(0, dup_t.size() - 1)]
+            data["trinket_lv"][pick3] = trinket_level(pick3) + 1
+            reward["kind"] = "trinket"
+            reward["trinket"] = pick3
+            reward["text"] = "Trinket upgrade: %s Lv %d!" % [D.TRINKETS[pick3]["name"], trinket_level(pick3)]
+        else:
+            add_coins(250)
+            reward["amount"] = 250
+            reward["text"] = "250 coins"
     elif r < float(c["p_voucher"]) + float(c["p_trinket"]) + float(c["p_gear"]):
         var n: int = rng.randi_range(int(c["gear"][0]), int(c["gear"][1]))
         var gained := 0
@@ -1471,6 +1522,7 @@ func claim_mission(idx: int) -> int:
 # ------------------------------------------------------------ achievements
 func check_achievements() -> Array:
     check_compendium()
+    check_quests()
     var newly := []
     for id in D.ACH_ORDER:
         if data["achievements"].has(id):
@@ -1601,6 +1653,15 @@ func flush_run(rs: Dictionary) -> Array:
     var kcs := check_kill_chests()
     if not kcs.is_empty():
         rs["kill_chests"] = kcs
+    if rs.get("win", false) and not pract:
+        var swid: String = str(rs.get("start_weapon", ""))
+        if swid != "" and D.WEAPONS.has(swid) and not data["weapon_wins"].has(swid):
+            data["weapon_wins"][swid] = true
+            add_coins(100)
+            rs["weapon_goal"] = str(D.WEAPONS[swid]["name"])
+    var nq := check_quests()
+    if not nq.is_empty():
+        rs["new_quests"] = nq
     touch()
     return check_achievements()
 

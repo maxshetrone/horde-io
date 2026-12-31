@@ -12,6 +12,7 @@ var root: Control
 var xp_bar
 var level_lbl: Label
 var time_lbl: Label
+var sp_lbl: Label
 var prog_bar
 var prog_lbl: Label
 var bounty_lbl: Label
@@ -153,6 +154,11 @@ func _build() -> void:
     prog_bar.position = Vector2(W * 0.5 - 130.0, 104)
     prog_bar.size = Vector2(260.0, 16.0)
     root.add_child(prog_bar)
+    sp_lbl = Ui.label("", 16, Color("ffe066"), 5)
+    sp_lbl.position = Vector2(14, 100)
+    sp_lbl.size = Vector2(260, 22)
+    sp_lbl.visible = false
+    root.add_child(sp_lbl)
     prog_lbl = Ui.label("", 19, Color.WHITE, 7)
     prog_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     prog_lbl.position = Vector2(W * 0.5 - 220.0, 121)
@@ -513,6 +519,11 @@ func tick() -> void:
     if sec != _last_sec:
         _last_sec = sec
         time_lbl.text = D.fmt_time(run.run_time)
+        sp_lbl.visible = bool(run.speedrun) and float(run.pb_time) > 0.0
+        if sp_lbl.visible:
+            var spd: float = float(run.run_time) - float(run.pb_time)
+            sp_lbl.text = "PB %s  %s%s" % [D.fmt_time(run.pb_time), "-" if spd <= 0.0 else "+", D.fmt_time(absf(spd))]
+            sp_lbl.label_settings.font_color = Color("7fe066") if spd <= 0.0 else Color("ff9f9f")
     if run.kills != _last_kills or run.boss_on != _last_boss_on or run.boss_index != _last_boss_idx:
         _last_kills = run.kills
         kills_lbl.text = str(run.kills)

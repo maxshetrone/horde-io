@@ -4,6 +4,30 @@ All notable changes to Horde!.io are documented here.
 The version format is **v[major].[minor].[patch]** (current version lives in `scripts/data.gd` → `VERSION`,
 `project.godot` → `config/version`, and is shown on the title screen and Settings ▸ Data).
 
+## v0.27.0 - Quests, relics, Rumble, speedrun timer, candy biome, trinket levels, desktop builds
+
+- New **Quest Line**: 10 one-time guided goals (finish a run, clear Brick Boulevard, evolve a weapon, ...) shown
+  at the top of the Awards tab; they complete automatically and pay coins on the results screen.
+- **Clover Park Rumble**: a free rotating daily mutator on Clover Park (+25% coins) - a new card on the Stages
+  screen. Same mutator for everyone all day, no unlocks needed.
+- **Starter-weapon goals**: the first win with each of the 24 starter weapons pays +100 coins (Compendium shows
+  starter wins x/24, results show a banner).
+- **Gamepad menu navigation**: D-pad / left stick move a visible focus ring between buttons, A / Enter presses,
+  B backs out to the title. Menus auto-focus when a gamepad is connected.
+- **"NEW RECORD TIME!"** callout on results for first/better clears, plus an optional **Speedrun Timer**
+  (Settings > Game): stage PB + live delta under the kills counter and a "Stage PB" row on results.
+- **Chest opening animation** when opening or bulk-opening chests.
+- **Relic system**: every mini-boss now offers a 1-of-3 minor run-long relic (9 relics: damage, speed, pickup,
+  coins, XP, armor, regen, crit, attack speed).
+- **Item sets 3 -> 6**: Rookie Set (bonus coin drops), Street Set (+1 free reroll), Garden Set (rainbow gem nova).
+- **Biome #10 CANDY + stages 23-25** (Gumdrop Gulch, Licorice Labyrinth, Sugar Spire) with 4 candy props, the
+  SODA POP! hazard, new tiles and **boss #9 Cupcake Colossus**; 3 new achievements (56 total).
+- **Trinket levels**: duplicate trinket pulls upgrade a trinket to Lv 2 / Lv 3 with stronger effects (Piggy Bank
+  +10%/Lv, Lucky Cat +1 reroll/Lv, Bubble Wrap +1 shield charge/Lv, start-passive trinkets grant their passive at
+  the trinket's level, Head Start +1 pick/Lv).
+- **Desktop builds**: Windows and Linux exports are built and attached to a GitHub Release for every version tag.
+- Added **CONTRIBUTING.md** with architecture notes and a modding/content guide.
+
 ## v0.26.1 - Results screen: scrollable stats, pinned buttons
 
 - Fixed the results screen overflowing when many stats/banners show (Overdrive, Ascension, seed, item drop,

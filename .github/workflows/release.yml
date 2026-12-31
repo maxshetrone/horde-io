@@ -1,0 +1,60 @@
+# Builds the Windows + Linux desktop exports for every version tag (v*) and
+# publishes them as a GitHub Release with automatic release notes plus a short
+# summary (desktop downloads, web build link, changelog + modding guide links).
+name: Release desktop builds
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+env:
+  GODOT_VERSION: "4.8"
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.8
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run headless self-test gate
+        run: |
+          godot --headless --import
+          godot --headless --fixed-fps 60 -- --selftest
+
+      - name: Set up export templates
+        run: |
+          mkdir -v -p ~/.local/share/godot/export_templates/
+          mv /root/.local/share/godot/export_templates/${GODOT_VERSION}.stable ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+
+      - name: Export desktop builds
+        run: |
+          mkdir -v -p build/windows build/linux
+          godot --headless --import
+          godot --headless --export-release "Windows Desktop" build/windows/HordeIO.exe
+          godot --headless --export-release "Linux" build/linux/HordeIO.x86_64
+          (cd build/windows && zip -r "../HordeIO-${GITHUB_REF_NAME}-windows.zip" .)
+          (cd build/linux && zip -r "../HordeIO-${GITHUB_REF_NAME}-linux.zip" .)
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          body: |
+            Desktop builds for **${{ github.ref_name }}** (Windows x64 and Linux x64), exported from Godot 4.8.
+
+            - Play in the browser: https://maxshetrone.github.io/horde-io/
+            - Full changelog: https://github.com/maxshetrone/horde-io/blob/main/CHANGELOG.md
+            - Modding + contribution guide: https://github.com/maxshetrone/horde-io/blob/main/CONTRIBUTING.md
+
+            **How to run:** unzip the archive, then launch `HordeIO.exe` (Windows) or `HordeIO.x86_64` (Linux).
+            The game is fully offline; no installer, plugins or external assets are needed.
+          files: |
+            build/HordeIO-${{ github.ref_name }}-windows.zip
+            build/HordeIO-${{ github.ref_name }}-linux.zip
