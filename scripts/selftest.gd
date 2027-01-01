@@ -116,6 +116,7 @@ func run_all() -> void:
     await _t_features18()
     await _t_features19()
     await _t_features20()
+    await _t_features21()
     await _t_corrupt()
     if soak:
         await _t_soak()
@@ -1517,7 +1518,7 @@ func _t_features12() -> void:
     Save.reset_progress()
     app.quit_to_title()
     await frames(2)
-    check(D.VERSION == "0.30.0" and D.HEROES.size() == 14 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 10 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 28, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22 (v0.30.0)")
+    check(D.VERSION == "0.31.0" and D.HEROES.size() == 14 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 10 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 28, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22 (v0.31.0)")
     check(D.HAZARDS.has("castle") and D.BIOME_MUSIC.has("castle") and D.BIOME_WEAPONS.has("castle") and str(D.STAGES[21]["biome"]) == "castle" and int(D.STAGES[21]["tile_row"]) == 8 and str(D.STAGES[21]["bosses"][2]) == "phantom_king", "23.2", "castle biome: hazard, music, pool, tile row 8, Phantom King final boss")
     check(Save.stage_requirement("castle_crypt") == "Sky Citadel", "23.3", "Castle Crypt requires clearing Sky Citadel")
     Save.data["stages"]["best"]["mycelium_core"] = {"cleared": true, "best_time": 100.0}
@@ -2282,6 +2283,52 @@ func _t_features20() -> void:
     app.goto("items")
     await frames(3)
     check(str(app.screens.cur) == "items", "31.12", "Items screen builds with the equipped-compare hint")
+    Save.reset_progress()
+
+func _t_features21() -> void:
+    Save.reset_progress()
+    app.quit_to_title()
+    await frames(2)
+    check(D.TITLES.size() == 8 and str(D.TITLES[0]["id"]) == "sweet" and Save.title_text() == "", "32.1", "Trophy Room: 8 selectable titles defined, none equipped by default")
+    Save.data["achievements"]["crown_jewel"] = {"t": 1}
+    var ok_set: bool = Save.set_title("crown")
+    var bad_set: bool = Save.set_title("sweet")
+    check(ok_set and Save.title_text() == "Crown Jewel" and not bad_set and Save.title_text() == "Crown Jewel", "32.2", "titles: earned ones can be set, locked ones are rejected")
+    app.goto("achievements")
+    await frames(2)
+    app.screens.ach_tab = "trophies"
+    app.screens.show_screen("achievements")
+    await frames(3)
+    check(app.screens.cur == "achievements" and app.screens.ach_tab == "trophies", "32.3", "Trophies tab builds (trophy room + title picker)")
+    app.goto("title")
+    await frames(2)
+    check(app.screens.cur == "title", "32.4", "title screen builds with an equipped title")
+    check(Save.set_title("") and Save.title_text() == "", "32.5", "titles can be removed again")
+    app.start_run({"no_boon": true, "stage": "clover_park", "mutators": [], "asc": 0, "medal": 0})
+    await frames(6)
+    var run = app.run
+    Save.set_setting("shake", 0.5)
+    run.world.shake(10.0)
+    var half_ok: bool = absf(float(run.world.shake_amt) - 5.0) < 0.01
+    run.world.shake_amt = 0.0
+    Save.set_setting("shake", 0.0)
+    run.world.shake(10.0)
+    check(half_ok and float(run.world.shake_amt) == 0.0, "32.6", "Screen Shake HALF scales amplitude, OFF disables it")
+    Save.set_setting("shake", 1.0)
+    app.quit_to_title()
+    await frames(2)
+    Save.set_setting("render_scale", 0.75)
+    app.apply_render_scale()
+    var rs_ok: bool = absf(float(app.get_window().content_scale_factor) - 0.75) < 0.001
+    Save.set_setting("render_scale", 1.0)
+    app.apply_render_scale()
+    check(rs_ok and absf(float(app.get_window().content_scale_factor) - 1.0) < 0.001, "32.7", "Render Scale setting drives the window content scale factor")
+    Save.set_setting("text_scale", 1.15)
+    app.apply_text_scale()
+    var tsz: int = int(UiL.label("x", 20, Color.WHITE, 0).label_settings.font_size)
+    Save.set_setting("text_scale", 1.0)
+    app.apply_text_scale()
+    check(tsz == 23, "32.8", "Text Size Large scales label fonts (20 -> 23 at 115%%)")
     Save.reset_progress()
 
 func _t_corrupt() -> void:

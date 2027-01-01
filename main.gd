@@ -26,6 +26,7 @@ func _ready() -> void:
     preload("res://scripts/mods.gd").load_all()
     Audio.apply_volumes()
     apply_fullscreen()
+    apply_render_scale()
     get_window().size_changed.connect(_on_window_size)
     Engine.time_scale = float(Save.cheat("game_speed", 1.0))
     screens = ScreensScript.new()
@@ -196,6 +197,9 @@ func _update_orientation_prompt() -> void:
                 run.set_paused(false)
 
 # ------------------------------------------------------------ run lifecycle
+func apply_render_scale() -> void:
+    get_window().content_scale_factor = clampf(float(Save.setting("render_scale", 1.0)), 0.5, 1.0)
+
 func apply_text_scale() -> void:
     UIX.text_scale = float(Save.setting("text_scale", 1.0))
     if cur_screen == "run" and run != null and run.hud != null:

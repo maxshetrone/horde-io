@@ -82,6 +82,9 @@ With the offline cheats panel (~) you can see the ending in about an hour.
   mode**, **low-effects mode**, **key rebinding** (Settings ▸ Keys), text scaling, colorblind palette,
   reduce-flashing mode, hint toggle, fullscreen (F11 or the title-screen button), auto-pause on focus loss
   and clipboard **save export/import** (Settings ▸ Data).
+- **New in v0.31:** **Trophy Room** (new Trophies tab) + **8 selectable titles** shown on the title screen and
+  results; **Screen Shake: FULL / HALF / OFF**; **Render Scale: 100% / 75% / 50%**; pause screen lists your
+  relics.
 - **New in v0.30:** **4 new weapons** (Boomerang, Spike Flail, Spirit Totem, Prism Wand) + **4 new fusions**
   (Flail Storm, Spirit Guide, Prism Wheel, Totem Quake); **heroes #13-14** — **Astra** (Meteor Rain ultimate)
   and **Quartz** (Prism Blast cross-beam); **biome #11: Moon** with stages 26-28 (Crater Cove, Starfield Ridge,

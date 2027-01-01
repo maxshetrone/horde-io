@@ -86,6 +86,7 @@ func defaults() -> Dictionary:
         "quests": [],
         "trinket_lv": {},
         "ending": false,
+        "title": "",
         "speedrun": {"best_time": 0.0},
         "wquests": {"key": "", "list": []},
         "rumble": {"date": "", "best_time": 0.0, "wins": 0},
@@ -100,7 +101,7 @@ func defaults() -> Dictionary:
             "best_od": 0, "daily_runs": 0, "chaos_clears": 0, "training_max": 0, "mastery_max": 0, "rush_wins": 0,
             "items_owned": 0, "item_max_level": 0, "wm_max": 0, "asc_best": 0,
             "fusions": 0, "pacts_max": 0, "sandbox_runs": 0, "rumble_wins": 0, "relics_max": 0, "trinket_lv_max": 1},
-        "settings": {"music": 0.8, "sfx": 0.9, "shake": true, "damage_numbers": true, "joystick": "dynamic", "chaos": false, "fullscreen": false, "vibration": true, "pet": "", "mutators": [], "tutorial_done": false, "hints": true, "text_scale": 1.0, "recent_seeds": [], "colorblind": false, "reduce_flash": false, "auto_pick": false, "keys": {}, "left_handed": false, "low_fx": false, "speedrun": false, "ng": false},
+        "settings": {"music": 0.8, "sfx": 0.9, "shake": true, "damage_numbers": true, "joystick": "dynamic", "chaos": false, "fullscreen": false, "vibration": true, "pet": "", "mutators": [], "tutorial_done": false, "hints": true, "text_scale": 1.0, "recent_seeds": [], "colorblind": false, "reduce_flash": false, "auto_pick": false, "keys": {}, "left_handed": false, "low_fx": false, "speedrun": false, "ng": false, "render_scale": 1.0},
         "cheats": {"god": false, "one_hit": false, "xp_mult": 1, "gold_mult": 1, "game_speed": 1.0, "unlock_all": false},
     }
 
@@ -1779,6 +1780,24 @@ func rumble_best_today() -> float:
 
 func rumble_wins() -> int:
     return int(data["rumble"].get("wins", 0))
+
+func set_title(id: String) -> bool:
+    if id == "":
+        data["title"] = ""
+        touch()
+        return true
+    for tt in D.TITLES:
+        if str(tt["id"]) == id and data["achievements"].has(str(tt["ach"])):
+            data["title"] = id
+            touch()
+            return true
+    return false
+
+func title_text() -> String:
+    for tt in D.TITLES:
+        if str(tt["id"]) == str(data.get("title", "")):
+            return str(tt["name"])
+    return ""
 
 func ng_on() -> bool:
     return bool(setting("ng", false))

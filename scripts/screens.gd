@@ -322,7 +322,8 @@ func _build_title() -> void:
     mascot.size = Vector2(300, 300)
     mascot.modulate = Save.skin_tint(hero_id)
     content.add_child(mascot)
-    var ms := _dark("%s  -  %s" % [str(D.hero(hero_id)["name"]), str(D.stage(Save.stage_selected())["name"])], 24, Color("2b2140"))
+    var tsel: String = Save.title_text()
+    var ms := _dark("%s  -  %s%s" % [str(D.hero(hero_id)["name"]), str(D.stage(Save.stage_selected())["name"]), ("  -  " + tsel) if tsel != "" else ""], 24, Color("2b2140"))
     ms.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     ms.position = Vector2(0, 606)
     ms.size = Vector2(W, 34)
@@ -1933,8 +1934,8 @@ func _build_achievements() -> void:
     var tabs := Ui.hbox(8)
     tabs.position = Vector2(18, 116)
     content.add_child(tabs)
-    for t in [["awards", "Awards"], ["compendium", "Compendium"], ["stats", "Stats"], ["records", "Records"]]:
-        var tb := Ui.button(str(t[1]), Color("4fa3f7") if ach_tab == t[0] else Color("8a9bb8"), 156.0, 70.0, 22)
+    for t in [["awards", "Awards"], ["compendium", "Compendium"], ["stats", "Stats"], ["records", "Records"], ["trophies", "Trophies"]]:
+        var tb := Ui.button(str(t[1]), Color("4fa3f7") if ach_tab == t[0] else Color("8a9bb8"), 128.0, 70.0, 20)
         tb.pressed.connect(_set_ach_tab.bind(str(t[0])))
         tabs.add_child(tb)
     if ach_tab == "compendium":
@@ -1945,6 +1946,9 @@ func _build_achievements() -> void:
         return
     if ach_tab == "records":
         _build_records()
+        return
+    if ach_tab == "trophies":
+        _build_trophies()
         return
     var sc := _scroll(200.0)
     var list := Ui.vbox(8)
@@ -1999,6 +2003,85 @@ func _build_achievements() -> void:
         rw.size_flags_vertical = Control.SIZE_SHRINK_CENTER
         row.add_child(rw)
         list.add_child(card)
+
+func _build_trophies() -> void:
+    var sc := _scroll(200.0)
+    var list := Ui.vbox(8)
+    list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    sc.add_child(list)
+    list.add_child(_dark("TROPHY ROOM", 26, Color("2b2140")))
+    var medals := [0, 0, 0]
+    for sid in Save.data["stages"]["best"]:
+        var mt := int(Save.data["stages"]["best"][sid].get("medal", 0))
+        if mt >= 1 and mt <= 3:
+            medals[mt - 1] = int(medals[mt - 1]) + 1
+    var qdone := 0
+    for qid in D.QUEST_ORDER:
+        if Save.data["quests"].has(qid):
+            qdone += 1
+    var rows := [
+        ["trinket:crown", "Sugarpocalypse Crown", "OWNED" if Save.trinket_unlocked("crown") else "clear the final stage"],
+        ["ui_star", "Gold medals", str(int(medals[2]))],
+        ["ui_skull", "Silver medals", str(int(medals[1]))],
+        ["ui_skull", "Bronze medals", str(int(medals[0]))],
+        ["relic:crit_lens", "Most relics in one run", str(int(Save.data["stats"].get("relics_max", 0)))],
+        ["p_clover", "Rumble wins", str(Save.rumble_wins())],
+        ["ui_check", "Quest line", "%d / %d" % [qdone, D.QUEST_ORDER.size()]],
+        ["nav_achieve", "Achievements", "%d / %d" % [Save.data["achievements"].size(), D.ACH_ORDER.size()]],
+    ]
+    for rw in rows:
+        var tcard := Ui.panel(Color.WHITE, 10.0)
+        var trow := Ui.hbox(10)
+        tcard.add_child(trow)
+        trow.add_child(Ui.icon_rect(str(rw[0]), 44.0))
+        var tv2 := Ui.vbox(1)
+        tv2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        trow.add_child(tv2)
+        tv2.add_child(_dark(str(rw[1]), 21, Color("2b2140")))
+        tv2.add_child(_dark(str(rw[2]), 15, Color("5a4a7a")))
+        list.add_child(tcard)
+    list.add_child(Ui.spacer(0, 8))
+    list.add_child(_dark("TITLES  -  pick one to show on the title screen and results", 22, Color("2b2140")))
+    var cur_t: String = str(Save.data.get("title", ""))
+    for tt in D.TITLES:
+        var tgot: bool = Save.data["achievements"].has(str(tt["ach"]))
+        var tcard2 := Ui.panel(Color("ffe9a8") if cur_t == str(tt["id"]) else Color.WHITE, 10.0)
+        var trow2 := Ui.hbox(10)
+        tcard2.add_child(trow2)
+        var tic := Ui.icon_rect("ui_star", 40.0)
+        if not tgot:
+            tic.modulate = Color(0.35, 0.33, 0.45, 0.6)
+        trow2.add_child(tic)
+        var tv3 := Ui.vbox(1)
+        tv3.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        trow2.add_child(tv3)
+        var ach_name: String = str(D.ACHIEVEMENTS[str(tt["ach"])]["name"])
+        tv3.add_child(_dark(str(tt["name"]), 21, Color("2b2140") if tgot else Color("8a8fa8")))
+        tv3.add_child(_dark(("Earned: " + ach_name) if tgot else ("From: " + ach_name), 14, Color("3e9e4a") if tgot else Color("9a6a2a")))
+        if tgot:
+            if cur_t == str(tt["id"]):
+                var abt := Ui.button("ACTIVE", Color("4fb85a"), 126.0, 60.0, 17)
+                abt.disabled = true
+                abt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+                trow2.add_child(abt)
+            else:
+                var sbt := Ui.button("SET", Color("4caf50"), 126.0, 60.0, 22)
+                sbt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+                sbt.pressed.connect(_set_title.bind(str(tt["id"])))
+                trow2.add_child(sbt)
+        list.add_child(tcard2)
+    if cur_t != "":
+        var rmt := Ui.button("Remove Title", Color("8a9bb8"), 300.0, 70.0, 20)
+        rmt.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+        rmt.pressed.connect(_set_title.bind(""))
+        list.add_child(rmt)
+
+func _set_title(id: String) -> void:
+    if Save.set_title(id):
+        Audio.play("card_pick")
+    else:
+        Audio.play("deny")
+    show_screen("achievements")
 
 func _set_ach_tab(tab: String) -> void:
     ach_tab = tab
@@ -2250,9 +2333,10 @@ func _build_settings() -> void:
         var fsb := Ui.button("Fullscreen: %s" % ("ON" if fs_on else "OFF"), Color("4caf50") if fs_on else Color("8a9bb8"), 420.0, 86.0, 26)
         fsb.pressed.connect(_toggle_fullscreen)
         body.add_child(fsb)
-        var sh: bool = bool(Save.setting("shake", true))
-        var shb := Ui.button("Screen Shake: %s" % ("ON" if sh else "OFF"), Color("4caf50") if sh else Color("8a9bb8"), 420.0, 86.0, 26)
-        shb.pressed.connect(_toggle_setting.bind("shake", not sh))
+        var shv: float = float(Save.setting("shake", true))
+        var shlbl: String = "FULL" if shv >= 0.9 else ("HALF" if shv > 0.1 else "OFF")
+        var shb := Ui.button("Screen Shake: %s" % shlbl, Color("4caf50") if shv >= 0.9 else (Color("ffb03c") if shv > 0.1 else Color("8a9bb8")), 420.0, 86.0, 26)
+        shb.pressed.connect(_cycle_shake)
         body.add_child(shb)
         var dn: bool = bool(Save.setting("damage_numbers", true))
         var dnb := Ui.button("Damage Numbers: %s" % ("ON" if dn else "OFF"), Color("4caf50") if dn else Color("8a9bb8"), 420.0, 86.0, 26)
@@ -2273,6 +2357,10 @@ func _build_settings() -> void:
         var tsb := Ui.button("Text Size: %s" % ("Normal" if ts < 1.1 else "Large"), Color("4fa3f7"), 420.0, 86.0, 26)
         tsb.pressed.connect(_cycle_text_scale)
         body.add_child(tsb)
+        var rsc: float = float(Save.setting("render_scale", 1.0))
+        var rscb := Ui.button("Render Scale: %d%%" % int(round(rsc * 100.0)), Color("4fa3f7"), 420.0, 86.0, 26)
+        rscb.pressed.connect(_cycle_render_scale)
+        body.add_child(rscb)
         var hn: bool = bool(Save.setting("hints", true))
         var hnb := Ui.button("Hints & Tooltips: %s" % ("ON" if hn else "OFF"), Color("4caf50") if hn else Color("8a9bb8"), 420.0, 86.0, 26)
         hnb.pressed.connect(_toggle_setting.bind("hints", not hn))
@@ -2495,6 +2583,21 @@ func _replay_tutorial() -> void:
     Save.set_setting("tutorial_done", false)
     Audio.play("click")
     app.toast("Tutorial will show at the start of your next run!")
+
+func _cycle_shake() -> void:
+    var cur: float = float(Save.setting("shake", true))
+    var nv := 0.5 if cur >= 0.9 else (0.0 if cur > 0.1 else 1.0)
+    Save.set_setting("shake", nv)
+    Audio.play("click")
+    show_screen("settings")
+
+func _cycle_render_scale() -> void:
+    var cur: float = float(Save.setting("render_scale", 1.0))
+    var nv := 0.75 if cur >= 0.95 else (0.5 if cur >= 0.7 else 1.0)
+    Save.set_setting("render_scale", nv)
+    app.apply_render_scale()
+    Audio.play("click")
+    show_screen("settings")
 
 func _cycle_text_scale() -> void:
     var cur_ts: float = float(Save.setting("text_scale", 1.0))

@@ -4,6 +4,19 @@ All notable changes to Horde!.io are documented here.
 The version format is **v[major].[minor].[patch]** (current version lives in `scripts/data.gd` → `VERSION`,
 `project.godot` → `config/version`, and is shown on the title screen and Settings ▸ Data).
 
+## v0.31.0 - Trophy Room + titles, accessibility pack, pause relics, render scale
+
+- **Trophy Room** (new "Trophies" tab on the Awards screen): your Sugarpocalypse Crown, medal counts, best
+  relic run, Rumble wins, quest line and achievement progress at a glance, plus the **title picker**.
+- **Selectable titles** (8, earned with achievements: Sugar Slayer, Eclipse Breaker, Moonwalker, Quest Master,
+  Rumble Regular, Starter Collector, Crown Jewel, Ascender) - the chosen title shows on the title screen and on
+  the results header.
+- **Screen Shake: FULL / HALF / OFF** (was a plain ON/OFF toggle) - HALF scales every shake to 50%.
+- **Render Scale** setting in Settings > Game: 100% / 75% / 50% (`Window.content_scale_factor`) - a built-in
+  resolution knob for weaker devices (applies immediately, also at boot).
+- **Pause screen** now lists the relics you hold alongside the weapon build.
+- Text Size toggle confirmed for all labels/buttons (20px -> 23px at 115%).
+
 ## v0.30.0 - Content pack: weapons 25-28, heroes 13-14, Moon biome + boss #10 + stages 26-28, enemies 15-16
 
 - **4 new weapons** (28 total, 84 evo modes): **Boomerang** (Cyclone Return / Twin Boomerang), **Spike Flail**

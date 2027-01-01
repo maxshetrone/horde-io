@@ -4,6 +4,8 @@ Planned batches for the game, newest first. Shipped versions are logged in `CHAN
 
 ## Shipped
 
+- **v0.31.0** - Trophy Room (Trophies tab) + 8 selectable titles (title screen + results), accessibility pack
+  (Screen Shake FULL/HALF/OFF, Render Scale 100/75/50%, text size), pause screen relic list.
 - **v0.30.0** - content pack: weapons 25-28 (Boomerang, Spike Flail, Spirit Totem, Prism Wand) + 4 fusions,
   heroes 13-14 (Astra - Meteor Rain; Quartz - Prism Blast), Moon biome + stages 26-28 (Crater Cove, Starfield
   Ridge, Eclipse Core), boss #10 Star Devourer, enemies Ghoul + Spark, 3 achievements (65 total).
@@ -15,10 +17,12 @@ Planned batches for the game, newest first. Shipped versions are logged in `CHAN
   Sugarpocalypse Crown, reset career/all, performance patch (HiDPI off, coalesced saves, adaptive FX),
   faster progression (coin income x2.5, ~20-25h to finish), 4th item star.
 
-## v0.31.0 - Meta / Accessibility
+## Idea pool for the next batch (v0.32.0+)
 
-- Trophy Room + selectable titles (title screen + results).
-- Accessibility pack: text scale, shake slider, HiDPI opt-in toggle, pause build summary.
+- More modding: weapons + stages + trinkets via mod.json (currently heroes / enemies / bosses).
+- Localization (CSV string tables).
+- Boss Rush expansion (modded bosses, tiers), weekly events, more achievements for Asc 15 / medals.
+- Story/campaign mode and the v1.0.0 capstone.
 
 ## v1.0.0 (further out)
 

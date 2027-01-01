@@ -170,6 +170,23 @@ cloud_puff / sky_balloon / wind_vane / kite_stack and the THUNDER TROUBLE! bolt-
 boss is the new Kite Drake. Unlock is purely coin-gated. Once Mycelium Core is cleared, every stage's card gains an
 ASC picker (see below).
 
+## v0.31.0 - Trophy Room + accessibility (log 32.x)
+
+- TITLES: `D.TITLES` x8 (id, name, ach). save `title` default ""; `set_title(id)` validates the achievement
+  (empty id clears); `title_text()` resolves the display name. Shown appended to the title-screen
+  hero/stage line and to the results header line (overlays show_results st_name).
+- TROPHY ROOM: 5th Awards tab ("Trophies", tabs 128px/20f). `_build_trophies()`: stats rows (Crown, medals
+  gold/silver/bronze, most relics run, Rumble wins, quest line n/10, achievements n/65) + title list with
+  SET/ACTIVE (locked rows dimmed, "From: <achievement>"). `_set_title` handler.
+- ACCESSIBILITY: Screen Shake is now a float setting (1.0/0.5/0.0) cycled in Settings > Game; `world.shake`
+  scales `amount * shk`. Render Scale setting (1.0/0.75/0.5, default 1.0): `main.apply_render_scale()` sets
+  `get_window().content_scale_factor` (called at boot + from `_cycle_render_scale`). Text scale already existed
+  (Ui.fs + _cycle_text_scale + main.apply_text_scale) - covered by a selftest.
+- PAUSE: show_pause lists owned relics ("Relics: a, b, c") after the damage line.
+- Selftest log 32.x: 32.1 TITLES data, 32.2 set/reject titles, 32.3 Trophies tab builds, 32.4 title screen
+  with title, 32.5 remove title, 32.6 shake half/off, 32.7 render scale -> content_scale_factor, 32.8 text
+  scale sizes. Version 23.1 -> 0.31.0.
+
 ## v0.30.0 - content pack (log 31.x)
 
 - WEAPONS 24 -> 28: boomer (boomerang kind), flail (orbit), totem (spray), prism (lob), each with evo+evo2 and

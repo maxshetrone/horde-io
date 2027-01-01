@@ -1,7 +1,7 @@
 extends RefCounted
 ## Horde!.io - all content tables (pure data + tiny helpers).
 
-const VERSION := "0.30.0"
+const VERSION := "0.31.0"
 const NG_DIFF := 1.8
 const NG_COINS := 1.5
 static var MOD_ENEMY_MIX: Array = []
@@ -1354,6 +1354,18 @@ const RELICS := {
     "vamp_fangs": {"name": "Vamp Fangs", "icon": "relic:vamp_fangs", "desc": "+2% of damage dealt heals you", "leech": 0.02},
     "mystic_die": {"name": "Mystic Die", "icon": "relic:mystic_die", "desc": "+1 level-up reroll", "reroll": 1},
 }
+
+## Selectable titles (earned with achievements, shown on the title screen + results).
+const TITLES := [
+    {"id": "sweet", "name": "Sugar Slayer", "ach": "clear_sugar_spire"},
+    {"id": "eclipse", "name": "Eclipse Breaker", "ach": "clear_eclipse_core"},
+    {"id": "moon", "name": "Moonwalker", "ach": "clear_crater_cove"},
+    {"id": "quest", "name": "Quest Master", "ach": "quest_master"},
+    {"id": "rumble", "name": "Rumble Regular", "ach": "rumble_regular"},
+    {"id": "start", "name": "Starter Collector", "ach": "starter_collector"},
+    {"id": "crown", "name": "Crown Jewel", "ach": "crown_jewel"},
+    {"id": "asc", "name": "Ascender", "ach": "ascender"},
+]
 
 ## Relic synergies: owning both relics of a pair grants an extra run-long bonus.
 const RELIC_SYNERGIES := [

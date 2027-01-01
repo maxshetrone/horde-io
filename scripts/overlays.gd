@@ -657,6 +657,14 @@ func show_pause(run_ref, on_resume: Callable, on_restart: Callable, on_quit: Cal
         dml.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
         dml.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
         col.add_child(dml)
+    if not run_ref.relics_taken.is_empty():
+        var rnames := []
+        for rid in run_ref.relics_taken:
+            rnames.append(str(D.RELICS[str(rid)]["name"]))
+        var rl := Ui.label("Relics: " + ", ".join(rnames), 15, Color("ffe066"), 4)
+        rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        col.add_child(rl)
     var b1 := Ui.button("Resume", Color("4caf50"), 420.0, 84.0, 30)
     b1.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
     b1.pressed.connect(_on_resume_pressed)
@@ -845,7 +853,8 @@ func show_results(stats: Dictionary, on_retry: Callable, on_return: Callable) ->
     head.position = Vector2(0.0, 0.0)
     head.size = Vector2(620.0, 74.0)
     col.add_child(head)
-    var st_name := Ui.label("%s  -  %s" % [str(D.stage(str(stats["stage"]))["name"]), str(D.hero(str(stats["hero"]))["name"])], 26, Color.WHITE, 8)
+    var ttl_r: String = Save.title_text()
+    var st_name := Ui.label("%s  -  %s%s" % [str(D.stage(str(stats["stage"]))["name"]), str(D.hero(str(stats["hero"]))["name"]), ("  -  " + ttl_r) if ttl_r != "" else ""], 26, Color.WHITE, 8)
     st_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     st_name.position = Vector2(0.0, 76.0)
     st_name.size = Vector2(620.0, 34.0)

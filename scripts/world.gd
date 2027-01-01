@@ -62,8 +62,9 @@ func setup(stage: Dictionary) -> void:
     update_view(Vector2.ZERO, 0.0)
 
 func shake(amount: float) -> void:
-    if Save.setting("shake", true):
-        shake_amt = maxf(shake_amt, amount)
+    var shk: float = float(Save.setting("shake", true))
+    if shk > 0.0:
+        shake_amt = maxf(shake_amt, amount * shk)
 
 func update_view(player_pos: Vector2, delta: float) -> void:
     if delta > 0.0:
