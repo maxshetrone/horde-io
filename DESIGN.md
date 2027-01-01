@@ -170,6 +170,41 @@ cloud_puff / sky_balloon / wind_vane / kite_stack and the THUNDER TROUBLE! bolt-
 boss is the new Kite Drake. Unlock is purely coin-gated. Once Mycelium Core is cleared, every stage's card gains an
 ASC picker (see below).
 
+## v0.28.0 - visual pass, hero 12, relic depth, rumble records, the ending + Crown (log 28.x)
+
+- NEW ART SHEETS: `pets.svg` (6 pets, 256px cells), `relics.svg` (12 icons, 6x2), `trinkets.svg` (11 icons, 6x2)
+  + Lumen column 12 appended to `heroes.svg` (heroes cols 11 -> 12, width 2304). `Ui.icon_rect("relic:x" /
+  "trinket:x" / "pet:x")` routes prefixed names to those sheets; data icon fields updated; selftest 2.1 resolves
+  prefixed icons + checks RELIC/PET/ACH name integrity.
+- PETS UI: Upgrades gains a 5th tab "Pets" (tabs 128px wide): card per pet with sprite, bonus + ability, level/XP
+  or unlock source, SET button (`Save.select_pet`). Heroes companion card shows `Sp.tex("pets", pet)`; in-run
+  `pet_spr = Sp.make_sprite("pets", pet_id, 0.52)` (no more tinted monster blobs).
+- RELIC DEPTH: RELIC_ORDER 9 -> 12: static_coil (proc: `_update_relics` zaps 3 foes for 60*dmg_mult every 10s),
+  vamp_fangs (+2% leech via `run.relic_leech` -> `player.recompute`), mystic_die (+1 reroll). `_apply_relic(rid,
+  mult=1.0)`: value = 1 + (v-1)*mult for mult stats, *mult for flats; `_open_relic_pick` rolls a 30% GREATER
+  option (x2, gold), stored in pick_ctx["gt"]; HUD `relic_row` pips (`run.relic_rev` signature).
+- HERO #12 LUMEN: cost 14000, start weapon pinwheel, xpt 0.15 + regen 0.3; new `try_ult` mode "dome":
+  `add_zone(..., dmg * 0.45 dps, dur 6s, slow 0.5, "shockwave_ring")`.
+- RUMBLE RECORDS: `data["rumble"] = {date, best_time, wins}`; flush_run counts wins + today's best (`rs.
+  rumble_record`); Stages card appends "Best today: mm:ss (n wins)"; results banner.
+- ACHIEVEMENTS 56 -> 62: quest_master (special quests_all), reliquary (stat relics_max), trinket_master (stat
+  trinket_lv_max, bumped in chest dup upgrades), rumble_regular (stat rumble_wins), starter_collector (special
+  starter_8), crown_jewel (special crown_eq). ach_state handles the specials.
+- THE ENDING: `_finish` sets `rs.ending` when winning the last stage (not rush/endless/practice). flush_run:
+  data["ending"]=true, unlocks trinket "crown" (NOT in TRINKET_ORDER so random pools skip it; Loadout appends it
+  when owned), `rs.crown_unlocked`. `main._on_results` -> `overlays.show_ending(stats, cb)` on first clear;
+  CONTINUE -> `_on_ending_done` -> show_results. Ending overlay = absolute layout: title, story, crown panel,
+  credits, CONTINUE. CROWN = OP trinket: recompute x1.5 dmg, x1.2 aspd, +0.10 crit, x1.4 HP, x1.15 speed,
+  x1.25 gold/xp; setup +2 rerolls, +2 revives (after asc-13 zeroing).
+- RESETS: `Save.reset_career()` keeps settings + ending + crown (drops everything else); Settings > Data now has
+  "Reset Career (keep Crown + settings)" and "Reset ALL Data" (separate confirms; `_confirm_reset` /
+  `_confirm_reset_all`).
+- RESULTS: "Final build" recap row (`run._build_recap()` -> `rs.build`), "Relics taken" row (`rs.relics`),
+  "NEW RUMBLE RECORD!" / "CLOVER PARK RUMBLE WIN!", "SUGARPOCALYPSE CROWN UNLOCKED!", "GAME COMPLETE!".
+- Selftest log 28.x: 28.1-28.22 (relics 12 + icons, trinket/pet icons, Lumen sprite/dome ult, Pets tab,
+  relic procs, greater relic, rumble records + build recap, 6 new achievements, ending scene + crown + power +
+  reset career/all). Counts bumped: 2.2/23.1 (12 heroes), 22.13/24.1/27.26 (62 achievements), 27.12 (12 relics).
+
 ## v0.27.0 - polish batch: quests, Rumble, relics, speedrun, candy biome, trinket levels, desktop builds (log 27.x)
 
 - QUEST LINE (`D.QUESTS`/`D.QUEST_ORDER` x10; `Save.check_quests()`/`quest_state()`): one-time guided objectives

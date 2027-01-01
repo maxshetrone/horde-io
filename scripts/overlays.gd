@@ -10,6 +10,8 @@ var levelup_box: Control
 var pause_box: Control
 var revive_box: Control
 var results_box: Control
+var ending_box: Control
+var _cb_ending: Callable
 var cheat_box: Control
 var browser_box: Control
 var boon_box: Control
@@ -105,6 +107,8 @@ func _count_to(lbl: Label, target: float, prefix: String = "", suffix: String = 
 func state() -> String:
     if rotate_box != null:
         return "rotate"
+    if ending_box != null:
+        return "ending"
     if webstart_box != null:
         return "webstart"
     if levelup_box != null:
@@ -251,6 +255,7 @@ func hide_all() -> void:
     hide_pause()
     hide_revive()
     hide_results()
+    hide_ending()
     hide_cheat_panel()
     hide_browser()
     hide_boon()
@@ -751,6 +756,76 @@ func _process(delta: float) -> void:
 
 
 # ------------------------------------------------------------ results
+## Finale: shown the first time the last stage (Sugar Spire) is cleared.
+func show_ending(stats: Dictionary, on_continue: Callable) -> void:
+    hide_all()
+    _cb_ending = on_continue
+    var vs := _vs()
+    var box := _dim_box()
+    var col := Control.new()
+    col.position = Vector2(vs.x * 0.5 - 310.0, 60.0)
+    col.size = Vector2(620.0, vs.y - 100.0)
+    box.add_child(col)
+    var spark := Ui.label("*  *  *", 30, Color("ffe066"), 8)
+    spark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    spark.position = Vector2(0, 0)
+    spark.size = Vector2(620, 40)
+    col.add_child(spark)
+    var title := Ui.label("CONGRATULATIONS!", 54, Color("ffe066"), 16)
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.position = Vector2(0, 46)
+    title.size = Vector2(620, 70)
+    col.add_child(title)
+    var sub := Ui.label("You cleared Sugar Spire - the Sugarpocalypse is over!", 26, Color.WHITE, 8)
+    sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    sub.position = Vector2(0, 122)
+    sub.size = Vector2(620, 36)
+    col.add_child(sub)
+    var story := Ui.label("Every horde was popped. Every boss fell. The last sweet tower is quiet and the bubble-gum fields are finally at peace. Horde!.io is complete - and as a thank-you, a legendary trophy is yours.", 21, Color("f2ecff"), 5)
+    story.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    story.position = Vector2(10, 172)
+    story.size = Vector2(600, 120)
+    col.add_child(story)
+    var panel := Ui.panel(Color("fff6e0"), 18.0)
+    panel.position = Vector2(60, 316)
+    panel.size = Vector2(500, 380)
+    col.add_child(panel)
+    var crown := Ui.tex_rect(Sp.tex("trinkets", "crown"), 150.0, 150.0)
+    crown.position = Vector2(235, 336)
+    col.add_child(crown)
+    var cn := Ui.label("SUGARPOCALYPSE CROWN", 30, Color("b06e10"), 8)
+    cn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    cn.position = Vector2(60, 496)
+    cn.size = Vector2(500, 38)
+    col.add_child(cn)
+    var cd := Ui.label("+50% damage, +40% HP, +20% attack speed, +2 rerolls, +2 revives, +25% coins & XP. Equip it in Upgrades > Loadout - it even survives a career reset!", 20, Color("4a3f66"), 0)
+    cd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    cd.position = Vector2(80, 538)
+    cd.size = Vector2(460, 100)
+    col.add_child(cd)
+    var cr := Ui.label("Horde!.io - hand-made art, code, music and sound. Thank you for playing to the end!", 18, Color("d8d2f0"), 4)
+    cr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    cr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    cr.position = Vector2(10, 730)
+    cr.size = Vector2(600, 56)
+    col.add_child(cr)
+    var btn := Ui.button("CONTINUE", Color("4caf50"), 320.0, 96.0, 32)
+    btn.position = Vector2(150, 800)
+    btn.pressed.connect(_on_ending_continue)
+    col.add_child(btn)
+    ending_box = box
+    _pop(col, box)
+
+func _on_ending_continue() -> void:
+    if _cb_ending.is_valid():
+        _cb_ending.call()
+
+func hide_ending() -> void:
+    if ending_box != null:
+        ending_box.queue_free()
+        ending_box = null
+
 func show_results(stats: Dictionary, on_retry: Callable, on_return: Callable) -> void:
     hide_all()
     _cb_retry = on_retry
@@ -835,6 +910,10 @@ func show_results(stats: Dictionary, on_retry: Callable, on_return: Callable) ->
             _stat_row(grid, top_icon, "Top damage", dl.trim_prefix("Damage: "))
     _count_to(_stat_row(grid, "p_purse", "Coins picked up", "+%d" % int(stats["coins_run"])), float(stats["coins_run"]), "+")
     _count_to(_stat_row(grid, "ui_gift", "Run bonus", "+%d" % int(stats["coins_bonus"])), float(stats["coins_bonus"]), "+")
+    if int(stats.get("relics", 0)) > 0:
+        _stat_row(grid, "relic:crit_lens", "Relics taken", str(int(stats.get("relics", 0))))
+    if str(stats.get("build", "")) != "":
+        _stat_row(grid, "w_top", "Final build", str(stats["build"]))
     body.add_child(panel)
     var total := Ui.label("+%d COINS" % int(stats["coins_total"]), 46, Color("ffd23f"), 12)
     total.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -891,6 +970,22 @@ func show_results(stats: Dictionary, on_retry: Callable, on_return: Callable) ->
         wgl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
         wgl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
         body.add_child(wgl)
+    if bool(stats.get("rumble_record", false)):
+        var rrl := Ui.label("NEW RUMBLE RECORD!  Best today: %s" % D.fmt_time(float(stats["time"])), 24, Color("7fe066"), 8)
+        rrl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        body.add_child(rrl)
+    elif bool(stats.get("rumble", false)) and bool(stats.get("win", false)):
+        var rwl := Ui.label("CLOVER PARK RUMBLE WIN!", 24, Color("7fe066"), 8)
+        rwl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        body.add_child(rwl)
+    if bool(stats.get("crown_unlocked", false)):
+        var cwl := Ui.label("SUGARPOCALYPSE CROWN UNLOCKED!", 28, Color("ffd23f"), 10)
+        cwl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        body.add_child(cwl)
+    if bool(stats.get("ending", false)):
+        var gel := Ui.label("GAME COMPLETE!", 28, Color("ffd23f"), 10)
+        gel.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        body.add_child(gel)
     _last_stats = stats
     var cprow := Ui.hbox(10)
     cprow.alignment = BoxContainer.ALIGNMENT_CENTER

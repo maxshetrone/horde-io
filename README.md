@@ -41,7 +41,7 @@ original.
 
 ### Feature highlights
 
-- **11 heroes** — each with a unique trait, a signature ultimate and unlockable skins (plus hero mastery).
+- **12 heroes** — each with a unique trait, a signature ultimate and unlockable skins (plus hero mastery).
 - **24 weapons × 3 modes = 72 weapon builds** — every weapon has a primary **EVOLVE** path and an
   alternate **MUTATE** path (weapon Lv 5 + its paired passive at max Lv). Plus **OVERCHARGE** stacks for
   fully evolved weapons and **12 weapon FUSIONS** that combine two evolved weapons into tier-3 hybrids —
@@ -63,9 +63,10 @@ original.
   after Brick Boulevard.
 - **Meta progression:** coins, permanent gear upgrades, hero training, **Rebirth** + Sanctum perks,
   **42 items** across 6 slots (merge, awaken to ★★★, reforge, scrap) with **6 named item sets** that add
-  real procs at 4 pieces, **10 trinkets** (duplicates upgrade them to Lv 3), **6 companion pets with level-scaling abilities**, chests + a
+  real procs at 4 pieces, **11 trinkets** (10 from chests/achievements + the ending Crown; duplicates upgrade
+  them to Lv 3), **6 companion pets with level-scaling abilities**, chests + a
   daily traveling merchant, a **daily gift** on the title screen, **lifetime-kill milestone chests**
-  (every 500 kills), daily missions, weekly contracts and **56 achievements** with a Compendium, stats and
+  (every 500 kills), daily missions, weekly contracts and **62 achievements** with a Compendium, stats and
   records tabs.
 - **Run variety:** start-of-run boons, optional mutators, weapon charms, evolution augments and cut-ins,
   **in-run bounties** (2 random mini-objectives per run paying bonus coins), **4 blood pacts**
@@ -75,6 +76,10 @@ original.
   mode**, **low-effects mode**, **key rebinding** (Settings ▸ Keys), text scaling, colorblind palette,
   reduce-flashing mode, hint toggle, fullscreen (F11 or the title-screen button), auto-pause on focus loss
   and clipboard **save export/import** (Settings ▸ Data).
+- **New in v0.28:** dedicated art for every **pet** (new Upgrades > Pets tab), **relic** and **trinket**; **hero #12
+  Lumen** with a new dome ultimate; **Greater Relics** + 3 new relics with HUD relic pips; **Rumble records**;
+  6 new achievements for the new systems; and **the ending**: clear Sugar Spire for a special ending scene and the
+  insanely overpowered **Sugarpocalypse Crown** (kept through "Reset Career", gone only on a full "Reset ALL Data").
 - **New in v0.27:** a 10-step **Quest Line** (guided one-time goals on the Awards tab), **Clover Park Rumble**
   (free rotating daily mutator with +25% coins), **starter-weapon goals** (+100 coins per first win),
   **mini-boss relics** (1-of-3 run-long blessings), **6 item sets**, **trinket levels** (Lv 1-3), an optional

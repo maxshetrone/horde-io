@@ -87,6 +87,8 @@ func setup(run_ref, hero_data: Dictionary) -> void:
         rerolls += Save.trinket_level("lucky_cat")
     if set_procs.has("free_reroll"):
         rerolls += 1
+    if trinkets.has("crown"):
+        rerolls += 2
     banish_left = 1
     ult_charge = 0.0
     ult_max = float(D.ULT_KILLS)
@@ -110,6 +112,8 @@ func setup(run_ref, hero_data: Dictionary) -> void:
     revives = 1 + int(gear_b.get("revives", 0)) + (1 if Save.has_perk("revive") else 0)
     if int(run.asc) >= 13:
         revives = 0
+    if trinkets.has("crown"):
+        revives += 2
     var start_wid: String = Save.starter_pick(str(hero["id"]))
     if str(run.starter_override) != "" and D.WEAPONS.has(str(run.starter_override)):
         start_wid = str(run.starter_override)
@@ -151,7 +155,7 @@ func recompute() -> void:
     crit_mult = float(h["crit_mult"]) + 0.25 * float(p.get("whetstone", 0)) + float(ib.get("critdmg", 0.0))
     range_mult = 1.0 + 0.09 * float(p.get("scope", 0))
     area_mult = 1.0 + 0.09 * float(p.get("chunky", 0))
-    leech = 0.15 * float(p.get("leech", 0)) + float(ib.get("leech", 0.0))
+    leech = 0.15 * float(p.get("leech", 0)) + float(ib.get("leech", 0.0)) + float(run.relic_leech)
     nova_dmg = 8.0 * float(p.get("nova", 0))
     armor = float(h["armor"]) + 1.0 * float(p.get("hat", 0)) + float(ib.get("armor", 0.0)) + float(run.relic_armor)
     regen = float(h["regen"]) + 0.4 * float(p.get("cocoa", 0)) + float(ib.get("regen", 0.0)) + float(run.relic_regen)
@@ -160,6 +164,14 @@ func recompute() -> void:
     gold_mult = (1.0 + float(gear_b.get("gold", 0.0)) + 0.08 * float(p.get("purse", 0))) * Save.rebirth_coin_mult() * (1.15 if Save.has_perk("gold") else 1.0) * (1.0 + float(ib.get("gold", 0.0)))
     if trinkets.has("piggy_bank"):
         gold_mult *= 1.0 + 0.10 * float(Save.trinket_level("piggy_bank"))
+    if trinkets.has("crown"):
+        dmg_mult *= 1.5
+        aspd_mult *= 1.2
+        crit += 0.10
+        max_hp *= 1.4
+        base_speed *= 1.15
+        gold_mult *= 1.25
+        xp_mult *= 1.25
     split_extra = D.split_bonus(int(p.get("split", 0)))
     aura = float(h.get("aura", 0.0))
 

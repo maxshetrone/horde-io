@@ -3,8 +3,16 @@ extends RefCounted
 ## Swap art by replacing the SVG (or a PNG) at the same path and keeping the grid layout.
 
 const SHEETS := {
-    "heroes": {"path": "res://assets/sprites/heroes.svg", "cols": 11, "rows": 3, "anchor": Vector2(0.5, 0.86), "scale": 0.62,
-        "names": ["pip", "bramble", "volt", "mochi", "boulder", "nyx", "honey", "dizzy", "splash", "widget", "boo"]},
+    "heroes": {"path": "res://assets/sprites/heroes.svg", "cols": 12, "rows": 3, "anchor": Vector2(0.5, 0.86), "scale": 0.62,
+        "names": ["pip", "bramble", "volt", "mochi", "boulder", "nyx", "honey", "dizzy", "splash", "widget", "boo", "lumen"]},
+    "pets": {"path": "res://assets/sprites/pets.svg", "cols": 6, "rows": 1, "anchor": Vector2(0.5, 0.88), "scale": 1.0,
+        "names": ["pup", "cat", "owl", "bee", "ghost", "dragon"]},
+    "relics": {"path": "res://assets/sprites/relics.svg", "cols": 6, "rows": 2, "anchor": Vector2(0.5, 0.5), "scale": 1.0,
+        "names": ["whetstone", "wind_charm", "magnet_stone", "coin_charm", "scholar_eye", "bubble_plate",
+            "regen_root", "crit_lens", "quick_clock", "static_coil", "vamp_fangs", "mystic_die"]},
+    "trinkets": {"path": "res://assets/sprites/trinkets.svg", "cols": 6, "rows": 2, "anchor": Vector2(0.5, 0.5), "scale": 1.0,
+        "names": ["lucky_cat", "bubble_wrap", "head_start", "snack_pack", "magnet_charm", "piggy_bank",
+            "clover_chain", "iron_shell", "scope_sight", "zoom_springs", "crown", ""]},
     "monsters": {"path": "res://assets/sprites/monsters.svg", "cols": 14, "rows": 1, "anchor": Vector2(0.5, 0.85), "scale": 1.0,
         "names": ["wobble", "grump", "zippy", "spitter", "kaboom", "splitter", "mini", "chonk", "shell", "medic", "goblin", "mama", "bumper", "warden"]},
     "bosses": {"path": "res://assets/sprites/bosses.svg", "cols": 9, "rows": 1, "anchor": Vector2(0.5, 0.88), "scale": 1.0,

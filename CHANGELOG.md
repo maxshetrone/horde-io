@@ -4,6 +4,26 @@ All notable changes to Horde!.io are documented here.
 The version format is **v[major].[minor].[patch]** (current version lives in `scripts/data.gd` → `VERSION`,
 `project.godot` → `config/version`, and is shown on the title screen and Settings ▸ Data).
 
+## v0.28.0 - Visual pass, Hero #12, Relic depth, Rumble records, the ending + Crown
+
+- **New art sheets**: `pets.svg` (6 unique pet sprites, used in-run and in the menus), `relics.svg` (12 relic
+  icons) and `trinkets.svg` (10 trinket icons + the Crown). Icons can now point at those sheets.
+- **Upgrades > Pets tab**: all 6 companions with their own sprites, bonus, ability, level/XP, unlock source and
+  a SET button (the heroes-screen companion card shows the new art too).
+- **Relic depth**: 3 new relics - **Static Coil** (every 10s zaps 3 nearby foes), **Vamp Fangs** (+2% lifesteal),
+  **Mystic Die** (+1 reroll) - plus **Greater Relics** (30% of picks offer one doubled, gold-bordered option) and
+  relic pips under the kills counter on the HUD.
+- **Hero #12: Lumen** (14,000 coins) with a brand-new **"dome"** ultimate - Sanctuary drops a burning slow-field -
+  plus her own 3-pose sprite column and hero trial.
+- **Rumble records**: today's best Rumble time + win count on the Stages card; results show "NEW RUMBLE RECORD!".
+- **Goals for the new systems** (56 -> 62 achievements): Quest Master, Reliquary, Trinket Tinker, Rumble Regular,
+  Starter Collector and Crown Jewel.
+- **The ending**: clearing Sugar Spire (final stage) plays a special ending scene and unlocks the
+  **Sugarpocalypse Crown** - an insanely overpowered trinket (+50% damage, +40% HP, +20% attack speed, +2 rerolls,
+  +2 revives, +25% coins & XP). Results gain a "Final build" recap and a "Relics taken" row.
+- **Reset options** (Settings > Data): **Reset Career** wipes progress but keeps settings, the ending flag and the
+  Crown; **Reset ALL Data** wipes everything including the Crown.
+
 ## v0.27.0 - Quests, relics, Rumble, speedrun timer, candy biome, trinket levels, desktop builds
 
 - New **Quest Line**: 10 one-time guided goals (finish a run, clear Brick Boulevard, evolve a weapon, ...) shown

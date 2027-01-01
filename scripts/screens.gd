@@ -38,6 +38,7 @@ const BIOME_TITLES := {"grass": "CLOVER MEADOWS", "street": "CITY STREETS", "san
 var last_reward: Dictionary = {}
 var last_roll_text := ""
 var _confirm_reset := false
+var _confirm_reset_all := false
 var _confirm_rebirth := false
 
 func _ready() -> void:
@@ -97,6 +98,7 @@ func show_screen(name: String) -> void:
         _confirm_scrap = ""
     cur = name
     _confirm_reset = false
+    _confirm_reset_all = false
     _confirm_rebirth = false
     _clear()
     if name == "missions":
@@ -402,18 +404,16 @@ func _build_heroes() -> void:
     pcard.add_child(prow)
     var psel: String = Save.pet_selected()
     if psel != "" and D.PETS.has(psel):
-        var picp := Ui.tex_rect(Sp.tex("monsters", str(D.PETS[psel]["cell"])), 48.0)
-        picp.modulate = D.PETS[psel]["tint"]
-        prow.add_child(picp)
+        prow.add_child(Ui.tex_rect(Sp.tex("pets", psel), 60.0))
     else:
         prow.add_child(Ui.icon_rect("ui_gift", 44.0))
     var pv := Ui.vbox(1)
     pv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     prow.add_child(pv)
     pv.add_child(_dark("COMPANION: %s" % ("None" if psel == "" else str(D.PETS[psel]["name"])), 21, Color("2b2140")))
-    var pdesc := "Pets unlock from stage clears, Gold medals, the gauntlet, Rebirth and mastery. Tap CYCLE to pick."
+    var pdesc := "Pets unlock from stage clears, Gold medals, the gauntlet, Rebirth and mastery. Manage them in Upgrades > Pets."
     if psel != "":
-        pdesc = str(D.PETS[psel]["desc"]) + "  (tap CYCLE for the next pet)"
+        pdesc = str(D.PETS[psel]["desc"]) + "  (or CYCLE)"
     var pdl := _dark(pdesc, 14, Color("5a4a7a"))
     pdl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     pv.add_child(pdl)
@@ -532,6 +532,11 @@ func _cycle_skin(id: String) -> void:
     Save.cycle_skin(id)
     show_screen("heroes")
 
+func _set_pet(pid: String) -> void:
+    if Save.select_pet(pid):
+        Audio.play("card_pick")
+        show_screen("upgrades")
+
 func _cycle_pet() -> void:
     Audio.play("click")
     Save.cycle_pet()
@@ -618,6 +623,8 @@ func _build_stages() -> void:
     rrow.add_child(rv)
     rv.add_child(_dark("CLOVER PARK RUMBLE  -  FREE MUTATOR!", 21, Color("2f7a3a")))
     var rsub := _dark("Clover Park with %s - a free daily run for everyone, +25%% coins!" % str(D.MUTATORS[rumble_mid]["name"]), 15, Color("5a4a7a"))
+    if Save.rumble_best_today() > 0.0:
+        rsub.text += "  Best today: %s (%d wins)" % [D.fmt_time(Save.rumble_best_today()), Save.rumble_wins()]
     rsub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     rv.add_child(rsub)
     var rbtn := Ui.button("GO!", Color("4caf50"), 140.0, 74.0, 26)
@@ -1373,18 +1380,21 @@ func _build_upgrades() -> void:
     var tabs := Ui.hbox(10)
     tabs.position = Vector2(18, 116)
     content.add_child(tabs)
-    var t1 := Ui.button("Gear", Color("4fa3f7") if upg_tab == "gear" else Color("8a9bb8"), 156.0, 76.0, 24)
+    var t1 := Ui.button("Gear", Color("4fa3f7") if upg_tab == "gear" else Color("8a9bb8"), 128.0, 76.0, 22)
     t1.pressed.connect(_set_upg_tab.bind("gear"))
     tabs.add_child(t1)
-    var t2 := Ui.button("Loadout", Color("4fa3f7") if upg_tab == "loadout" else Color("8a9bb8"), 156.0, 76.0, 24)
+    var t2 := Ui.button("Loadout", Color("4fa3f7") if upg_tab == "loadout" else Color("8a9bb8"), 128.0, 76.0, 22)
     t2.pressed.connect(_set_upg_tab.bind("loadout"))
     tabs.add_child(t2)
-    var t3 := Ui.button("Training", Color("4fa3f7") if upg_tab == "training" else Color("8a9bb8"), 156.0, 76.0, 24)
+    var t3 := Ui.button("Training", Color("4fa3f7") if upg_tab == "training" else Color("8a9bb8"), 128.0, 76.0, 22)
     t3.pressed.connect(_set_upg_tab.bind("training"))
     tabs.add_child(t3)
-    var t4 := Ui.button("Sanctum", Color("9b5de5") if upg_tab == "sanctum" else Color("8a9bb8"), 156.0, 76.0, 24)
+    var t4 := Ui.button("Sanctum", Color("9b5de5") if upg_tab == "sanctum" else Color("8a9bb8"), 128.0, 76.0, 22)
     t4.pressed.connect(_set_upg_tab.bind("sanctum"))
     tabs.add_child(t4)
+    var t5 := Ui.button("Pets", Color("4fb85a") if upg_tab == "pets" else Color("8a9bb8"), 128.0, 76.0, 22)
+    t5.pressed.connect(_set_upg_tab.bind("pets"))
+    tabs.add_child(t5)
     var sc := _scroll(206.0)
     var list := Ui.vbox(10)
     list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1418,8 +1428,11 @@ func _build_upgrades() -> void:
             row.add_child(btn)
             list.add_child(card)
     elif upg_tab == "loadout":
-        list.add_child(_dark("Equip up to 2 trinkets for every run.", 22, Color("2b2140")))
-        for tid in D.TRINKET_ORDER:
+        list.add_child(_dark("Equip up to 2 trinkets for every run. Duplicate chest pulls upgrade a trinket to Lv 2 / Lv 3.", 22, Color("2b2140")))
+        var trk_list: Array = D.TRINKET_ORDER.duplicate()
+        if Save.trinket_unlocked("crown"):
+            trk_list.append("crown")
+        for tid in trk_list:
             var td: Dictionary = D.TRINKETS[tid]
             var un: bool = Save.trinket_unlocked(tid)
             var eq: bool = Save.trinket_equipped(tid)
@@ -1453,6 +1466,42 @@ func _build_upgrades() -> void:
             b2.size_flags_vertical = Control.SIZE_SHRINK_CENTER
             row2.add_child(b2)
             list.add_child(card2)
+    elif upg_tab == "pets":
+        list.add_child(_dark("Companions join every run with a passive bonus and a periodic ability.", 20, Color("2b2140")))
+        var psel2: String = Save.pet_selected()
+        for pid in D.PET_ORDER:
+            var pd2: Dictionary = D.PETS[pid]
+            var pun: bool = Save.pet_unlocked(pid)
+            var peq: bool = psel2 == pid
+            var pcard2 := Ui.panel(Color("ffe9a8") if peq else Color.WHITE, 12.0)
+            var prow2 := Ui.hbox(10)
+            pcard2.add_child(prow2)
+            var pic2 := Ui.tex_rect(Sp.tex("pets", str(pid)), 76.0)
+            if not pun:
+                pic2.modulate = Color(0.35, 0.33, 0.45, 0.6)
+            prow2.add_child(pic2)
+            var pv2 := Ui.vbox(1)
+            pv2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+            prow2.add_child(pv2)
+            pv2.add_child(_dark(str(pd2["name"]), 25, Color("2b2140")))
+            pv2.add_child(_dark("%s  |  %s" % [str(pd2["desc"]), str(pd2.get("ability", ""))], 15, Color("5a4a7a")))
+            if pun:
+                pv2.add_child(_dark("Pet Lv %d  (%d / %d XP to next level)" % [Save.pet_level(pid), Save.pet_xp(pid) % D.PET_XP_STEP, D.PET_XP_STEP], 15, Color("b06e10")))
+            else:
+                pv2.add_child(_dark("From: %s" % str(pd2["unlock"]), 15, Color("9a6a2a")))
+            var pb2: Button
+            if not pun:
+                pb2 = Ui.button("LOCKED", Color("8a9bb8"), 150.0, 74.0, 20)
+                pb2.disabled = true
+            elif peq:
+                pb2 = Ui.button("ACTIVE", Color("4fb85a"), 150.0, 74.0, 22)
+                pb2.disabled = true
+            else:
+                pb2 = Ui.button("SET", Color("4caf50"), 150.0, 74.0, 24)
+                pb2.pressed.connect(_set_pet.bind(pid))
+            pb2.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+            prow2.add_child(pb2)
+            list.add_child(pcard2)
     elif upg_tab == "training":
         list.add_child(_dark("Train heroes: +2%% damage & HP per level (max Lv %d)." % D.TRAIN_MAX, 21, Color("2b2140")))
         for h in D.HEROES:
@@ -2213,10 +2262,13 @@ func _build_settings() -> void:
         if _save_msg != "":
             body.add_child(_dark(_save_msg, 18, Color("2e7a52")))
         body.add_child(Ui.spacer(0, 16))
-        var rb := Ui.button("Reset Progress - tap again to CONFIRM" if _confirm_reset else "Reset Progress", Color("ff5f6f"), 540.0, 92.0, 25)
+        var rb := Ui.button("Reset Career - tap again to CONFIRM" if _confirm_reset else "Reset Career (keep Crown + settings)", Color("ff9f43"), 540.0, 92.0, 23)
         rb.pressed.connect(_reset_pressed)
         body.add_child(rb)
-        body.add_child(_dark("Resetting wipes coins, heroes, gear, dailies and achievements.", 18, Color("8a5a5a")))
+        var rab := Ui.button("Reset ALL Data - tap again to CONFIRM" if _confirm_reset_all else "Reset ALL Data", Color("ff5f6f"), 540.0, 92.0, 25)
+        rab.pressed.connect(_reset_all_pressed)
+        body.add_child(rab)
+        body.add_child(_dark("Reset Career wipes coins, heroes, gear, dailies and achievements but keeps settings and the Sugarpocalypse Crown. Reset ALL wipes everything, including the Crown.", 16, Color("8a5a5a")))
         body.add_child(Ui.spacer(0, 10))
         var rl: int = Save.rebirth_level()
         body.add_child(_dark("Rebirth Lv %d  -  +%d%% coins, +%d%% damage & HP" % [rl, rl * 10, rl * 5], 21, Color("7a4ee0")))
@@ -2387,14 +2439,30 @@ func _save_now() -> void:
 func _reset_pressed() -> void:
     if not _confirm_reset:
         _confirm_reset = true
+        _confirm_reset_all = false
         _clear()
         _build_settings()
         return
     _confirm_reset = false
+    Save.reset_career()
+    last_roll_text = ""
+    Audio.play("explosion")
+    app.toast("Career reset! (settings + Crown kept)")
+    _clear()
+    _build_settings()
+
+func _reset_all_pressed() -> void:
+    if not _confirm_reset_all:
+        _confirm_reset_all = true
+        _confirm_reset = false
+        _clear()
+        _build_settings()
+        return
+    _confirm_reset_all = false
     Save.reset_progress()
     last_roll_text = ""
     Audio.play("explosion")
-    app.toast("Progress reset!")
+    app.toast("ALL data reset!")
     _clear()
     _build_settings()
 

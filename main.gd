@@ -336,9 +336,16 @@ func _on_revive_no() -> void:
 
 func _on_results(stats: Dictionary) -> void:
     overlays.visible = true
-    overlays.show_results(stats, restart_run, quit_to_title)
+    if bool(stats.get("ending", false)) and bool(stats.get("crown_unlocked", false)):
+        overlays.show_ending(stats, _on_ending_done.bind(stats))
+    else:
+        overlays.show_results(stats, restart_run, quit_to_title)
     if not selftest_mode:
         Audio.music("menu")
+
+func _on_ending_done(stats: Dictionary) -> void:
+    overlays.hide_ending()
+    overlays.show_results(stats, restart_run, quit_to_title)
 
 # ------------------------------------------------------------ boons / tutorial / gamepad
 func _on_pick_opened(title: String, sub: String, opts: Array, skip_label: String) -> void:

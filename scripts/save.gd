@@ -85,6 +85,8 @@ func defaults() -> Dictionary:
         "weapon_wins": {},
         "quests": [],
         "trinket_lv": {},
+        "ending": false,
+        "rumble": {"date": "", "best_time": 0.0, "wins": 0},
         "rebirth": {"level": 0, "tokens": 0, "perks": {}},
         "gear": gear,
         "trinkets": {"unlocked": [], "equipped": []},
@@ -95,7 +97,7 @@ func defaults() -> Dictionary:
             "elites": 0, "evolutions": 0, "chests_opened": 0, "dailies_done": 0, "best_level": 0,
             "best_od": 0, "daily_runs": 0, "chaos_clears": 0, "training_max": 0, "mastery_max": 0, "rush_wins": 0,
             "items_owned": 0, "item_max_level": 0, "wm_max": 0, "asc_best": 0,
-            "fusions": 0, "pacts_max": 0, "sandbox_runs": 0},
+            "fusions": 0, "pacts_max": 0, "sandbox_runs": 0, "rumble_wins": 0, "relics_max": 0, "trinket_lv_max": 1},
         "settings": {"music": 0.8, "sfx": 0.9, "shake": true, "damage_numbers": true, "joystick": "dynamic", "chaos": false, "fullscreen": false, "vibration": true, "pet": "", "mutators": [], "tutorial_done": false, "hints": true, "text_scale": 1.0, "recent_seeds": [], "colorblind": false, "reduce_flash": false, "auto_pick": false, "keys": {}, "left_handed": false, "low_fx": false, "speedrun": false},
         "cheats": {"god": false, "one_hit": false, "xp_mult": 1, "gold_mult": 1, "game_speed": 1.0, "unlock_all": false},
     }
@@ -1385,6 +1387,7 @@ func open_chest(tier: String) -> Dictionary:
         elif not dup_t.is_empty():
             var pick3: String = dup_t[rng.randi_range(0, dup_t.size() - 1)]
             data["trinket_lv"][pick3] = trinket_level(pick3) + 1
+            data["stats"]["trinket_lv_max"] = maxi(int(data["stats"].get("trinket_lv_max", 1)), trinket_level(pick3))
             reward["kind"] = "trinket"
             reward["trinket"] = pick3
             reward["text"] = "Trinket upgrade: %s Lv %d!" % [D.TRINKETS[pick3]["name"], trinket_level(pick3)]
@@ -1542,6 +1545,12 @@ func check_achievements() -> Array:
                 if int(data["stages"]["best"][sid].get("medal", 0)) >= 3:
                     ok = true
                     break
+        elif a.get("special", "") == "quests_all":
+            ok = data["quests"].size() >= D.QUEST_ORDER.size()
+        elif a.get("special", "") == "starter_8":
+            ok = data["weapon_wins"].size() >= 8
+        elif a.get("special", "") == "crown_eq":
+            ok = data["trinkets"]["equipped"].has("crown")
         if ok:
             data["achievements"][id] = {"t": int(Time.get_unix_time_from_system())}
             add_coins(int(a["reward"]))
@@ -1565,6 +1574,12 @@ func ach_state(id: String) -> Vector2:
         for sid in data["stages"]["best"]:
             mb = maxi(mb, int(data["stages"]["best"][sid].get("medal", 0)))
         return Vector2(float(mb), 3.0)
+    if a.get("special", "") == "quests_all":
+        return Vector2(minf(float(data["quests"].size()), float(D.QUEST_ORDER.size())), float(D.QUEST_ORDER.size()))
+    if a.get("special", "") == "starter_8":
+        return Vector2(minf(float(data["weapon_wins"].size()), 8.0), 8.0)
+    if a.get("special", "") == "crown_eq":
+        return Vector2(1.0 if data["trinkets"]["equipped"].has("crown") else 0.0, 1.0)
     return Vector2(float(data["heroes"]["unlocked"].size()), float(D.HEROES.size()))
 
 
@@ -1662,6 +1677,25 @@ func flush_run(rs: Dictionary) -> Array:
     var nq := check_quests()
     if not nq.is_empty():
         rs["new_quests"] = nq
+    if rs.get("rumble", false) and rs.get("win", false) and not pract:
+        var rb: Dictionary = data["rumble"]
+        if str(rb.get("date", "")) != today_str():
+            rb["date"] = today_str()
+            rb["best_time"] = 0.0
+        rb["wins"] = int(rb.get("wins", 0)) + 1
+        st["rumble_wins"] = int(st.get("rumble_wins", 0)) + 1
+        var rtime := float(rs.get("time", 0.0))
+        if float(rb.get("best_time", 0.0)) <= 0.0 or rtime < float(rb["best_time"]):
+            rb["best_time"] = rtime
+            rs["rumble_record"] = true
+    st["relics_max"] = maxi(int(st.get("relics_max", 0)), int(rs.get("relics", 0)))
+    if rs.get("ending", false) and not pract:
+        if not bool(data["ending"]):
+            data["ending"] = true
+        if not trinket_unlocked("crown"):
+            data["trinkets"]["unlocked"].append("crown")
+            data["trinket_lv"]["crown"] = 1
+            rs["crown_unlocked"] = true
     touch()
     return check_achievements()
 
@@ -1700,4 +1734,32 @@ func reset_progress() -> void:
     data = defaults()
     ensure_daily()
     save_now()
+
+## Career reset: wipes progress, coins, achievements etc. but keeps settings, the ending flag and the Crown.
+func reset_career() -> void:
+    var keep_settings: Dictionary = data["settings"].duplicate(true)
+    var had_crown: bool = trinket_unlocked("crown")
+    var had_ending: bool = bool(data.get("ending", false))
+    data = defaults()
+    data["settings"] = keep_settings
+    data["ending"] = had_ending
+    if had_crown:
+        data["trinkets"]["unlocked"].append("crown")
+    ensure_daily()
+    save_now()
+
+func rumble_best_today() -> float:
+    if str(data["rumble"].get("date", "")) != today_str():
+        return 0.0
+    return float(data["rumble"].get("best_time", 0.0))
+
+func rumble_wins() -> int:
+    return int(data["rumble"].get("wins", 0))
+
+func select_pet(id: String) -> bool:
+    if id != "" and (not D.PETS.has(id) or not pet_unlocked(id)):
+        return false
+    data["settings"]["pet"] = id
+    touch()
+    return true
 

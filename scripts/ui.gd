@@ -65,7 +65,16 @@ static func tex_rect(t: Texture2D, px: float, py: float = -1.0) -> TextureRect:
     tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
     return tr
 
+## Icon lookup: names may be prefixed to pull from a dedicated sheet
+## ("relic:<id>" -> relics.svg, "trinket:<id>" -> trinkets.svg, "pet:<id>" -> pets.svg),
+## otherwise the shared icons sheet is used.
 static func icon_rect(cell: String, px: float) -> TextureRect:
+    if cell.begins_with("relic:"):
+        return tex_rect(Sp.tex("relics", cell.substr(6)), px)
+    if cell.begins_with("trinket:"):
+        return tex_rect(Sp.tex("trinkets", cell.substr(8)), px)
+    if cell.begins_with("pet:"):
+        return tex_rect(Sp.tex("pets", cell.substr(4)), px)
     return tex_rect(Sp.tex("icons", cell), px)
 
 static func vbox(sep: int = 12) -> VBoxContainer:

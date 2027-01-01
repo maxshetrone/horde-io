@@ -263,6 +263,10 @@ var relic_regen := 0.0
 var relic_crit := 0.0
 var relic_aspd := 1.0
 var relics_taken: Array = []
+var rumble := false
+var relic_leech := 0.0
+var relic_rev := 0
+var relic_coil_t := 10.0
 
 signal pick_opened(title: String, sub: String, opts: Array, skip_label: String)
 # turrets
@@ -409,13 +413,17 @@ func begin(stage_data: Dictionary, hero_data: Dictionary, opts: Dictionary = {})
 	relic_crit = 0.0
 	relic_aspd = 1.0
 	relics_taken = []
+	relic_leech = 0.0
+	relic_rev = 0
+	relic_coil_t = 10.0
 	speedrun = bool(Save.setting("speedrun", false))
 	pb_time = 0.0
 	if not rush and practice == "" and not sandbox:
 		var pbb: Dictionary = Save.stage_best(str(stage["id"]))
 		if bool(pbb.get("cleared", false)):
 			pb_time = float(pbb.get("best_time", 0.0))
-	if bool(opts.get("rumble", false)):
+	rumble = bool(opts.get("rumble", false))
+	if rumble:
 		coin_boost *= 1.25
 	_init_bounties()
 	_init_arrays()
@@ -433,8 +441,7 @@ func begin(stage_data: Dictionary, hero_data: Dictionary, opts: Dictionary = {})
 	var pet_id: String = Save.pet_selected()
 	if pet_id != "" and Save.pet_unlocked(pet_id) and D.PETS.has(pet_id):
 		var pd: Dictionary = D.PETS[pet_id]
-		pet_spr = Sp.make_sprite("monsters", str(pd["cell"]), 0.52)
-		pet_spr.modulate = pd["tint"]
+		pet_spr = Sp.make_sprite("pets", pet_id, 0.52)
 		pet_spr.position = Vector2(player.x - 40.0, player.y + 8.0)
 		world.ysort.add_child(pet_spr)
 	hud = HudScript.new()
@@ -733,6 +740,7 @@ func _physics_process(delta: float) -> void:
 	hud.tick()
 	_update_music()
 	_update_pet(delta)
+	_update_relics(delta)
 	if player.pending_picks > 0 and not choosing and pick_kind == "":
 		_open_levelup()
 
@@ -897,6 +905,9 @@ func try_ult() -> bool:
 				fx.line(Vector2(player.x, player.y - 40.0), Vector2(ex[t], ey[t] - 20.0), Color("7fe7ff"), 0.2, 8.0)
 				damage_enemy(t, dmg, false, 0.0, player.x, player.y, 30.0)
 			Audio.play("zap")
+		"dome":
+			add_zone(player.x, player.y - 8.0, rad, dmg * 0.45, float(ud.get("dur", 6.0)), 0.05, 0.0, float(ud.get("slow", 0.5)), 0.5, "shockwave_ring", Color("fff2a8"))
+			Audio.play("freeze", -5.0)
 		"freeze":
 			_radial_damage(player.x, player.y - 8.0, rad, dmg, 0.0, 1.0, float(ud.get("stun", 2.0)), 0.0, 0.0, false, false)
 		_:
@@ -1060,7 +1071,7 @@ func resolve_pick(idx: int) -> bool:
 		"relic":
 			var rids: Array = pick_ctx.get("relics", [])
 			if idx >= 0 and idx < rids.size():
-				_apply_relic(str(rids[idx]))
+				_apply_relic(str(rids[idx]), 2.0 if idx == int(pick_ctx.get("gt", -1)) else 1.0)
 		"gamble":
 			if idx == 0:
 				if rng.randf() < 0.5:
@@ -1243,6 +1254,21 @@ func _update_music() -> void:
 	if want != music_state:
 		music_state = want
 		Audio.music(want)
+
+func _update_relics(delta: float) -> void:
+	if not relics_taken.has("static_coil"):
+		return
+	relic_coil_t -= delta
+	if relic_coil_t > 0.0:
+		return
+	relic_coil_t = 10.0
+	var targets := []
+	nearest_enemies(player.x, player.y - 8.0, 300.0, 3, targets)
+	for t in targets:
+		fx.line(Vector2(player.x, player.y - 30.0), Vector2(ex[t], ey[t] - 20.0), Color("bfe8ff"), 0.16, 7.0)
+		damage_enemy(t, 60.0 * float(player.dmg_mult), false, 0.0, player.x, player.y, 20.0)
+	if not targets.is_empty():
+		Audio.play("zap", -10.0)
 
 func _update_pet(delta: float) -> void:
 	if pet_spr == null:
@@ -2997,35 +3023,55 @@ func _open_relic_pick() -> void:
 		ids.append(rid)
 		var rd: Dictionary = D.RELICS[rid]
 		opts.append({"title": str(rd["name"]), "desc": str(rd["desc"]), "icon": str(rd["icon"]), "color": Color("ffd23f"), "label": "TAKE"})
-	pick_ctx = {"relics": ids}
+	var gt := -1
+	if rng.randf() < 0.30:
+		gt = rng.randi_range(0, ids.size() - 1)
+		var gd: Dictionary = D.RELICS[str(ids[gt])]
+		opts[gt] = {"title": "GREATER " + str(gd["name"]), "desc": "DOUBLE effect - " + str(gd["desc"]), "icon": str(gd["icon"]), "color": Color("ffb03c"), "label": "TAKE"}
+	pick_ctx = {"relics": ids, "gt": gt}
 	_open_pick("relic", "CHOOSE A RELIC!", "A mini-boss fell - take one run-long blessing", opts, "SKIP")
 
-func _apply_relic(rid: String) -> void:
+func _apply_relic(rid: String, mult: float = 1.0) -> void:
 	if not D.RELICS.has(rid) or relics_taken.has(rid):
 		return
 	var rd: Dictionary = D.RELICS[rid]
 	relics_taken.append(rid)
+	relic_rev += 1
 	if rd.has("dmg"):
-		boon_dmg *= float(rd["dmg"])
+		boon_dmg *= 1.0 + (float(rd["dmg"]) - 1.0) * mult
 	if rd.has("spd"):
-		boon_spd *= float(rd["spd"])
+		boon_spd *= 1.0 + (float(rd["spd"]) - 1.0) * mult
 	if rd.has("pickup"):
-		boon_pickup *= float(rd["pickup"])
+		boon_pickup *= 1.0 + (float(rd["pickup"]) - 1.0) * mult
 	if rd.has("coin"):
-		coin_boost *= float(rd["coin"])
+		coin_boost *= 1.0 + (float(rd["coin"]) - 1.0) * mult
 	if rd.has("xp"):
-		xp_boost *= float(rd["xp"])
+		xp_boost *= 1.0 + (float(rd["xp"]) - 1.0) * mult
 	if rd.has("armor"):
-		relic_armor += float(rd["armor"])
+		relic_armor += float(rd["armor"]) * mult
 	if rd.has("regen"):
-		relic_regen += float(rd["regen"])
+		relic_regen += float(rd["regen"]) * mult
 	if rd.has("crit"):
-		relic_crit += float(rd["crit"])
+		relic_crit += float(rd["crit"]) * mult
+	if rd.has("leech"):
+		relic_leech += float(rd["leech"]) * mult
+	if rd.has("reroll"):
+		player.rerolls = int(player.rerolls) + int(round(float(rd["reroll"]) * mult))
 	if rd.has("aspd"):
-		relic_aspd *= float(rd["aspd"])
+		relic_aspd *= 1.0 + (float(rd["aspd"]) - 1.0) * mult
 	player.recompute()
-	announce("RELIC: %s!" % str(rd["name"]).to_upper(), Color("ffd23f"))
+	announce(("GREATER RELIC: " if mult > 1.0 else "RELIC: ") + str(rd["name"]).to_upper() + "!", Color("ffb03c") if mult > 1.0 else Color("ffd23f"))
 	Audio.play("purchase", -2.0)
+
+func _build_recap() -> String:
+	var names := []
+	for w in player.weapons:
+		names.append(str(D.WEAPONS[str(w["id"])]["name"]))
+	if names.size() > 4:
+		var extra: int = names.size() - 4
+		names = names.slice(0, 4)
+		names.append("+%d more" % extra)
+	return ", ".join(names)
 
 
 # ------------------------------------------------------------ level up
@@ -3341,7 +3387,10 @@ func _finish(win: bool) -> void:
 		"sandbox": sandbox, "unlocked_stage": Save.take_pending_unlock(),
 		"fusions": fusions_count, "pacts": curses_taken.size(),
 		"new_record_time": rec_time, "pb_time": pb_time, "start_weapon": player.start_weapon,
+		"rumble": rumble, "relics": relics_taken.size(), "build": _build_recap(),
 	}
+	if win and not rush and not endless and practice == "" and stage_idx == D.STAGES.size() - 1:
+		rs["ending"] = true
 	if daily and win:
 		rs["daily_claimed"] = Save.claim_daily_challenge()
 		rs["daily_reward"] = D.DAILY_CHALLENGE_REWARD

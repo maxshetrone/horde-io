@@ -13,6 +13,8 @@ var xp_bar
 var level_lbl: Label
 var time_lbl: Label
 var sp_lbl: Label
+var relic_row: HBoxContainer
+var _relic_sig := -1
 var prog_bar
 var prog_lbl: Label
 var bounty_lbl: Label
@@ -92,6 +94,7 @@ func rebuild() -> void:
     _stick_active = false
     _stick_id = -1
     _last_sec = -1
+    _relic_sig = -1
     _last_kills = -1
     _last_boss_on = false
     _last_boss_idx = -1
@@ -159,6 +162,10 @@ func _build() -> void:
     sp_lbl.size = Vector2(260, 22)
     sp_lbl.visible = false
     root.add_child(sp_lbl)
+    relic_row = Ui.hbox(4)
+    relic_row.position = Vector2(14, 124)
+    relic_row.size = Vector2(300, 34)
+    root.add_child(relic_row)
     prog_lbl = Ui.label("", 19, Color.WHITE, 7)
     prog_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     prog_lbl.position = Vector2(W * 0.5 - 220.0, 121)
@@ -528,6 +535,12 @@ func tick() -> void:
         _last_kills = run.kills
         kills_lbl.text = str(run.kills)
         _update_progress()
+    if run.relic_rev != _relic_sig:
+        _relic_sig = run.relic_rev
+        for rc in relic_row.get_children():
+            rc.queue_free()
+        for rid in run.relics_taken:
+            relic_row.add_child(Ui.icon_rect("relic:" + str(rid), 30.0))
     if run.bounty_rev != _bt_sig:
         _bt_sig = run.bounty_rev
         var brevs := []

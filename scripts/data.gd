@@ -1,7 +1,7 @@
 extends RefCounted
 ## Horde!.io - all content tables (pure data + tiny helpers).
 
-const VERSION := "0.27.0"
+const VERSION := "0.28.0"
 const INK := Color("2b2140")
 const WHITE := Color("ffffff")
 const YELLOW := Color("ffd23f")
@@ -387,6 +387,10 @@ const HEROES := [
         "armor": 0.0, "regen": 0.0, "xpt": 0.0, "aura": 0.0, "weapon": "shuriken", "cost": 12000, "color": Color("b89fff"), "dash_cd_mul": 0.6,
         "ult": {"name": "Soul Swarm", "mode": "freeze", "dmg": 90.0, "radius": 320.0, "stun": 2.0, "heal": 0.2, "desc": "Chilly ghost burst + heals 20%"},
         "bio": "Friendly little phantom who drifts through walls (and hates being seen)."},
+    {"id": "lumen", "name": "Lumen", "trait_name": "Kind Light", "trait": "+15% XP from gems + 0.3 HP/s regen", "hp": 92.0, "speed": 274.0, "dmg": 1.08, "aspd": 1.05, "crit": 0.06, "crit_mult": 2.0,
+        "armor": 0.0, "regen": 0.3, "xpt": 0.15, "aura": 0.0, "weapon": "pinwheel", "cost": 14000, "color": Color("fff0a0"),
+        "ult": {"name": "Sanctuary", "mode": "dome", "dmg": 30.0, "radius": 250.0, "dur": 6.0, "slow": 0.5, "desc": "A burning light-dome slows and hurts foes for 6s"},
+        "bio": "A little lantern-kid who keeps the dark (and the horde) at bay."},
 ]
 
 static func hero(id: String) -> Dictionary:
@@ -1089,16 +1093,17 @@ static func gear_cost(id: String, lvl: int) -> int:
 const TRINKET_ORDER := ["lucky_cat", "bubble_wrap", "head_start", "snack_pack", "magnet_charm", "piggy_bank",
     "clover_chain", "iron_shell", "scope_sight", "zoom_springs"]
 const TRINKETS := {
-    "lucky_cat": {"name": "Lucky Cat", "icon": "t_trinket", "text": "+1 reroll each run", "color": Color("ffd23f"), "source": "Achievement: Evolution!"},
-    "bubble_wrap": {"name": "Bubble Wrap", "icon": "p_iron", "text": "Blocks the first hit each run", "color": Color("8fd0ff"), "source": "Achievement: Park Cleaner"},
-    "head_start": {"name": "Head Start", "icon": "nav_upgrade", "text": "Start runs at level 2", "color": Color("ff9f43"), "source": "Achievement: Full Loadout"},
-    "snack_pack": {"name": "Snack Pack", "icon": "p_cocoa", "text": "Start with Warm Cocoa Lv1", "color": Color("c97a4a"), "source": "Chests"},
-    "magnet_charm": {"name": "Magnet Charm", "icon": "p_magnet", "text": "Start with Magnet Pal Lv1", "color": Color("d94a5a"), "source": "Chests"},
-    "piggy_bank": {"name": "Piggy Bank", "icon": "p_purse", "text": "+10% coins", "color": Color("e8a83c"), "source": "Chests"},
-    "clover_chain": {"name": "Clover Chain", "icon": "p_clover", "text": "Start with Lucky Clover Lv1", "color": Color("4fb85a"), "source": "Chests"},
-    "iron_shell": {"name": "Iron Shell", "icon": "p_hat", "text": "Start with Hard Hat Lv1", "color": Color("f2b03c"), "source": "Chests"},
-    "scope_sight": {"name": "Scope Sight", "icon": "p_scope", "text": "Start with Scope Lens Lv1", "color": Color("4f9fe0"), "source": "Chests"},
-    "zoom_springs": {"name": "Zoom Springs", "icon": "p_boots", "text": "Start with Zoom Boots Lv1", "color": Color("4fc38a"), "source": "Chests"},
+    "lucky_cat": {"name": "Lucky Cat", "icon": "trinket:lucky_cat", "text": "+1 reroll each run", "color": Color("ffd23f"), "source": "Achievement: Evolution!"},
+    "bubble_wrap": {"name": "Bubble Wrap", "icon": "trinket:bubble_wrap", "text": "Blocks the first hit each run", "color": Color("8fd0ff"), "source": "Achievement: Park Cleaner"},
+    "head_start": {"name": "Head Start", "icon": "trinket:head_start", "text": "Start runs at level 2", "color": Color("ff9f43"), "source": "Achievement: Full Loadout"},
+    "snack_pack": {"name": "Snack Pack", "icon": "trinket:snack_pack", "text": "Start with Warm Cocoa Lv1", "color": Color("c97a4a"), "source": "Chests"},
+    "magnet_charm": {"name": "Magnet Charm", "icon": "trinket:magnet_charm", "text": "Start with Magnet Pal Lv1", "color": Color("d94a5a"), "source": "Chests"},
+    "piggy_bank": {"name": "Piggy Bank", "icon": "trinket:piggy_bank", "text": "+10% coins", "color": Color("e8a83c"), "source": "Chests"},
+    "clover_chain": {"name": "Clover Chain", "icon": "trinket:clover_chain", "text": "Start with Lucky Clover Lv1", "color": Color("4fb85a"), "source": "Chests"},
+    "iron_shell": {"name": "Iron Shell", "icon": "trinket:iron_shell", "text": "Start with Hard Hat Lv1", "color": Color("f2b03c"), "source": "Chests"},
+    "scope_sight": {"name": "Scope Sight", "icon": "trinket:scope_sight", "text": "Start with Scope Lens Lv1", "color": Color("4f9fe0"), "source": "Chests"},
+    "zoom_springs": {"name": "Zoom Springs", "icon": "trinket:zoom_springs", "text": "Start with Zoom Boots Lv1", "color": Color("4fc38a"), "source": "Chests"},
+    "crown": {"name": "Sugarpocalypse Crown", "icon": "trinket:crown", "text": "INSANELY OP: +50% dmg, +40% HP, +20% attack speed, +2 rerolls, +2 revives, +25% coins & XP", "color": Color("ffd23f"), "source": "Clear Sugar Spire (the ending)"},
 }
 ## Trinkets that grant a starting passive at Lv 1 (applied in player.setup).
 const TRINKET_PASSIVE := {"snack_pack": "cocoa", "magnet_charm": "magnet", "clover_chain": "clover", "iron_shell": "hat", "scope_sight": "scope", "zoom_springs": "boots"}
@@ -1152,7 +1157,8 @@ const ACH_ORDER := ["first_steps", "pop_100", "pop_1000", "pop_10000", "coins_10
     "medal_gold", "mastery_10", "gauntlet", "item_hoarder", "item_maxed", "weapon_master",
     "hero_collector", "chest_15", "boss_10", "daily_all",
     "fusion_master", "pact_bearer", "asc_15", "sandbox",
-    "clear_gumdrop_gulch", "clear_licorice_labyrinth", "clear_sugar_spire"]
+    "clear_gumdrop_gulch", "clear_licorice_labyrinth", "clear_sugar_spire",
+    "quest_master", "reliquary", "trinket_master", "rumble_regular", "starter_collector", "crown_jewel"]
 
 const ACHIEVEMENTS := {
     "first_steps": {"name": "Hello, Horde", "text": "Finish your first run", "icon": "nav_play", "reward": 100, "stat": "runs", "need": 1.0},
@@ -1211,20 +1217,29 @@ const ACHIEVEMENTS := {
     "clear_gumdrop_gulch": {"name": "Sweet Tooth", "text": "Clear Gumdrop Gulch", "icon": "nav_stage", "reward": 2600, "stage": "gumdrop_gulch"},
     "clear_licorice_labyrinth": {"name": "Twist of Fate", "text": "Clear Licorice Labyrinth", "icon": "nav_stage", "reward": 2700, "stage": "licorice_labyrinth"},
     "clear_sugar_spire": {"name": "Sugar Slayer", "text": "Clear Sugar Spire", "icon": "nav_stage", "reward": 2800, "stage": "sugar_spire"},
+    "quest_master": {"name": "Quest Master", "text": "Complete the whole Quest Line", "icon": "ui_check", "reward": 750, "special": "quests_all"},
+    "reliquary": {"name": "Reliquary", "text": "Hold 4 relics in one run", "icon": "relic:crit_lens", "reward": 450, "stat": "relics_max", "need": 4.0},
+    "trinket_master": {"name": "Trinket Tinker", "text": "Upgrade any trinket to Lv 3", "icon": "trinket:lucky_cat", "reward": 500, "stat": "trinket_lv_max", "need": 3.0},
+    "rumble_regular": {"name": "Rumble Regular", "text": "Win Clover Park Rumble 5 times", "icon": "p_clover", "reward": 400, "stat": "rumble_wins", "need": 5.0},
+    "starter_collector": {"name": "Starter Collector", "text": "Win runs with 8 different starter weapons", "icon": "w_gumdrop", "reward": 600, "special": "starter_8"},
+    "crown_jewel": {"name": "Crown Jewel", "text": "Equip the Sugarpocalypse Crown", "icon": "trinket:crown", "reward": 1000, "special": "crown_eq"},
 }
 
 # ---------------------------------------------------------------- relics (minor run-long rewards from mini-bosses)
-const RELIC_ORDER := ["whetstone", "wind_charm", "magnet_stone", "coin_charm", "scholar_eye", "bubble_plate", "regen_root", "crit_lens", "quick_clock"]
+const RELIC_ORDER := ["whetstone", "wind_charm", "magnet_stone", "coin_charm", "scholar_eye", "bubble_plate", "regen_root", "crit_lens", "quick_clock", "static_coil", "vamp_fangs", "mystic_die"]
 const RELICS := {
-    "whetstone": {"name": "Whetstone Shard", "icon": "p_whet", "desc": "+10% damage for the rest of the run", "dmg": 1.10},
-    "wind_charm": {"name": "Wind Charm", "icon": "p_boots", "desc": "+8% move speed for the rest of the run", "spd": 1.08},
-    "magnet_stone": {"name": "Magnet Stone", "icon": "p_magnet", "desc": "+40% pickup range for the rest of the run", "pickup": 1.40},
-    "coin_charm": {"name": "Coin Charm", "icon": "p_purse", "desc": "+15% coins for the rest of the run", "coin": 1.15},
-    "scholar_eye": {"name": "Scholar Eye", "icon": "p_brain", "desc": "+15% XP for the rest of the run", "xp": 1.15},
-    "bubble_plate": {"name": "Bubble Plate", "icon": "p_iron", "desc": "+2 armor for the rest of the run", "armor": 2.0},
-    "regen_root": {"name": "Regen Root", "icon": "p_cocoa", "desc": "+0.6 HP/s regen for the rest of the run", "regen": 0.6},
-    "crit_lens": {"name": "Crit Lens", "icon": "p_clover", "desc": "+5% crit chance for the rest of the run", "crit": 0.05},
-    "quick_clock": {"name": "Quick Clock", "icon": "p_trigger", "desc": "+8% attack speed for the rest of the run", "aspd": 1.08},
+    "whetstone": {"name": "Whetstone Shard", "icon": "relic:whetstone", "desc": "+10% damage for the rest of the run", "dmg": 1.10},
+    "wind_charm": {"name": "Wind Charm", "icon": "relic:wind_charm", "desc": "+8% move speed for the rest of the run", "spd": 1.08},
+    "magnet_stone": {"name": "Magnet Stone", "icon": "relic:magnet_stone", "desc": "+40% pickup range for the rest of the run", "pickup": 1.40},
+    "coin_charm": {"name": "Coin Charm", "icon": "relic:coin_charm", "desc": "+15% coins for the rest of the run", "coin": 1.15},
+    "scholar_eye": {"name": "Scholar Eye", "icon": "relic:scholar_eye", "desc": "+15% XP for the rest of the run", "xp": 1.15},
+    "bubble_plate": {"name": "Bubble Plate", "icon": "relic:bubble_plate", "desc": "+2 armor for the rest of the run", "armor": 2.0},
+    "regen_root": {"name": "Regen Root", "icon": "relic:regen_root", "desc": "+0.6 HP/s regen for the rest of the run", "regen": 0.6},
+    "crit_lens": {"name": "Crit Lens", "icon": "relic:crit_lens", "desc": "+5% crit chance for the rest of the run", "crit": 0.05},
+    "quick_clock": {"name": "Quick Clock", "icon": "relic:quick_clock", "desc": "+8% attack speed for the rest of the run", "aspd": 1.08},
+    "static_coil": {"name": "Static Coil", "icon": "relic:static_coil", "desc": "Every 10s zaps up to 3 nearby foes (60 dmg)", "proc": "static_coil"},
+    "vamp_fangs": {"name": "Vamp Fangs", "icon": "relic:vamp_fangs", "desc": "+2% of damage dealt heals you", "leech": 0.02},
+    "mystic_die": {"name": "Mystic Die", "icon": "relic:mystic_die", "desc": "+1 level-up reroll", "reroll": 1},
 }
 
 # ---------------------------------------------------------------- quest line (one-time guided goals)
