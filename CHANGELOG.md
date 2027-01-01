@@ -4,6 +4,18 @@ All notable changes to Horde!.io are documented here.
 The version format is **v[major].[minor].[patch]** (current version lives in `scripts/data.gd` → `VERSION`,
 `project.godot` → `config/version`, and is shown on the title screen and Settings ▸ Data).
 
+## v0.32.0 - Desktop self-updater (auto-update straight from GitHub Releases)
+
+- New `Updater` autoload: on launch, exported desktop builds ask the GitHub Releases API for the latest
+  release. If it is newer than the running version, an orange **UPDATE vX.Y.Z** button appears on the title
+  screen. Pressing it downloads the release zip, verifies its sha256, extracts the new exe + pck and relaunches
+  into the new version: a tiny helper script waits for the game to exit, swaps `HordeIO.exe`/`HordeIO.x86_64` +
+  `HordeIO.pck`, starts the game again and deletes itself. Saves and the `mods/` folder are never touched.
+- Settings > Game gained a **Check for Updates** button (manual check with toast feedback - "up to date" or
+  "Update vX available").
+- Web builds keep updating themselves via GitHub Pages (no updater UI there). Self-update only runs in the
+  downloaded desktop build; the editor/selftest reports that gracefully.
+
 ## v0.31.0 - Trophy Room + titles, accessibility pack, pause relics, render scale
 
 - **Trophy Room** (new "Trophies" tab on the Awards screen): your Sugarpocalypse Crown, medal counts, best

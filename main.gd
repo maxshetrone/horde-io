@@ -24,6 +24,8 @@ func _ready() -> void:
     input_setup()
     Save.load_game()
     preload("res://scripts/mods.gd").load_all()
+    Updater.checked.connect(_on_updater_checked)
+    Updater.call_deferred("check_async", false)
     Audio.apply_volumes()
     apply_fullscreen()
     apply_render_scale()
@@ -123,6 +125,15 @@ func _maybe_daily_gift() -> void:
     else:
         overlays.toast("DAILY GIFT: +%d coins!  streak %d" % [int(rw.get("coins", 0)), int(rw.get("streak", 1))])
     Audio.play("chest_open", -4.0)
+
+func _on_updater_checked(has_update: bool) -> void:
+    if Updater.last_manual:
+        if has_update:
+            toast("Update v%s available - see the title screen!" % str(Updater.available.get("version", "")))
+        else:
+            toast("Horde!.io is up to date (v%s)" % D.VERSION)
+    if has_update and screens != null and cur_screen == "title" and overlays != null and overlays.state() == "":
+        screens.show_screen("title")
 
 func toast(text: String) -> void:
     overlays.visible = true

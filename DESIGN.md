@@ -170,6 +170,29 @@ cloud_puff / sky_balloon / wind_vane / kite_stack and the THUNDER TROUBLE! bolt-
 boss is the new Kite Drake. Unlock is purely coin-gated. Once Mycelium Core is cleared, every stage's card gains an
 ASC picker (see below).
 
+## v0.32.0 - desktop self-updater (log 33.x)
+
+- NEW AUTOLOAD `Updater` (scripts/updater.gd, registered in project.godot [autoload]): on boot
+  (main._ready -> `Updater.call_deferred("check_async", false)`) it GETs
+  `api.github.com/repos/maxshetrone/horde-io/releases/latest`, parses `tag_name`/`assets`
+  (parse_release: semver compare, asset suffix -windows.zip / -linux.zip, digest) and stores
+  `available = {version, url, digest}`. Emits `checked(has_update)`; main._on_updater_checked toasts on manual
+  checks and rebuilds the title screen when an update shows up.
+- TITLE: orange "UPDATE vX.Y.Z" button (top-left) whenever `Updater.available` is non-empty ->
+  `begin_install`: download zip (HTTPRequest.download_file to user://update/update.zip) -> sha256 verify ->
+  extract_stage (ZIPReader, only exe + HordeIO.pck) -> write HordeIO_update.bat / .sh into the game dir ->
+  OS.create_process launches it -> Save.save_now() + quit. The helper waits for the process to exit
+  (tasklist/find on Windows, pgrep on Linux), copies exe + pck into place, relaunches the game, self-deletes.
+  Saves (user://) + mods/ untouched; read-only game dir or unexpected zip -> toast fallback message.
+- SETTINGS > GAME: "Check for Updates" button -> check_async(true) (toasts up-to-date / available / web note).
+- Guards: can_self_update() false for web / editor / mobile / selftest; check_async skips in selftest + web;
+  _cleanup_old() wipes user://update leftovers on boot.
+- Selftest log 33.x: 33.1 semver compare, 33.2 release parse (per-OS asset, newer only), 33.3 zip extraction
+  via ZIPPacker->ZIPReader roundtrip, 33.4 swap scripts content, 33.5 can_self_update false in editor,
+  33.6 title builds with UPDATE button, 33.7 settings screen builds. Version 23.1 -> 0.32.0.
+  Extra manual validation: exported a real Windows build, zipped exe+pck (40 MB) and extracted it with the
+  same ZIPReader logic -> exact sizes (104,544,768 / 2,572,212).
+
 ## v0.31.0 - Trophy Room + accessibility (log 32.x)
 
 - TITLES: `D.TITLES` x8 (id, name, ach). save `title` default ""; `set_title(id)` validates the achievement

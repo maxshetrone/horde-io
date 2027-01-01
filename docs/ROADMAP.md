@@ -4,6 +4,9 @@ Planned batches for the game, newest first. Shipped versions are logged in `CHAN
 
 ## Shipped
 
+- **v0.32.0** - desktop self-updater: `Updater` autoload checks GitHub Releases at launch, orange UPDATE
+  button on the title screen (download + sha256 verify + swap exe/pck + relaunch), "Check for Updates" in
+  Settings > Game; web builds keep auto-updating via GitHub Pages.
 - **v0.31.0** - Trophy Room (Trophies tab) + 8 selectable titles (title screen + results), accessibility pack
   (Screen Shake FULL/HALF/OFF, Render Scale 100/75/50%, text size), pause screen relic list.
 - **v0.30.0** - content pack: weapons 25-28 (Boomerang, Spike Flail, Spirit Totem, Prism Wand) + 4 fusions,

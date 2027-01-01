@@ -117,6 +117,7 @@ func run_all() -> void:
     await _t_features19()
     await _t_features20()
     await _t_features21()
+    await _t_features22()
     await _t_corrupt()
     if soak:
         await _t_soak()
@@ -1518,7 +1519,7 @@ func _t_features12() -> void:
     Save.reset_progress()
     app.quit_to_title()
     await frames(2)
-    check(D.VERSION == "0.31.0" and D.HEROES.size() == 14 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 10 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 28, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22 (v0.31.0)")
+    check(D.VERSION == "0.32.0" and D.HEROES.size() == 14 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 10 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 28, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22 (v0.32.0)")
     check(D.HAZARDS.has("castle") and D.BIOME_MUSIC.has("castle") and D.BIOME_WEAPONS.has("castle") and str(D.STAGES[21]["biome"]) == "castle" and int(D.STAGES[21]["tile_row"]) == 8 and str(D.STAGES[21]["bosses"][2]) == "phantom_king", "23.2", "castle biome: hazard, music, pool, tile row 8, Phantom King final boss")
     check(Save.stage_requirement("castle_crypt") == "Sky Citadel", "23.3", "Castle Crypt requires clearing Sky Citadel")
     Save.data["stages"]["best"]["mycelium_core"] = {"cleared": true, "best_time": 100.0}
@@ -2329,6 +2330,50 @@ func _t_features21() -> void:
     Save.set_setting("text_scale", 1.0)
     app.apply_text_scale()
     check(tsz == 23, "32.8", "Text Size Large scales label fonts (20 -> 23 at 115%%)")
+    Save.reset_progress()
+
+func _t_features22() -> void:
+    Save.reset_progress()
+    app.quit_to_title()
+    await frames(2)
+    check(Updater.ver_gt("0.32.0", "0.31.0") and Updater.ver_gt("v1.0.0", "0.99.99") and not Updater.ver_gt("0.31.0", "0.31.0") and not Updater.ver_gt("0.9.9", "0.10.0"), "33.1", "updater: semver compare (v-prefix ok, 0.9.9 < 0.10.0)")
+    var rel := {"tag_name": "v9.9.9", "assets": [
+        {"name": "HordeIO-v9.9.9-windows.zip", "browser_download_url": "https://x/win.zip", "digest": "sha256:abc"},
+        {"name": "HordeIO-v9.9.9-linux.zip", "browser_download_url": "https://x/lin.zip", "digest": "sha256:def"}]}
+    var pw: Dictionary = Updater.parse_release(rel, "0.31.0", "Windows")
+    var pl: Dictionary = Updater.parse_release(rel, "0.31.0", "Linux")
+    var psame: Dictionary = Updater.parse_release(rel, "9.9.9", "Windows")
+    check(str(pw.get("url", "")) == "https://x/win.zip" and str(pw.get("digest", "")) == "sha256:abc" and str(pl.get("url", "")) == "https://x/lin.zip" and psame.is_empty(), "33.2", "updater: release parsing picks the right OS asset, newer-only")
+    DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://selftest_upd"))
+    var zp := "user://selftest_upd/test.zip"
+    var pk := ZIPPacker.new()
+    pk.open(zp)
+    pk.start_file("HordeIO.exe")
+    pk.write_file("EXEBYTES".to_utf8_buffer())
+    pk.close_file()
+    pk.start_file("HordeIO.pck")
+    pk.write_file("PCKBYTES".to_utf8_buffer())
+    pk.close_file()
+    pk.start_file("mods/readme.txt")
+    pk.write_file("x".to_utf8_buffer())
+    pk.close_file()
+    pk.close()
+    var okx: bool = Updater.extract_stage(ProjectSettings.globalize_path(zp), "user://selftest_upd/stage", "HordeIO.exe")
+    var exb := FileAccess.get_file_as_string("user://selftest_upd/stage/HordeIO.exe")
+    var pckb := FileAccess.get_file_as_string("user://selftest_upd/stage/HordeIO.pck")
+    check(okx and exb == "EXEBYTES" and pckb == "PCKBYTES", "33.3", "updater: extracts exe + pck from the release zip (other entries ignored)")
+    var wscr: String = Updater.win_script("C:/Game/HordeIO.exe", "C:/Users/x/AppData/update/stage", "HordeIO.exe")
+    var lscr: String = Updater.lin_script("/home/x/game", "/home/x/.local/update/stage", "HordeIO.x86_64")
+    check(wscr.contains("tasklist") and wscr.contains("copy /Y") and wscr.contains("HordeIO.pck") and wscr.contains("start") and lscr.contains("pgrep") and lscr.contains("chmod +x") and lscr.contains("rm -f"), "33.4", "updater: swap scripts generated (wait for exit, copy exe+pck, relaunch)")
+    check(not Updater.can_self_update(), "33.5", "updater: self-update disabled in the editor/selftest build")
+    Updater.available = {"version": "9.9.9", "url": "https://x/win.zip", "digest": ""}
+    app.goto("title")
+    await frames(3)
+    check(app.screens.cur == "title", "33.6", "title screen builds with the UPDATE button when a newer release exists")
+    Updater.available = {}
+    app.goto("settings")
+    await frames(3)
+    check(app.screens.cur == "settings", "33.7", "settings screen (with Check for Updates) builds")
     Save.reset_progress()
 
 func _t_corrupt() -> void:

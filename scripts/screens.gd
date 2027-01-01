@@ -308,6 +308,12 @@ func _build_title() -> void:
     logo.position = Vector2(0, 136)
     logo.size = Vector2(W, 120)
     content.add_child(logo)
+    if not Updater.available.is_empty():
+        var ubtn := Ui.button("UPDATE v%s" % str(Updater.available.get("version", "")), Color("ff9f43"), 220.0, 58.0, 20)
+        ubtn.position = Vector2(14, 16)
+        ubtn.size = Vector2(220.0, 58.0)
+        ubtn.pressed.connect(_update_pressed)
+        content.add_child(ubtn)
     var sub := Ui.panel(Color("ff6fae"), 10.0, "pill")
     sub.position = Vector2(W * 0.5 - 240.0, 258)
     sub.custom_minimum_size = Vector2(480, 58)
@@ -2361,6 +2367,9 @@ func _build_settings() -> void:
         var rscb := Ui.button("Render Scale: %d%%" % int(round(rsc * 100.0)), Color("4fa3f7"), 420.0, 86.0, 26)
         rscb.pressed.connect(_cycle_render_scale)
         body.add_child(rscb)
+        var upb := Ui.button("Check for Updates", Color("4fa3f7"), 420.0, 86.0, 26)
+        upb.pressed.connect(_check_updates_pressed)
+        body.add_child(upb)
         var hn: bool = bool(Save.setting("hints", true))
         var hnb := Ui.button("Hints & Tooltips: %s" % ("ON" if hn else "OFF"), Color("4caf50") if hn else Color("8a9bb8"), 420.0, 86.0, 26)
         hnb.pressed.connect(_toggle_setting.bind("hints", not hn))
@@ -2583,6 +2592,28 @@ func _replay_tutorial() -> void:
     Save.set_setting("tutorial_done", false)
     Audio.play("click")
     app.toast("Tutorial will show at the start of your next run!")
+
+func _update_pressed() -> void:
+    if Updater.available.is_empty():
+        return
+    Audio.play("card_pick")
+    app.toast("Downloading update v%s..." % str(Updater.available.get("version", "")))
+    Updater.begin_install(_on_update_status)
+
+func _on_update_status(msg: String) -> void:
+    if app != null:
+        app.toast(msg)
+
+func _check_updates_pressed() -> void:
+    Audio.play("click")
+    if not Updater.available.is_empty():
+        app.toast("Update v%s is ready - press UPDATE on the title screen." % str(Updater.available.get("version", "")))
+        return
+    if OS.has_feature("web"):
+        app.toast("Browser build always runs the newest version.")
+        return
+    app.toast("Checking for updates...")
+    Updater.check_async(true)
 
 func _cycle_shake() -> void:
     var cur: float = float(Save.setting("shake", true))

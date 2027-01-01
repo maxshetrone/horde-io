@@ -82,6 +82,9 @@ With the offline cheats panel (~) you can see the ending in about an hour.
   mode**, **low-effects mode**, **key rebinding** (Settings ▸ Keys), text scaling, colorblind palette,
   reduce-flashing mode, hint toggle, fullscreen (F11 or the title-screen button), auto-pause on focus loss
   and clipboard **save export/import** (Settings ▸ Data).
+- **New in v0.32:** **desktop self-updater** - exported Windows/Linux builds check GitHub Releases on launch and
+  show an **UPDATE** button on the title screen (one click downloads, swaps exe+pck and restarts; saves and
+  mods untouched); **Check for Updates** in Settings > Game; web builds keep auto-updating via GitHub Pages.
 - **New in v0.31:** **Trophy Room** (new Trophies tab) + **8 selectable titles** shown on the title screen and
   results; **Screen Shake: FULL / HALF / OFF**; **Render Scale: 100% / 75% / 50%**; pause screen lists your
   relics.
