@@ -25,13 +25,19 @@ jobs:
 
       - name: Run headless self-test gate
         run: |
-          godot --headless --import
-          set -o pipefail
-          godot --headless --fixed-fps 60 -- --selftest 2>&1 | tee selftest.log || {
-            echo "--- selftest failures ---"
-            grep -E 'FAIL|SCRIPT ERROR' selftest.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
+          set +e
+          godot --version
+          godot --headless --import > import.log 2>&1
+          IMP=$?
+          godot --headless --fixed-fps 60 -- --selftest > selftest.log 2>&1
+          RC=$?
+          echo "import=$IMP selftest=$RC"
+          if [ $IMP -ne 0 ] || [ $RC -ne 0 ]; then
+            grep -E '^FAIL|SCRIPT ERROR|SELFTEST|ERROR' selftest.log | head -12 | while IFS= read -r line; do echo "::error::$line"; done
+            tail -6 selftest.log | while IFS= read -r line; do echo "::error::tail: $line"; done
+            tail -4 import.log | while IFS= read -r line; do echo "::error::import: $line"; done
             exit 1
-          }
+          fi
 
       - name: Set up export templates
         run: |
