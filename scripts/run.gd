@@ -267,6 +267,7 @@ var rumble := false
 var relic_leech := 0.0
 var relic_rev := 0
 var relic_coil_t := 10.0
+var fx_throttled := false
 
 signal pick_opened(title: String, sub: String, opts: Array, skip_label: String)
 # turrets
@@ -674,6 +675,12 @@ func _init_pools() -> void:
 func _physics_process(delta: float) -> void:
 	if paused or state == "done":
 		return
+	if fx != null:
+		if ecount > 110:
+			fx_throttled = true
+		elif ecount < 80:
+			fx_throttled = false
+		fx.budget = 0.4 if fx_throttled else 1.0
 	if freeze_t > 0.0:
 		freeze_t -= delta
 		return
@@ -1691,16 +1698,17 @@ func _update_enemies(delta: float) -> void:
 		var sq := 1.0 + 0.07 * sin(eanim[i2])
 		s.position = Vector2(ex[i2], ey[i2])
 		s.scale = Vector2(escale[i2] * (2.0 - sq), escale[i2] * sq)
+		var want_mod := Color(1, 1, 1)
 		if ai == 3 and efuse[i2] >= 0.0:
-			s.self_modulate = Color(2.4, 1.3, 0.7) if int(run_time * 22.0) % 2 == 0 else Color(1, 1, 1)
+			want_mod = Color(2.4, 1.3, 0.7) if int(run_time * 22.0) % 2 == 0 else Color(1, 1, 1)
 		elif ai == 6 and efuse[i2] >= 0.0:
-			s.self_modulate = Color(2.6, 2.0, 1.2) if int(run_time * 26.0) % 2 == 0 else Color(1, 1, 1)
+			want_mod = Color(2.6, 2.0, 1.2) if int(run_time * 26.0) % 2 == 0 else Color(1, 1, 1)
 		elif eflash[i2] > 0.0:
-			s.self_modulate = Color(2.6, 2.6, 2.6)
+			want_mod = Color(2.6, 2.6, 2.6)
 		elif eslow_t[i2] > 0.0:
-			s.self_modulate = Color(0.62, 0.85, 1.3)
-		else:
-			s.self_modulate = Color(1, 1, 1)
+			want_mod = Color(0.62, 0.85, 1.3)
+		if s.self_modulate != want_mod:
+			s.self_modulate = want_mod
 		i2 += 1
 
 func _medic_heal(i: int) -> void:

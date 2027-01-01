@@ -170,6 +170,16 @@ cloud_puff / sky_balloon / wind_vane / kite_stack and the THUNDER TROUBLE! bolt-
 boss is the new Kite Drake. Unlock is purely coin-gated. Once Mycelium Core is cleared, every stage's card gains an
 ASC picker (see below).
 
+## v0.28.1 - performance patch (log 29.x)
+
+- `project.godot`: `display/window/dpi/allow_hidpi=false` (1x pixel density on retina/mobile -> far fewer
+  pixels shaded per frame).
+- `save.gd`: `save_now()` writes compact `JSON.stringify(data)` (no indent); `touch()` debounce 0.25s -> 1.5s.
+- `fx.gd`: `budget` (1.0 default) scales `burst()` particle counts; `run._physics_process` sets it to 0.4 when
+  `ecount > 110` and back to 1.0 below 80 (hysteresis, `run.fx_throttled`) - adaptive FX for big hordes.
+- `run._update_enemies`: per-enemy `self_modulate` written only when it actually changes.
+- Selftest log 29.x: 29.1 compact single-line save, 29.2 touch debounce >= 1s, 29.3 fx budget scaling.
+
 ## v0.28.0 - visual pass, hero 12, relic depth, rumble records, the ending + Crown (log 28.x)
 
 - NEW ART SHEETS: `pets.svg` (6 pets, 256px cells), `relics.svg` (12 icons, 6x2), `trinkets.svg` (11 icons, 6x2)

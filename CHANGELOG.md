@@ -4,6 +4,17 @@ All notable changes to Horde!.io are documented here.
 The version format is **v[major].[minor].[patch]** (current version lives in `scripts/data.gd` → `VERSION`,
 `project.godot` → `config/version`, and is shown on the title screen and Settings ▸ Data).
 
+## v0.28.1 - Performance patch
+
+- **Rendering**: HiDPI is disabled (`allow_hidpi=false`) - phones, tablets and retina displays now draw the
+  720x1280 canvas at 1x pixel density instead of 2x-3x, i.e. up to 4x fewer pixels per frame (the biggest
+  frame-rate win on iPad / mobile browsers).
+- **Autosave**: the save file is now compact single-line JSON (no pretty printing) and `touch()` coalesces
+  saves over 1.5s instead of 0.25s, so bursts of progress updates no longer cause write hitches.
+- **Adaptive FX**: when the horde grows past ~110 enemies, particle bursts switch to a 40% budget (hysteresis
+  at 80) so particle spam can't tank the frame rate, and return to full when the horde thins.
+- **Enemy loop**: per-enemy tint writes are skipped when unchanged (fewer rendering-server calls per frame).
+
 ## v0.28.0 - Visual pass, Hero #12, Relic depth, Rumble records, the ending + Crown
 
 - **New art sheets**: `pets.svg` (6 unique pet sprites, used in-run and in the menus), `relics.svg` (12 relic

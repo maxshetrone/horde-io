@@ -152,13 +152,13 @@ func _backup_corrupt() -> void:
 func save_now() -> void:
     var f := FileAccess.open(path, FileAccess.WRITE)
     if f != null:
-        f.store_string(JSON.stringify(data, "  "))
+        f.store_string(JSON.stringify(data))
         f.close()
     dirty = false
 
 func touch() -> void:
     dirty = true
-    _save_t = 0.25
+    _save_t = 1.5
 
 # ------------------------------------------------------------ save export / import
 ## Full save as a single JSON string (for clipboard / file backups - especially handy on the web build).

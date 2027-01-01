@@ -42,6 +42,9 @@ var _lnext := 0
 
 var font: Font
 var low_fx := false
+## Adaptive particle budget (1.0 = full, lower = fewer particles per burst) - set by run.gd
+## when the horde gets huge so particle spam never tanks the frame rate.
+var budget := 1.0
 var warn_tex: Texture2D
 var ring_tex: Texture2D
 var glow_tex: Texture2D
@@ -102,6 +105,8 @@ func set_font(f: Font) -> void:
 func burst(x: float, y: float, color: Color, n: int = 7, speed: float = 170.0, size: float = 0.32, tex: String = "spark") -> void:
     if low_fx:
         n = maxi(1, n / 3)
+    if budget < 1.0 and n > 1:
+        n = maxi(1, int(float(n) * budget))
     for k in n:
         var i := _pnext
         _pnext = (_pnext + 1) % MAXP

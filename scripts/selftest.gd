@@ -113,6 +113,7 @@ func run_all() -> void:
     await _t_features15()
     await _t_features16()
     await _t_features17()
+    await _t_features18()
     await _t_corrupt()
     if soak:
         await _t_soak()
@@ -1514,7 +1515,7 @@ func _t_features12() -> void:
     Save.reset_progress()
     app.quit_to_title()
     await frames(2)
-    check(D.VERSION == "0.28.0" and D.HEROES.size() == 12 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 9 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 25, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22 (v0.28.0)")
+    check(D.VERSION == "0.28.1" and D.HEROES.size() == 12 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 9 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 25, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22 (v0.28.1)")
     check(D.HAZARDS.has("castle") and D.BIOME_MUSIC.has("castle") and D.BIOME_WEAPONS.has("castle") and str(D.STAGES[21]["biome"]) == "castle" and int(D.STAGES[21]["tile_row"]) == 8 and str(D.STAGES[21]["bosses"][2]) == "phantom_king", "23.2", "castle biome: hazard, music, pool, tile row 8, Phantom King final boss")
     check(Save.stage_requirement("castle_crypt") == "Sky Citadel", "23.3", "Castle Crypt requires clearing Sky Citadel")
     Save.data["stages"]["best"]["mycelium_core"] = {"cleared": true, "best_time": 100.0}
@@ -2101,6 +2102,39 @@ func _t_features17() -> void:
     check(Save.coins() == 0 and Save.trinket_unlocked("crown") and bool(Save.data["ending"]) and absf(float(Save.setting("music", 0.8)) - 0.5) < 0.01 and int(Save.data["stats"]["kills"]) == 0, "28.21", "Reset Career wipes progress but keeps settings + Crown + ending")
     Save.reset_progress()
     check(not Save.trinket_unlocked("crown") and not bool(Save.data["ending"]) and Save.coins() == 0, "28.22", "Reset ALL wipes everything including the Crown")
+
+func _t_features18() -> void:
+    Save.reset_progress()
+    app.quit_to_title()
+    await frames(2)
+    Save.save_now()
+    var raw := FileAccess.get_file_as_string(Save.path)
+    check(raw.begins_with("{") and not raw.contains("\n"), "29.1", "save file is compact single-line JSON (faster autosave)")
+    Save.touch()
+    check(float(Save._save_t) >= 1.0, "29.2", "touch() coalesces autosaves (1.5s delay)")
+    app.start_run({"no_boon": true, "stage": "clover_park", "mutators": [], "asc": 0, "medal": 0})
+    await frames(6)
+    var run = app.run
+    for s in run.fx._p_spr:
+        s.visible = false
+    run.fx.budget = 0.4
+    run.fx.burst(100.0, 100.0, Color.WHITE, 10)
+    var n_low := 0
+    for s in run.fx._p_spr:
+        if s.visible:
+            n_low += 1
+    for s in run.fx._p_spr:
+        s.visible = false
+    run.fx.budget = 1.0
+    run.fx.burst(100.0, 100.0, Color.WHITE, 10)
+    var n_hi := 0
+    for s in run.fx._p_spr:
+        if s.visible:
+            n_hi += 1
+    check(n_low <= 4 and n_hi == 10, "29.3", "adaptive FX budget scales particle bursts (big hordes stay smooth)")
+    app.quit_to_title()
+    await frames(2)
+    Save.reset_progress()
 
 func _t_corrupt() -> void:
     Save.reset_progress()
