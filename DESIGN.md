@@ -170,6 +170,39 @@ cloud_puff / sky_balloon / wind_vane / kite_stack and the THUNDER TROUBLE! bolt-
 boss is the new Kite Drake. Unlock is purely coin-gated. Once Mycelium Core is cleared, every stage's card gains an
 ASC picker (see below).
 
+## v0.33.0 - modding v2: weapons, trinkets, stages + Mods manager (log 34.x)
+
+- data.gd: WEAPON_ORDER, WEAPONS, STAGES, TRINKET_ORDER, TRINKETS, TRINKET_PASSIVE became `static var` (const
+  containers are read-only at runtime, mods must mutate them). New statics: MOD_WEAPON_POOL (ids appended to
+  every run's weapon_pool in run._setup), TRINKET_MODS (id -> {stat: per-level fraction}).
+- mods.gd: `_load_file` now parses with JSON.new() (a broken file lands in ERRORS instead of a console error),
+  resets/records MOD_INFO + ERRORS (for Settings > Mods), loads sections in order weapons -> trinkets -> heroes
+  -> enemies -> bosses -> stages so heroes can use mod weapons and stages can use mod bosses. New:
+  `_add_weapon` (kind whitelist WEAPON_KINDS + per-kind WEAPON_BASE defaults; base overrides numeric stats,
+  "cell" validated against the items sheet, "tint" -> Color; per defaults to +25% dmg/lvl; mile keys to int;
+  evo_* fields empty so nothing offers an evolution), `_add_trinket` (def "mod": true, TRINKET_MODS,
+  optional passive), `_add_stage` (biome whitelist + BIOME_ROW default tile_row, bosses padded to 3 keeping
+  mod ids at the end = final boss, boss_kills, props validated against props sheet, mix validated against
+  ENEMIES with >=2 entries, elites/hordes, tint, unlock_after; appended with "mod": true). `_add_hero` resolves
+  "weapon": "sparkler" -> "mod_sparkler" before falling back to gumdrop.
+- run.gd: weapon_pool += MOD_WEAPON_POOL; _evo_hint returns "" without a valid evo_passive; _build_choices
+  skips evo offers for weapons without one (and guards PASSIVES.has); _make_card drops the trailing newline
+  when no hint, oc icon falls back to def.icon; the ending condition is now id == "sugar_spire" only (was also
+  "last stage in STAGES", which a modded stage appended at the end would have hijacked).
+- player.gd: _fire_lob honours st.cell; recompute applies TRINKET_MODS (dmg/aspd/speed/hp/gold/xp/pickup
+  mults, crit/armor/regen/leech adds) * trinket_level; setup adds rerolls/revives from TRINKET_MODS.
+- save.gd: trinket_unlocked() -> true for defs with "mod": true; stage_unlocked()/stage_requirement() honour
+  "mod" stages: unlock_after "" = unlocked, else require that stage cleared.
+- screens.gd: Settings tabs now Audio/Game/Keys/Mods/Cheats/Data (tab width 106); `_build_mods_tab` lists
+  MOD_INFO cards (Adds: N heroes, N weapons, ...), ERRORS lines, "Open Mods Folder" (OS.shell_open, desktop
+  only); the Compendium weapon rows skip evo text when there is none and tag modded weapons "MOD WEAPON".
+- Selftest `_t_features23` (34.1-34.11, total 391 checks): includes a bad-JSON mod in user://mods/selftestbad,
+  checks all new tables + a real run on the modded stage with the modded hero/weapon, trinket +10% dmg applied
+  (1.000 -> 1.100), mods list reset after cleanup. 5.1 weapon-mode loop got a third close-range retry pass
+  (slow orbit modes occasionally missed all retries -> flake).
+- Docs: mods/README.md rewritten, example_mod extended (weapon sparkler + trinket lucky_star + stage
+  blips_meadow + hero starting with sparkler). v0.33.0.
+
 ## v0.32.2 - title FULLSCREEN is web-only (log 33.x, continued)
 
 - BUG: the title FULLSCREEN button (14,16 214x56) shared its exact spot with the Updater UPDATE button

@@ -1,10 +1,26 @@
 {
   "id": "example_mod",
   "name": "Example Mod (Blip)",
+  "weapons": [
+    { "id": "sparkler", "name": "Sparkler", "kind": "proj", "color": "ffd23f",
+      "desc": "Fires rapid bouncing sparks at the nearest foe.",
+      "up": "+damage every level, +1 spark at Lv 4",
+      "base": { "dmg": 13, "cd": 0.42, "count": 1, "speed": 700, "range": 520, "pierce": 1, "size": 0.5, "cell": "spark" },
+      "per": { "dmg": 3.2, "speed": 15 }, "mile": { "4": { "count": 1 } } }
+  ],
+  "trinkets": [
+    { "id": "lucky_star", "name": "Lucky Star", "text": "+10% damage, +5% coins", "color": "ffd23f",
+      "mods": { "dmg": 0.10, "gold": 0.05 } }
+  ],
+  "stages": [
+    { "id": "blips_meadow", "name": "Blip's Meadow", "biome": "grass", "diff": 1.4,
+      "bosses": ["bigblip"], "desc": "A friendly modded meadow guarded by Big Blip.",
+      "tint": "d8f6d0" }
+  ],
   "heroes": [
     { "id": "blip", "name": "Blip", "trait_name": "Mod Magic", "trait": "+30 HP and extra damage",
       "hp": 130, "speed": 265, "dmg": 1.12, "aspd": 1.0, "crit": 0.08, "crit_mult": 2.1,
-      "armor": 1, "regen": 0.2, "xpt": 0.1, "weapon": "gumdrop", "cost": 0, "color": "ff6fae",
+      "armor": 1, "regen": 0.2, "xpt": 0.1, "weapon": "sparkler", "cost": 0, "color": "ff6fae",
       "ult": { "name": "Blip Blast", "mode": "burst", "dmg": 190, "radius": 300, "knock": 120, "heal": 0.1, "desc": "A big pink blast" },
       "bio": "A cheerful blob from the example mod folder." }
   ],

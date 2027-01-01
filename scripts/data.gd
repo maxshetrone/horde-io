@@ -1,11 +1,13 @@
 extends RefCounted
 ## Horde!.io - all content tables (pure data + tiny helpers).
 
-const VERSION := "0.32.2"
+const VERSION := "0.33.0"
 const NG_DIFF := 1.8
 const NG_COINS := 1.5
 static var MOD_ENEMY_MIX: Array = []
 static var MOD_BOSS_MIX: Array = []
+static var MOD_WEAPON_POOL: Array = []
+static var TRINKET_MODS: Dictionary = {}
 ## Global coin income multiplier: tuned so a full clear takes ~20h instead of ~70h.
 const COIN_RATE := 2.5
 const INK := Color("2b2140")
@@ -417,7 +419,7 @@ static func hero(id: String) -> Dictionary:
     return HEROES[0]
 
 # ---------------------------------------------------------------- weapons
-const WEAPON_ORDER := ["gumdrop", "petal", "zap", "quake", "snowcone", "moon", "bee", "top", "sprinkler", "jar", "bubblepipe", "comet", "turret", "vortex", "bounce", "dart", "acorn", "boltcaster", "shuriken", "stomp", "sentry", "kite", "pinwheel", "tea", "boomer", "flail", "totem", "prism"]
+static var WEAPON_ORDER := ["gumdrop", "petal", "zap", "quake", "snowcone", "moon", "bee", "top", "sprinkler", "jar", "bubblepipe", "comet", "turret", "vortex", "bounce", "dart", "acorn", "boltcaster", "shuriken", "stomp", "sentry", "kite", "pinwheel", "tea", "boomer", "flail", "totem", "prism"]
 
 ## Weapon offers per biome: each stage's level-up pool only rolls NEW weapons from its biome list
 ## (different stages hand out different toys). Upgrades/overcharges work for any owned weapon.
@@ -435,7 +437,7 @@ const BIOME_WEAPONS := {
     "moon": ["moon", "comet", "prism", "boomer", "flail", "totem", "vortex", "top"],
 }
 
-const WEAPONS := {
+static var WEAPONS := {
     "gumdrop": {"name": "Gumdrop Blaster", "icon": "w_gumdrop", "kind": "proj", "color": Color("ff6fae"),
         "desc": "Rapid gum pellets at the nearest foe.",
         "up": "+damage, extra pellets at Lv 3 & 5",
@@ -1027,7 +1029,7 @@ static var BOSSES := {
 }
 
 # ---------------------------------------------------------------- stages
-const STAGES := [
+static var STAGES := [
     {"id": "clover_park", "name": "Clover Park", "biome": "grass", "tile_row": 0, "diff": 1.0, "bosses": ["slush_king", "conezilla", "king_wobble"], "boss_kills": [600, 1700, 4200], "cost": 0,
         "desc": "A sunny meadow full of squishy trouble.",
         "props": ["bush_berry", "flower_tuft", "tree_round", "rock_small", "crate"],
@@ -1199,9 +1201,9 @@ static func gear_cost(id: String, lvl: int) -> int:
     return int(round(float(GEAR[id]["base"]) * pow(1.26, float(lvl)) / 10.0)) * 10
 
 # ---------------------------------------------------------------- trinkets
-const TRINKET_ORDER := ["lucky_cat", "bubble_wrap", "head_start", "snack_pack", "magnet_charm", "piggy_bank",
+static var TRINKET_ORDER := ["lucky_cat", "bubble_wrap", "head_start", "snack_pack", "magnet_charm", "piggy_bank",
     "clover_chain", "iron_shell", "scope_sight", "zoom_springs"]
-const TRINKETS := {
+static var TRINKETS := {
     "lucky_cat": {"name": "Lucky Cat", "icon": "trinket:lucky_cat", "text": "+1 reroll each run", "color": Color("ffd23f"), "source": "Achievement: Evolution!"},
     "bubble_wrap": {"name": "Bubble Wrap", "icon": "trinket:bubble_wrap", "text": "Blocks the first hit each run", "color": Color("8fd0ff"), "source": "Achievement: Park Cleaner"},
     "head_start": {"name": "Head Start", "icon": "trinket:head_start", "text": "Start runs at level 2", "color": Color("ff9f43"), "source": "Achievement: Full Loadout"},
@@ -1215,7 +1217,7 @@ const TRINKETS := {
     "crown": {"name": "Sugarpocalypse Crown", "icon": "trinket:crown", "text": "INSANELY OP: +50% dmg, +40% HP, +20% attack speed, +2 rerolls, +2 revives, +25% coins & XP", "color": Color("ffd23f"), "source": "Clear Sugar Spire (the ending)"},
 }
 ## Trinkets that grant a starting passive at Lv 1 (applied in player.setup).
-const TRINKET_PASSIVE := {"snack_pack": "cocoa", "magnet_charm": "magnet", "clover_chain": "clover", "iron_shell": "hat", "scope_sight": "scope", "zoom_springs": "boots"}
+static var TRINKET_PASSIVE := {"snack_pack": "cocoa", "magnet_charm": "magnet", "clover_chain": "clover", "iron_shell": "hat", "scope_sight": "scope", "zoom_springs": "boots"}
 
 # ---------------------------------------------------------------- chests
 const CHEST_ORDER := ["wood", "silver", "gold"]

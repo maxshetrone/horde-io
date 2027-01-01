@@ -4,6 +4,9 @@ Planned batches for the game, newest first. Shipped versions are logged in `CHAN
 
 ## Shipped
 
+- **v0.33.0** - modding v2: weapons, trinkets and stages in mod.json (13 weapon kinds, trinket stat mods,
+  stages with biomes/bosses/mix/unlock_after), Settings > Mods manager (info + errors + open folder), rewritten
+  mod guide + example; selftest 34.1-34.11 (391 checks).
 - **v0.32.2** - fix: title FULLSCREEN button is browser-only (it covered the desktop UPDATE button); selftest 33.10.
 - **v0.32.1** - fix: icons sheet manifest rows 10 -> 11 (menu/upgrade icons overlapped the next row's icon);
   selftest 33.8/33.9 sprite-sheet integrity (svg dims divide the grid, rows match the name list).
@@ -23,11 +26,11 @@ Planned batches for the game, newest first. Shipped versions are logged in `CHAN
   Sugarpocalypse Crown, reset career/all, performance patch (HiDPI off, coalesced saves, adaptive FX),
   faster progression (coin income x2.5, ~20-25h to finish), 4th item star.
 
-## Idea pool for the next batch (v0.32.0+)
+## Idea pool for the next batch (v0.34.0+)
 
-- More modding: weapons + stages + trinkets via mod.json (currently heroes / enemies / bosses).
 - Localization (CSV string tables).
 - Boss Rush expansion (modded bosses, tiers), weekly events, more achievements for Asc 15 / medals.
+- Modded weapon evolutions (evo fields in mod.json) and modded relics.
 - Story/campaign mode and the v1.0.0 capstone.
 
 ## v1.0.0 (further out)

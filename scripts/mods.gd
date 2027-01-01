@@ -1,14 +1,20 @@
 extends RefCounted
-## Easy modding: a folder inside mods/ with a mod.json (+ icon.svg) adds heroes, enemies and bosses.
-## Desktop only (web builds have no mods folder). Folders scanned in order:
+## Easy modding: a folder inside mods/ with a mod.json (+ icon.svg) adds heroes, enemies, bosses,
+## weapons, trinkets and stages. Desktop only (web builds have no mods folder). Folders scanned in order:
 ##   <exe dir>/mods, res://mods (project folder), user://mods
 ## See mods/README.md for the guide and mods/example_mod for a template.
+## MOD_INFO / ERRORS feed the Settings > Mods tab.
 
 const D = preload("res://scripts/data.gd")
 const Sp = preload("res://scripts/sprites.gd")
 
+static var MOD_INFO: Array = []
+static var ERRORS: Array = []
+
 static func load_all() -> Dictionary:
-    var loaded := {"mods": 0, "heroes": 0, "enemies": 0, "bosses": 0}
+    var loaded := {"mods": 0, "heroes": 0, "enemies": 0, "bosses": 0, "weapons": 0, "trinkets": 0, "stages": 0}
+    MOD_INFO.clear()
+    ERRORS.clear()
     if OS.has_feature("web"):
         return loaded
     var dirs := []
@@ -54,9 +60,11 @@ static func _num(d: Dictionary, k: String, def: float) -> float:
     return float(d.get(k, def))
 
 static func _load_file(dir_path: String, fname: String, seen: Dictionary, loaded: Dictionary, folder_icon: Texture2D) -> void:
-    var parsed = JSON.parse_string(FileAccess.get_file_as_string(dir_path.path_join(fname)))
-    if typeof(parsed) != TYPE_DICTIONARY:
+    var j := JSON.new()
+    if j.parse(FileAccess.get_file_as_string(dir_path.path_join(fname))) != OK or typeof(j.data) != TYPE_DICTIONARY:
+        ERRORS.append("%s: not valid JSON (skipped)" % fname)
         return
+    var parsed = j.data
     var mod: Dictionary = parsed
     var mid := str(mod.get("id", fname.get_basename()))
     if seen.has(mid):
@@ -68,12 +76,32 @@ static func _load_file(dir_path: String, fname: String, seen: Dictionary, loaded
     if irel != "" and FileAccess.file_exists(dir_path.path_join(irel)):
         icon_tex = _tex_from_svg(FileAccess.get_file_as_string(dir_path.path_join(irel)))
     var mod_name := str(mod.get("name", mid))
+    var before := {}
+    for k in ["heroes", "enemies", "bosses", "weapons", "trinkets", "stages"]:
+        before[k] = int(loaded[k])
+    # weapons + trinkets first so modded heroes can start with them; stages last so they can use modded bosses
+    for w in mod.get("weapons", []):
+        if typeof(w) == TYPE_DICTIONARY:
+            _add_weapon(w, mod_name, icon_tex, loaded)
+    for t in mod.get("trinkets", []):
+        if typeof(t) == TYPE_DICTIONARY:
+            _add_trinket(t, mod_name, icon_tex, loaded)
     for h in mod.get("heroes", []):
-        _add_hero(h, mod_name, icon_tex, loaded)
+        if typeof(h) == TYPE_DICTIONARY:
+            _add_hero(h, mod_name, icon_tex, loaded)
     for e in mod.get("enemies", []):
-        _add_enemy(e, mod_name, icon_tex, loaded)
+        if typeof(e) == TYPE_DICTIONARY:
+            _add_enemy(e, mod_name, icon_tex, loaded)
     for b in mod.get("bosses", []):
-        _add_boss(b, mod_name, icon_tex, loaded)
+        if typeof(b) == TYPE_DICTIONARY:
+            _add_boss(b, mod_name, icon_tex, loaded)
+    for s in mod.get("stages", []):
+        if typeof(s) == TYPE_DICTIONARY:
+            _add_stage(s, mod_name, loaded)
+    var info := {"id": mid, "name": mod_name}
+    for k in ["heroes", "enemies", "bosses", "weapons", "trinkets", "stages"]:
+        info[k] = int(loaded[k]) - int(before[k])
+    MOD_INFO.append(info)
 static func _add_hero(h: Dictionary, mod_name: String, icon_tex: Texture2D, loaded: Dictionary) -> void:
     var id := "mod_" + str(h.get("id", "hero_%d" % D.HEROES.size()))
     for hh in D.HEROES:
@@ -86,6 +114,8 @@ static func _add_hero(h: Dictionary, mod_name: String, icon_tex: Texture2D, load
         "heal": _num(ui, "heal", 0.0), "desc": str(ui.get("desc", "A modded ultimate")),
     }
     var weapon := str(h.get("weapon", "gumdrop"))
+    if not D.WEAPONS.has(weapon) and D.WEAPONS.has("mod_" + weapon):
+        weapon = "mod_" + weapon
     if not D.WEAPONS.has(weapon):
         weapon = "gumdrop"
     D.HEROES.append({
@@ -140,3 +170,158 @@ static func _add_boss(b: Dictionary, mod_name: String, icon_tex: Texture2D, load
     if icon_tex != null:
         Sp.register_mod("bosses", id, icon_tex)
     loaded["bosses"] = int(loaded["bosses"]) + 1
+
+# ---------------------------------------------------------------- weapons (modding v2)
+
+const WEAPON_KINDS := ["proj", "chain", "slam", "lob", "bee", "boomerang", "drop", "spray", "meteor", "turret", "vortex", "bounce", "orbit"]
+
+## Required stats per weapon kind - a mod's "base" overrides any of these keys.
+const WEAPON_BASE := {
+    "proj": {"dmg": 12.0, "cd": 0.5, "count": 1.0, "speed": 650.0, "range": 500.0, "pierce": 0.0, "size": 0.55},
+    "chain": {"dmg": 16.0, "cd": 1.5, "count": 3.0, "range": 420.0, "jump": 180.0, "falloff": 0.7, "stun": 0.0, "size": 0.5},
+    "slam": {"dmg": 30.0, "cd": 2.4, "count": 0.0, "range": 150.0, "knock": 80.0, "size": 0.5},
+    "lob": {"dmg": 18.0, "cd": 1.4, "count": 1.0, "range": 380.0, "radius": 80.0, "delay": 0.45, "slow": 0.25, "slow_t": 2.0, "dps": 0.0, "zone_t": 0.6, "splash_pct": 1.0, "size": 0.55},
+    "bee": {"dmg": 12.0, "cd": 1.1, "count": 1.0, "range": 420.0, "speed": 520.0, "size": 0.55},
+    "boomerang": {"dmg": 16.0, "cd": 1.2, "count": 1.0, "range": 320.0, "speed": 620.0, "pierce": 999.0, "size": 0.55, "pull": 0.0},
+    "drop": {"dmg": 0.0, "cd": 1.2, "count": 1.0, "range": 340.0, "radius": 90.0, "delay": 0.2, "dps": 12.0, "zone_t": 3.0, "slow": 0.0, "slow_t": 0.0, "size": 0.6},
+    "spray": {"dmg": 8.0, "cd": 1.2, "count": 5.0, "cone": 0.5, "speed": 560.0, "life": 0.4, "size": 0.5, "range": 420.0, "pierce": 0.0, "knock": 0.0},
+    "meteor": {"dmg": 40.0, "cd": 2.0, "count": 2.0, "range": 440.0, "radius": 90.0, "delay": 0.7, "size": 0.6},
+    "turret": {"dmg": 18.0, "cd": 4.5, "count": 1.0, "life": 8.0, "range": 420.0, "turret_cd": 0.4, "size": 0.5, "pierce": 0.0},
+    "vortex": {"dmg": 0.0, "cd": 2.4, "count": 1.0, "range": 340.0, "radius": 100.0, "delay": 0.3, "dps": 14.0, "zone_t": 2.4, "pull": 1.0, "size": 0.6},
+    "bounce": {"dmg": 20.0, "cd": 1.1, "count": 1.0, "speed": 620.0, "range": 520.0, "size": 0.55, "bounces": 3.0},
+    "orbit": {"dmg": 10.0, "cd": 0.1, "count": 3.0, "radius": 106.0, "speed": 150.0, "size": 0.5},
+}
+
+static func _add_weapon(w: Dictionary, mod_name: String, icon_tex: Texture2D, loaded: Dictionary) -> void:
+    var id := "mod_" + str(w.get("id", "weapon_%d" % D.WEAPON_ORDER.size()))
+    if D.WEAPONS.has(id):
+        return
+    var kind := str(w.get("kind", "proj"))
+    if not WEAPON_KINDS.has(kind):
+        kind = "proj"
+    var base: Dictionary = WEAPON_BASE[kind].duplicate()
+    var bw = w.get("base", {})
+    if typeof(bw) == TYPE_DICTIONARY:
+        for k in bw:
+            var key := str(k)
+            var v = bw[k]
+            if typeof(v) == TYPE_STRING:
+                if key == "tint":
+                    base["tint"] = Color(str(v))
+                elif key == "cell" and Sp.SHEETS["items"]["names"].has(str(v)):
+                    base["cell"] = str(v)
+            else:
+                base[key] = float(v)
+    var per := {"dmg": maxf(1.0, roundf(float(base.get("dmg", 10.0)) * 0.25))}
+    var pw = w.get("per", {})
+    if typeof(pw) == TYPE_DICTIONARY and not pw.is_empty():
+        per = {}
+        for k in pw:
+            per[str(k)] = float(pw[k])
+    var mile := {}
+    var mw = w.get("mile", {})
+    if typeof(mw) == TYPE_DICTIONARY:
+        for mk in mw:
+            var lvl := int(str(mk))
+            var entry := {}
+            if typeof(mw[mk]) == TYPE_DICTIONARY:
+                for k in mw[mk]:
+                    entry[str(k)] = float(mw[mk][k])
+            if lvl > 0 and not entry.is_empty():
+                mile[lvl] = entry
+    D.WEAPONS[id] = {
+        "name": str(w.get("name", "Mod Weapon")), "icon": id, "kind": kind,
+        "color": Color(str(w.get("color", "ff6fae"))), "desc": str(w.get("desc", "Added by mod: " + mod_name)),
+        "up": str(w.get("up", "+damage every level")),
+        "base": base, "per": per, "mile": mile,
+        "evo": "", "evo_passive": "", "evo_name": "", "evo_icon": id, "evo_desc": "", "evo_stats": base.duplicate(),
+    }
+    D.WEAPON_ORDER.append(id)
+    D.MOD_WEAPON_POOL.append(id)
+    if icon_tex != null:
+        Sp.register_mod("icons", id, icon_tex)
+    loaded["weapons"] = int(loaded["weapons"]) + 1
+
+# ---------------------------------------------------------------- trinkets
+
+## Stat mods on a modded trinket, multiplied by the trinket's level (dupes from chests):
+## dmg, aspd, speed, hp, crit, armor, regen, leech, gold, xp, pickup, rerolls, revives.
+static func _add_trinket(t: Dictionary, mod_name: String, icon_tex: Texture2D, loaded: Dictionary) -> void:
+    var id := "mod_" + str(t.get("id", "trinket_%d" % D.TRINKET_ORDER.size()))
+    if D.TRINKETS.has(id):
+        return
+    D.TRINKETS[id] = {"name": str(t.get("name", "Mod Trinket")), "icon": "trinket:" + id,
+        "text": str(t.get("text", "Added by mod: " + mod_name)), "color": Color(str(t.get("color", "ffd23f"))),
+        "source": str(t.get("source", "Mod: " + mod_name)), "mod": true}
+    D.TRINKET_ORDER.append(id)
+    var tm := {}
+    var mw = t.get("mods", {})
+    if typeof(mw) == TYPE_DICTIONARY:
+        for k in mw:
+            tm[str(k)] = float(mw[k])
+    if not tm.is_empty():
+        D.TRINKET_MODS[id] = tm
+    var pas := str(t.get("passive", ""))
+    if pas != "" and D.PASSIVES.has(pas):
+        D.TRINKET_PASSIVE[id] = pas
+    if icon_tex != null:
+        Sp.register_mod("trinkets", id, icon_tex)
+    loaded["trinkets"] = int(loaded["trinkets"]) + 1
+
+# ---------------------------------------------------------------- stages
+
+const BIOME_ROW := {"grass": 0, "street": 1, "sand": 2, "snow": 3, "lava": 4, "marsh": 5, "toy": 6, "sky": 7, "castle": 8, "candy": 9, "moon": 10}
+
+static func _add_stage(s: Dictionary, mod_name: String, loaded: Dictionary) -> void:
+    var id := "mod_" + str(s.get("id", "stage_%d" % D.STAGES.size()))
+    for ss in D.STAGES:
+        if str(ss["id"]) == id:
+            return
+    var biome := str(s.get("biome", "grass"))
+    if not D.BIOME_WEAPONS.has(biome):
+        biome = "grass"
+    var bosses := []
+    for b in s.get("bosses", []):
+        if D.BOSSES.has(str(b)):
+            bosses.append(str(b))
+    var pad := ["king_wobble", "conezilla", "slush_king"]
+    while bosses.size() < 3:
+        bosses.push_front(pad[bosses.size() % 3])
+    bosses = bosses.slice(bosses.size() - 3, bosses.size())
+    var bk := []
+    for v in s.get("boss_kills", [600, 1700, 4200]):
+        bk.append(int(v))
+    while bk.size() < 3:
+        bk.append(int(bk[bk.size() - 1]) + 1000 if not bk.is_empty() else 600)
+    bk = bk.slice(0, 3)
+    var props := []
+    for p in s.get("props", []):
+        if Sp.SHEETS["props"]["names"].has(str(p)):
+            props.append(str(p))
+    if props.is_empty():
+        props = ["bush_berry", "flower_tuft", "tree_round", "rock_small"]
+    var mix := []
+    for m in s.get("mix", []):
+        if typeof(m) == TYPE_DICTIONARY and D.ENEMIES.has(str(m.get("id", ""))):
+            mix.append({"id": str(m["id"]), "from": maxf(0.0, _num(m, "from", 0.0)), "w": maxf(0.1, _num(m, "w", 3.0))})
+    if mix.size() < 2:
+        mix = [{"id": "wobble", "from": 0.0, "w": 8.0}, {"id": "grump", "from": 0.0, "w": 4.0}]
+    var elites := []
+    for v in s.get("elites", [100.0, 240.0, 380.0, 520.0]):
+        elites.append(float(v))
+    var hordes := []
+    for v in s.get("hordes", [200.0, 440.0]):
+        hordes.append(float(v))
+    var def := {
+        "id": id, "name": str(s.get("name", "Mod Stage")), "biome": biome,
+        "tile_row": clampi(int(s.get("tile_row", BIOME_ROW.get(biome, 0))), 0, 10),
+        "diff": clampf(_num(s, "diff", 1.2), 0.5, 30.0),
+        "bosses": bosses, "boss_kills": bk, "cost": int(s.get("cost", 0)),
+        "desc": str(s.get("desc", "Added by mod: " + mod_name)),
+        "props": props, "mix": mix, "elites": elites, "hordes": hordes,
+        "mod": true, "unlock_after": str(s.get("unlock_after", "")),
+    }
+    if s.has("tint"):
+        def["tint"] = Color(str(s["tint"]))
+    D.STAGES.append(def)
+    loaded["stages"] = int(loaded["stages"]) + 1

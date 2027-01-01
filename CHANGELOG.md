@@ -4,6 +4,31 @@ All notable changes to Horde!.io are documented here.
 The version format is **v[major].[minor].[patch]** (current version lives in `scripts/data.gd` → `VERSION`,
 `project.godot` → `config/version`, and is shown on the title screen and Settings ▸ Data).
 
+## v0.33.0 - Modding v2: weapons, trinkets and stages + a Mods manager
+
+- **`weapons` in mod.json**: pick a behaviour `kind` (`proj`, `chain`, `slam`, `lob`, `bee`, `boomerang`,
+  `drop`, `spray`, `meteor`, `turret`, `vortex`, `bounce`, `orbit`), override any `base` stat, add `per`-level
+  growth and `mile` milestones; `base.cell` picks the projectile sprite from the item art. Modded weapons join
+  every stage's weapon pool, appear in Upgrades and the Compendium, and can be the starting weapon of a modded
+  hero (`"weapon": "sparkler"`). They don't evolve (no evo hint / evolve offer) but level + overcharge normally.
+- **`trinkets` in mod.json**: stat bonuses (`dmg, aspd, speed, hp, crit, armor, regen, leech, gold, xp,
+  pickup, rerolls, revives`) that scale with the trinket's level, optional starting `passive`; auto-unlocked
+  and equippable in Upgrades > Loadout.
+- **`stages` in mod.json**: biome (11 built-in tile sets), difficulty, bosses (built-in or modded; last = final
+  boss), boss_kills, spawn `mix`, props, elites/hordes, optional `tint` and `unlock_after` (default: unlocked
+  right away). Modded stages show at the end of the Stages list; the Sugar Spire ending is unaffected by them.
+- **Mods manager**: new Settings > Mods tab lists every loaded mod (name, id, what it adds - hero/weapon/stage/
+  trinket/enemy/boss counts), reports broken JSON as problems instead of failing silently, and has an
+  "Open Mods Folder" button on desktop.
+- Modded ids get the `mod_` prefix as before; `WEAPONS`, `WEAPON_ORDER`, `TRINKETS`, `TRINKET_ORDER`,
+  `TRINKET_PASSIVE` and `STAGES` are now `static var` tables so mods can extend them.
+- Selftest 34.1-34.11 (391 checks): mod loader reads the new sections, broken JSON is reported, modded weapon
+  stats/icon/hero start, auto-unlocked trinket + its stat mods applied in a run, stage unlock rules, a modded
+  stage+hero+weapon run starts and fires, no evolution offer for modded weapons, Mods tab builds, cleanup.
+  Also made the 84-weapon-mode test (5.1) more robust against a slow-orbit flake (third retry pass).
+- Guides: rewritten `mods/README.md` (weapon kinds, trinket mods, stage fields, Mods tab), expanded
+  `mods/example_mod/mod.json.example` (weapon + trinket + stage + hero starting with the modded weapon).
+
 ## v0.32.2 - Fix: title FULLSCREEN button covered the UPDATE button on desktop
 
 - The title-screen **FULLSCREEN** button is now only shown in the browser build (mobile browsers have no

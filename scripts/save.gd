@@ -236,6 +236,12 @@ func stage_unlocked(id: String) -> bool:
     var i := D.stage_index(id)
     if i <= 0:
         return true
+    var sd: Dictionary = D.STAGES[i]
+    if str(sd["id"]) != id:
+        return true
+    if bool(sd.get("mod", false)):
+        var ua := str(sd.get("unlock_after", ""))
+        return ua == "" or stage_cleared(ua)
     return stage_cleared(str(D.STAGES[i - 1]["id"]))
 
 func stage_cleared(id: String) -> bool:
@@ -246,6 +252,9 @@ func stage_requirement(id: String) -> String:
     var i := D.stage_index(id)
     if i <= 0 or stage_unlocked(id):
         return ""
+    var sd: Dictionary = D.STAGES[i]
+    if bool(sd.get("mod", false)):
+        return str(D.stage(str(sd.get("unlock_after", "")))["name"])
     return str(D.STAGES[i - 1]["name"])
 
 func stage_selected() -> String:
@@ -1289,6 +1298,8 @@ func gear_bonus() -> Dictionary:
 
 # ------------------------------------------------------------ trinkets
 func trinket_unlocked(id: String) -> bool:
+    if bool(D.TRINKETS.get(id, {}).get("mod", false)):
+        return true
     return data["trinkets"]["unlocked"].has(id)
 
 ## Trinket levels: duplicates from chests raise a trinket to Lv 2 / Lv 3 (stronger effect).

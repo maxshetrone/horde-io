@@ -82,6 +82,9 @@ With the offline cheats panel (~) you can see the ending in about an hour.
   mode**, **low-effects mode**, **key rebinding** (Settings ▸ Keys), text scaling, colorblind palette,
   reduce-flashing mode, hint toggle, fullscreen (F11 on desktop, FULLSCREEN button in the browser build), auto-pause on focus loss
   and clipboard **save export/import** (Settings ▸ Data).
+- **New in v0.33:** **Modding v2** - mods can add **weapons** (13 behaviour kinds), **trinkets** (stat mods)
+  and **stages** (biomes, bosses, spawn mix) on top of heroes/enemies/bosses; new **Settings > Mods** manager
+  (what each mod adds, broken-JSON report, Open Mods Folder); rewritten `mods/README.md` + bigger example mod.
 - **New in v0.32:** **desktop self-updater** - exported Windows/Linux builds check GitHub Releases on launch and
   show an **UPDATE** button on the title screen (one click downloads, swaps exe+pck and restarts; saves and
   mods untouched); **Check for Updates** in Settings > Game; web builds keep auto-updating via GitHub Pages.
@@ -118,8 +121,9 @@ With the offline cheats panel (~) you can see the ending in about an hour.
 ## Modding
 
 Desktop builds ship with a `mods/` folder next to `HordeIO.exe` / `HordeIO.x86_64`. Drop in a folder with a
-`mod.json` (+ an `icon.svg`) that defines heroes, enemies or bosses and they show up in the game - no tools
-needed. A guide and a copyable template live in [mods/README.md](mods/README.md) and `mods/example_mod/`.
+`mod.json` (+ an `icon.svg`) that defines heroes, enemies, bosses, **weapons, trinkets or stages** and they
+show up in the game - no tools needed. **Settings > Mods** lists what's loaded. A guide and a copyable
+template live in [mods/README.md](mods/README.md) and `mods/example_mod/`.
 
 ## Controls
 

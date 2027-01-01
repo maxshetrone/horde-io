@@ -4,6 +4,7 @@ extends CanvasLayer
 const D = preload("res://scripts/data.gd")
 const Sp = preload("res://scripts/sprites.gd")
 const Ui = preload("res://scripts/ui.gd")
+const Mods = preload("res://scripts/mods.gd")
 
 var app
 var root: Control
@@ -2117,7 +2118,14 @@ func _build_compendium() -> void:
         v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         row.add_child(v)
         v.add_child(_dark(str(w["name"]), 21, Color("2b2140")))
-        var wd := _dark("%s | Evo: %s (%s) | Alt: %s (%s)" % [str(w["desc"]), str(w["evo_name"]), str(D.PASSIVES[w["evo_passive"]]["name"]), str(w["evo2_name"]), str(D.PASSIVES[w["evo2_passive"]]["name"])], 14, Color("5a4a7a"))
+        var evo_txt := ""
+        if str(w.get("evo_passive", "")) != "" and D.PASSIVES.has(str(w["evo_passive"])):
+            evo_txt = " | Evo: %s (%s)" % [str(w.get("evo_name", "")), str(D.PASSIVES[str(w["evo_passive"])]["name"])]
+            if str(w.get("evo2_passive", "")) != "" and D.PASSIVES.has(str(w["evo2_passive"])):
+                evo_txt += " | Alt: %s (%s)" % [str(w.get("evo2_name", "")), str(D.PASSIVES[str(w["evo2_passive"])]["name"])]
+        if str(w["icon"]).begins_with("mod_"):
+            evo_txt += " | MOD WEAPON"
+        var wd := _dark("%s%s" % [str(w["desc"]), evo_txt], 14, Color("5a4a7a"))
         wd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
         v.add_child(wd)
         var wks: int = int(Save.data["weapon_kills"].get(str(id), 0))
@@ -2319,8 +2327,8 @@ func _build_settings() -> void:
     var tabs := Ui.hbox(8)
     tabs.position = Vector2(18, 116)
     content.add_child(tabs)
-    for t in [["audio", "Audio"], ["game", "Game"], ["keys", "Keys"], ["cheats", "Cheats"], ["data", "Data"]]:
-        var tb := Ui.button(str(t[1]), Color("4fa3f7") if settings_tab == t[0] else Color("8a9bb8"), 126.0, 72.0, 21)
+    for t in [["audio", "Audio"], ["game", "Game"], ["keys", "Keys"], ["mods", "Mods"], ["cheats", "Cheats"], ["data", "Data"]]:
+        var tb := Ui.button(str(t[1]), Color("4fa3f7") if settings_tab == t[0] else Color("8a9bb8"), 106.0, 72.0, 20)
         if t[0] == "cheats":
             tb.add_theme_color_override("font_color", Color("ffe066"))
         tb.pressed.connect(open_settings_tab.bind(str(t[0])))
@@ -2410,6 +2418,8 @@ func _build_settings() -> void:
         body.add_child(_dark("Move: WASD / arrows / left stick / drag. Pause: Esc or P. Fullscreen: F11. Ultimate: Space.", 18, Color("5a4a7a")))
     elif settings_tab == "keys":
         _build_keys_tab(body)
+    elif settings_tab == "mods":
+        _build_mods_tab(body)
     elif settings_tab == "cheats":
         _build_cheats_tab(body)
     else:
@@ -2511,6 +2521,40 @@ func _default_key_name(action: String) -> String:
         "dash":
             return "Shift"
     return "?"
+
+func _build_mods_tab(body: Control) -> void:
+    body.add_child(_dark("Drop mod folders (mod.json + icon.svg) into the mods/ folder next to the game. Changes load on restart. Desktop only.", 18, Color("5a4a7a")))
+    if Mods.MOD_INFO.is_empty():
+        body.add_child(_dark("No mods loaded.", 24, Color("2b2140")))
+    for mi in Mods.MOD_INFO:
+        var card := Ui.panel(Color("f0e8ff"), 10.0)
+        var mv := Ui.vbox(2)
+        card.add_child(mv)
+        mv.add_child(_dark("%s  (%s)" % [str(mi.get("name", "?")), str(mi.get("id", "?"))], 22, Color("2b2140")))
+        var parts := []
+        for pair in [["heroes", "hero"], ["weapons", "weapon"], ["stages", "stage"], ["trinkets", "trinket"], ["enemies", "enemy"], ["bosses", "boss"]]:
+            var n := int(mi.get(str(pair[0]), 0))
+            if n > 0:
+                parts.append("%d %s%s" % [n, str(pair[1]), ("" if n == 1 else "s")])
+        mv.add_child(_dark(("Adds: " + ", ".join(parts)) if not parts.is_empty() else "Adds nothing", 16, Color("5a4a7a")))
+        body.add_child(card)
+    for er in Mods.ERRORS:
+        var el := _dark("Problem: %s" % str(er), 16, Color("b0532a"))
+        el.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        body.add_child(el)
+    if not OS.has_feature("web"):
+        var ob := Ui.button("Open Mods Folder", Color("4fa3f7"), 420.0, 86.0, 26)
+        ob.pressed.connect(_open_mods_folder)
+        body.add_child(ob)
+    else:
+        body.add_child(_dark("Mods are desktop only - the browser build has no mods folder.", 16, Color("5a4a7a")))
+
+func _open_mods_folder() -> void:
+    Audio.play("click")
+    var dir := OS.get_executable_path().get_base_dir().path_join("mods")
+    if not DirAccess.dir_exists_absolute(dir):
+        DirAccess.make_dir_recursive_absolute(dir)
+    OS.shell_open(dir)
 
 func _build_keys_tab(body: Control) -> void:
     var act_list := ["move_left", "move_right", "move_up", "move_down", "pause", "ult", "dash"]

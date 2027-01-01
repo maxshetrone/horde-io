@@ -353,6 +353,9 @@ func begin(stage_data: Dictionary, hero_data: Dictionary, opts: Dictionary = {})
 		weapon_pool = D.WEAPON_ORDER.duplicate()
 	else:
 		weapon_pool = D.BIOME_WEAPONS.get(str(stage.get("biome", "grass")), D.WEAPON_ORDER).duplicate()
+	for mw in D.MOD_WEAPON_POOL:
+		if not weapon_pool.has(mw):
+			weapon_pool.append(mw)
 	asc = clampi(int(opts.get("asc", 0)), 0, D.ASC_MAX)
 	no_hearts = false
 	edr_mul = 1.0
@@ -1417,9 +1420,13 @@ func _pet_ability() -> void:
 				Audio.play("deny", -10.0, 1.2)
 
 func _evo_hint(def: Dictionary) -> String:
-	var a: String = "Evo: %s + %s" % [str(def["evo_name"]), str(D.PASSIVES[str(def["evo_passive"])]["name"])]
-	if def.has("evo2_name"):
-		a += "  |  Alt: %s + %s" % [str(def["evo2_name"]), str(D.PASSIVES[str(def["evo2_passive"])]["name"])]
+	var ep: String = str(def.get("evo_passive", ""))
+	if ep == "" or not D.PASSIVES.has(ep):
+		return ""
+	var a: String = "Evo: %s + %s" % [str(def.get("evo_name", "")), str(D.PASSIVES[ep]["name"])]
+	var ep2: String = str(def.get("evo2_passive", ""))
+	if def.has("evo2_name") and ep2 != "" and D.PASSIVES.has(ep2):
+		a += "  |  Alt: %s + %s" % [str(def["evo2_name"]), str(D.PASSIVES[ep2]["name"])]
 	return a
 
 func _spawner(delta: float) -> void:
@@ -3358,13 +3365,15 @@ func _build_choices() -> Array:
 		var def: Dictionary = D.WEAPONS[w["id"]]
 		if int(w["evo"]) != 0 or int(w["lvl"]) < 5:
 			continue
-		var ep: String = str(def["evo_passive"])
+		var ep: String = str(def.get("evo_passive", ""))
+		if ep == "" or not D.PASSIVES.has(ep):
+			continue
 		if int(player.passives.get(ep, 0)) >= int(D.PASSIVES[ep]["max"]):
 			out.append({"type": "evolve", "id": w["id"], "tier": 1, "name": def["evo_name"], "icon": def["evo_icon"], "rarity": "legendary",
 				"desc": def["evo_desc"], "pips": 5, "pips_max": 5, "tag": "EVOLVE"})
 			break
 		var ep2: String = str(def.get("evo2_passive", ""))
-		if ep2 != "" and int(player.passives.get(ep2, 0)) >= int(D.PASSIVES[ep2]["max"]):
+		if ep2 != "" and D.PASSIVES.has(ep2) and int(player.passives.get(ep2, 0)) >= int(D.PASSIVES[ep2]["max"]):
 			out.append({"type": "evolve", "id": w["id"], "tier": 2, "name": def["evo2_name"], "icon": def["evo2_icon"], "rarity": "legendary",
 				"desc": def["evo2_desc"], "pips": 5, "pips_max": 5, "tag": "MUTATE"})
 			break
@@ -3417,13 +3426,15 @@ func _make_card(c: Dictionary) -> Dictionary:
 	var id: String = c["id"]
 	if t == "weapon_new":
 		var def: Dictionary = D.WEAPONS[id]
-		return {"type": t, "id": id, "name": def["name"], "icon": def["icon"], "rarity": "rare", "desc": str(def["desc"]) + "\n" + _evo_hint(def), "pips": 1, "pips_max": 5, "tag": "NEW WEAPON"}
+		var h1 := _evo_hint(def)
+		return {"type": t, "id": id, "name": def["name"], "icon": def["icon"], "rarity": "rare", "desc": str(def["desc"]) + (("\n" + h1) if h1 != "" else ""), "pips": 1, "pips_max": 5, "tag": "NEW WEAPON"}
 	if t == "weapon_up":
 		var def2: Dictionary = D.WEAPONS[id]
 		var ow = _owned_weapon(id)
 		var nl := int(ow["lvl"]) + 1
+		var h2 := _evo_hint(def2)
 		return {"type": t, "id": id, "name": def2["name"], "icon": def2["icon"], "rarity": "epic" if nl >= 5 else "common",
-			"desc": ("Lv %d to %d: %s" % [int(ow["lvl"]), nl, def2["up"]]) + "\n" + _evo_hint(def2), "pips": nl, "pips_max": 5, "tag": "UPGRADE"}
+			"desc": ("Lv %d to %d: %s" % [int(ow["lvl"]), nl, def2["up"]]) + (("\n" + h2) if h2 != "" else ""), "pips": nl, "pips_max": 5, "tag": "UPGRADE"}
 	if t == "weapon_oc":
 		var def3: Dictionary = D.WEAPONS[id]
 		var ow3 = _owned_weapon(id)
@@ -3432,7 +3443,7 @@ func _make_card(c: Dictionary) -> Dictionary:
 		if ow3 != null and ow3.has("fuse"):
 			oc_icon = str(D.FUSIONS[ow3["fuse"]]["icon"])
 		elif ow3 != null and int(ow3["evo"]) == 1:
-			oc_icon = str(def3["evo_icon"])
+			oc_icon = str(def3.get("evo_icon", def3["icon"]))
 		elif ow3 != null and int(ow3["evo"]) == 2:
 			oc_icon = str(def3.get("evo2_icon", def3["icon"]))
 		return {"type": t, "id": id, "name": def3["name"], "icon": oc_icon, "rarity": "epic",
@@ -3522,7 +3533,7 @@ func _finish(win: bool) -> void:
 		"rumble": rumble, "relics": relics_taken.size(), "build": _build_recap(),
 		"ng": ng, "speed_mode": speed_mode, "splits": boss_splits.duplicate(),
 	}
-	if win and not rush and not endless and practice == "" and (stage_idx == D.STAGES.size() - 1 or str(stage["id"]) == "sugar_spire"):
+	if win and not rush and not endless and practice == "" and str(stage["id"]) == "sugar_spire":
 		rs["ending"] = true
 	if daily and win:
 		rs["daily_claimed"] = Save.claim_daily_challenge()

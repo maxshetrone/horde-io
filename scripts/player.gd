@@ -89,6 +89,9 @@ func setup(run_ref, hero_data: Dictionary) -> void:
         rerolls += 1
     if trinkets.has("crown"):
         rerolls += 2
+    for tk in trinkets:
+        if D.TRINKET_MODS.has(str(tk)):
+            rerolls += int(float(D.TRINKET_MODS[str(tk)].get("rerolls", 0.0))) * Save.trinket_level(str(tk))
     banish_left = 1
     ult_charge = 0.0
     ult_max = float(D.ULT_KILLS)
@@ -114,6 +117,9 @@ func setup(run_ref, hero_data: Dictionary) -> void:
         revives = 0
     if trinkets.has("crown"):
         revives += 2
+    for tk in trinkets:
+        if D.TRINKET_MODS.has(str(tk)):
+            revives += int(float(D.TRINKET_MODS[str(tk)].get("revives", 0.0))) * Save.trinket_level(str(tk))
     var start_wid: String = Save.starter_pick(str(hero["id"]))
     if str(run.starter_override) != "" and D.WEAPONS.has(str(run.starter_override)):
         start_wid = str(run.starter_override)
@@ -172,6 +178,21 @@ func recompute() -> void:
         base_speed *= 1.15
         gold_mult *= 1.25
         xp_mult *= 1.25
+    for tk in trinkets:
+        if D.TRINKET_MODS.has(str(tk)):
+            var tm: Dictionary = D.TRINKET_MODS[str(tk)]
+            var tlv: float = float(Save.trinket_level(str(tk)))
+            dmg_mult *= 1.0 + float(tm.get("dmg", 0.0)) * tlv
+            aspd_mult *= 1.0 + float(tm.get("aspd", 0.0)) * tlv
+            base_speed *= 1.0 + float(tm.get("speed", 0.0)) * tlv
+            max_hp *= 1.0 + float(tm.get("hp", 0.0)) * tlv
+            gold_mult *= 1.0 + float(tm.get("gold", 0.0)) * tlv
+            xp_mult *= 1.0 + float(tm.get("xp", 0.0)) * tlv
+            pickup_r *= 1.0 + float(tm.get("pickup", 0.0)) * tlv
+            crit += float(tm.get("crit", 0.0)) * tlv
+            armor += float(tm.get("armor", 0.0)) * tlv
+            regen += float(tm.get("regen", 0.0)) * tlv
+            leech += float(tm.get("leech", 0.0)) * tlv
     split_extra = D.split_bonus(int(p.get("split", 0)))
     aura = float(h.get("aura", 0.0))
 
@@ -538,6 +559,8 @@ func _fire_lob(id: String, st: Dictionary) -> void:
     var ty: float = run.ey[targets[0]]
     var cell := "snowcone" if id == "snowcone" else ("puddle" if id == "acorn" else "firefly_jar")
     var col := Color("bfe8ff") if id == "snowcone" else (Color("d8a860") if id == "acorn" else Color("ffcf8a"))
+    if st.has("cell"):
+        cell = str(st["cell"])
     run.add_zone(tx, ty, float(st["radius"]) * area_mult, float(st.get("dps", 0.0)) * dmg_mult, float(st.get("zone_t", 0.6)), float(st["delay"]),
         float(st["dmg"]) * dmg_mult, float(st.get("slow", 0.0)), float(st.get("slow_t", 0.0)), cell, col,
         float(st.get("burn_dps", 0.0)) * dmg_mult, float(st.get("burn_t", 0.0)))

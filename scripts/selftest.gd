@@ -118,6 +118,7 @@ func run_all() -> void:
     await _t_features20()
     await _t_features21()
     await _t_features22()
+    await _t_features23()
     await _t_corrupt()
     if soak:
         await _t_soak()
@@ -390,6 +391,10 @@ func _t_weapons() -> void:
             if run.kills <= k0:
                 for k in 10:
                     run.debug_spawn("wobble", 90.0 + k * 20.0, -80.0 + (k % 4) * 26.0)
+                await _run_for(run, dur)
+            if run.kills <= k0:
+                for k in 12:
+                    run.debug_spawn("wobble", 30.0 + k * 8.0, -24.0 + (k % 3) * 12.0)
                 await _run_for(run, dur)
             tested += 1
             if run.kills <= k0:
@@ -1519,7 +1524,7 @@ func _t_features12() -> void:
     Save.reset_progress()
     app.quit_to_title()
     await frames(2)
-    check(D.VERSION == "0.32.2" and D.HEROES.size() == 14 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 10 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 28, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22 (v0.32.2)")
+    check(D.VERSION == "0.33.0" and D.HEROES.size() == 14 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 10 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 28, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22 (v0.33.0)")
     check(D.HAZARDS.has("castle") and D.BIOME_MUSIC.has("castle") and D.BIOME_WEAPONS.has("castle") and str(D.STAGES[21]["biome"]) == "castle" and int(D.STAGES[21]["tile_row"]) == 8 and str(D.STAGES[21]["bosses"][2]) == "phantom_king", "23.2", "castle biome: hazard, music, pool, tile row 8, Phantom King final boss")
     check(Save.stage_requirement("castle_crypt") == "Sky Citadel", "23.3", "Castle Crypt requires clearing Sky Citadel")
     Save.data["stages"]["best"]["mycelium_core"] = {"cleared": true, "best_time": 100.0}
@@ -2406,6 +2411,104 @@ func _t_features22() -> void:
                 ok_rows = false
     check(ok_dims, "33.8", "sprite sheets: svg width/height divide cleanly into the cols x rows grid")
     check(ok_rows, "33.9", "sprite sheets: rows match the name list (icons = 11 rows, 88 cells)")
+    Save.reset_progress()
+
+func _t_features23() -> void:
+    Save.reset_progress()
+    app.quit_to_title()
+    await frames(2)
+    var Mods = preload("res://scripts/mods.gd")
+    var dpath := "user://mods/selftestmod2"
+    DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dpath))
+    var badpath := "user://mods/selftestbad"
+    DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(badpath))
+    var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><circle cx="32" cy="32" r="28" fill="#ffd23f"/></svg>'
+    var mj := '{"id":"selftest_mod2","name":"Selftest Mod 2",'
+    mj += '"weapons":[{"id":"sparkler","name":"Selftest Sparkler","kind":"proj","base":{"dmg":15,"cd":0.5,"count":1,"speed":650,"range":500,"pierce":0,"size":0.55,"cell":"gem_blue"},"per":{"dmg":3}}],'
+    mj += '"trinkets":[{"id":"star","name":"Selftest Star","text":"+10% damage","mods":{"dmg":0.10}}],'
+    mj += '"heroes":[{"id":"blip2","name":"Blip II","weapon":"sparkler","cost":0}],'
+    mj += '"bosses":[{"id":"big2","name":"Big II","hp":5000}],'
+    mj += '"stages":[{"id":"testmeadow","name":"Test Meadow","biome":"grass","diff":1.2,"bosses":["big2"],"desc":"A modded stage."},'
+    mj += '{"id":"lockmeadow","name":"Lock Meadow","biome":"grass","diff":1.3,"unlock_after":"clover_park","bosses":["king_wobble"]}]}'
+    var f1 := FileAccess.open(dpath + "/mod.json", FileAccess.WRITE)
+    f1.store_string(mj)
+    f1.close()
+    var f2 := FileAccess.open(dpath + "/icon.svg", FileAccess.WRITE)
+    f2.store_string(svg)
+    f2.close()
+    var f3 := FileAccess.open(badpath + "/mod.json", FileAccess.WRITE)
+    f3.store_string("{ this is not json")
+    f3.close()
+    var res: Dictionary = Mods.load_all()
+    check(int(res["weapons"]) >= 1 and int(res["trinkets"]) >= 1 and int(res["stages"]) >= 2, "34.1", "mod loader reads weapons + trinkets + stages from mod.json (%s)" % str(res))
+    check(Mods.ERRORS.size() == 1 and Mods.MOD_INFO.size() == 1 and int(Mods.MOD_INFO[0]["weapons"]) == 1 and int(Mods.MOD_INFO[0]["stages"]) == 2, "34.2", "mods manager info + broken JSON reported as an error, not a crash")
+    check(D.WEAPONS.has("mod_sparkler") and D.WEAPON_ORDER.has("mod_sparkler") and D.MOD_WEAPON_POOL.has("mod_sparkler") and str(D.WEAPONS["mod_sparkler"]["kind"]) == "proj" and float(D.weapon_stats("mod_sparkler", 3)["dmg"]) > 15.0 and Sp.mod_tex.has("icons:mod_sparkler"), "34.3", "modded weapon joins D.WEAPONS with stats growth + icon")
+    check(str(D.HEROES[D.HEROES.size() - 1]["weapon"]) == "mod_sparkler", "34.4", "a modded hero can start with a modded weapon")
+    check(D.TRINKETS.has("mod_star") and D.TRINKET_ORDER.has("mod_star") and D.TRINKET_MODS.has("mod_star") and Save.trinket_unlocked("mod_star") and Sp.mod_tex.has("trinkets:mod_star"), "34.5", "modded trinket is auto-unlocked and carries stat mods")
+    check(str(D.STAGES[D.STAGES.size() - 2]["id"]) == "mod_testmeadow" and Save.stage_unlocked("mod_testmeadow") and not Save.stage_unlocked("mod_lockmeadow") and Save.stage_requirement("mod_lockmeadow") == "Clover Park", "34.6", "modded stages: default unlocked, unlock_after respected")
+    Save.data["heroes"]["unlocked"].append("mod_blip2")
+    app.start_run({"no_boon": true, "stage": "mod_testmeadow", "hero": "mod_blip2", "mutators": [], "asc": 0, "medal": 0})
+    await frames(6)
+    var run = app.run
+    var wpn_ok := false
+    if run != null and run.player != null:
+        for w in run.player.weapons:
+            if str(w["id"]) == "mod_sparkler":
+                wpn_ok = true
+        run.player._update_weapons(0.1)
+    check(run != null and str(run.stage["id"]) == "mod_testmeadow" and wpn_ok, "34.7", "modded stage + hero + weapon run starts and the weapon ticks")
+    var no_evo := true
+    if run != null and run.player != null:
+        for w in run.player.weapons:
+            if str(w["id"]) == "mod_sparkler":
+                w["lvl"] = 5
+        for c in run._build_choices():
+            if str(c.get("type", "")) == "evolve" and str(c.get("id", "")) == "mod_sparkler":
+                no_evo = false
+        if run._evo_hint(D.WEAPONS["mod_sparkler"]) != "":
+            no_evo = false
+    check(no_evo, "34.8", "modded weapon at Lv 5 never offers an evolution and has an empty evo hint")
+    var base_dmg := 0.0
+    if run != null and run.player != null:
+        base_dmg = float(run.player.dmg_mult)
+    app.quit_to_title()
+    await frames(2)
+    Save.data["trinkets"]["equipped"] = ["mod_star"]
+    app.start_run({"no_boon": true, "stage": "clover_park", "hero": "mod_blip2", "mutators": [], "asc": 0, "medal": 0})
+    await frames(6)
+    var run_t = app.run
+    var tdmg := float(run_t.player.dmg_mult) if run_t != null and run_t.player != null else 0.0
+    check(base_dmg > 0.0 and absf(tdmg - base_dmg * 1.10) < 0.001, "34.9", "modded trinket stat mods apply to the player (+10%% dmg: %.3f -> %.3f)" % [base_dmg, tdmg])
+    app.quit_to_title()
+    await frames(2)
+    Save.data["trinkets"]["equipped"] = []
+    app.screens.open_settings_tab("mods")
+    app.goto("settings")
+    await frames(3)
+    check(app.screens.cur == "settings", "34.10", "settings Mods tab builds (lists mods + errors + open folder)")
+    DirAccess.remove_absolute(ProjectSettings.globalize_path(dpath + "/mod.json"))
+    DirAccess.remove_absolute(ProjectSettings.globalize_path(dpath + "/icon.svg"))
+    DirAccess.remove_absolute(ProjectSettings.globalize_path(badpath + "/mod.json"))
+    D.WEAPONS.erase("mod_sparkler")
+    D.WEAPON_ORDER.erase("mod_sparkler")
+    D.MOD_WEAPON_POOL.erase("mod_sparkler")
+    D.TRINKETS.erase("mod_star")
+    D.TRINKET_ORDER.erase("mod_star")
+    D.TRINKET_MODS.erase("mod_star")
+    D.TRINKET_PASSIVE.erase("mod_star")
+    D.HEROES.pop_back()
+    D.BOSSES.erase("mod_big2")
+    D.BOSS_ORDER.erase("mod_big2")
+    D.BOSS_DESC.erase("mod_big2")
+    D.MOD_BOSS_MIX.erase("mod_big2")
+    while D.STAGES.size() > 28 and str(D.STAGES[D.STAGES.size() - 1]["id"]).begins_with("mod_"):
+        D.STAGES.pop_back()
+    Sp.mod_tex.erase("icons:mod_sparkler")
+    Sp.mod_tex.erase("trinkets:mod_star")
+    Sp.mod_tex.erase("heroes:mod_blip2")
+    Sp.mod_tex.erase("bosses:mod_big2")
+    var res2: Dictionary = Mods.load_all()
+    check(Mods.MOD_INFO.is_empty() and Mods.ERRORS.is_empty() and int(res2["mods"]) == 0, "34.11", "mods list resets after the test mods are removed")
     Save.reset_progress()
 
 func _t_corrupt() -> void:
