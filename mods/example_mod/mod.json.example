@@ -1,15 +1,16 @@
 {
   "id": "example_mod",
   "name": "Example Mod (Blip)",
+  "author": "vo1d",
   "weapons": [
-    { "id": "sparkler", "name": "Sparkler", "kind": "proj", "color": "ffd23f",
+    { "id": "sparkler", "name": "Sparkler", "kind": "proj", "color": "ffd23f", "icon": "sparkler.svg",
       "desc": "Fires rapid bouncing sparks at the nearest foe.",
       "up": "+damage every level, +1 spark at Lv 4",
       "base": { "dmg": 13, "cd": 0.42, "count": 1, "speed": 700, "range": 520, "pierce": 1, "size": 0.5, "cell": "spark" },
       "per": { "dmg": 3.2, "speed": 15 }, "mile": { "4": { "count": 1 } } }
   ],
   "trinkets": [
-    { "id": "lucky_star", "name": "Lucky Star", "text": "+10% damage, +5% coins", "color": "ffd23f",
+    { "id": "lucky_star", "name": "Lucky Star", "text": "+10% damage, +5% coins", "color": "ffd23f", "icon": "star.svg",
       "mods": { "dmg": 0.10, "gold": 0.05 } }
   ],
   "stages": [

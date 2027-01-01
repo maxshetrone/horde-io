@@ -4,6 +4,8 @@ Planned batches for the game, newest first. Shipped versions are logged in `CHAN
 
 ## Shipped
 
+- **v0.34.0** - mod packs: per-entry SVG/PNG icons ("icon" file per weapon/hero/trinket/enemy/boss) + top-level
+  "author" (shown in Settings > Mods + default credits); example mod is a pack; selftest 35.1-35.6 (397 checks).
 - **v0.33.0** - modding v2: weapons, trinkets and stages in mod.json (13 weapon kinds, trinket stat mods,
   stages with biomes/bosses/mix/unlock_after), Settings > Mods manager (info + errors + open folder), rewritten
   mod guide + example; selftest 34.1-34.11 (391 checks).

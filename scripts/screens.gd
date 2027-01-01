@@ -2530,7 +2530,8 @@ func _build_mods_tab(body: Control) -> void:
         var card := Ui.panel(Color("f0e8ff"), 10.0)
         var mv := Ui.vbox(2)
         card.add_child(mv)
-        mv.add_child(_dark("%s  (%s)" % [str(mi.get("name", "?")), str(mi.get("id", "?"))], 22, Color("2b2140")))
+        var by := str(mi.get("author", ""))
+        mv.add_child(_dark("%s%s  (%s)" % [str(mi.get("name", "?")), ("  by " + by) if by != "" else "", str(mi.get("id", "?"))], 22, Color("2b2140")))
         var parts := []
         for pair in [["heroes", "hero"], ["weapons", "weapon"], ["stages", "stage"], ["trinkets", "trinket"], ["enemies", "enemy"], ["bosses", "boss"]]:
             var n := int(mi.get(str(pair[0]), 0))

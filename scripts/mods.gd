@@ -42,9 +42,11 @@ static func _load_dir(p: String, seen: Dictionary, loaded: Dictionary) -> void:
     if d == null:
         return
     var folder_icon: Texture2D = null
-    var ip := p.path_join("icon.svg")
-    if FileAccess.file_exists(ip):
-        folder_icon = _tex_from_svg(FileAccess.get_file_as_string(ip))
+    for fn in ["icon.svg", "icon.png"]:
+        var ip := p.path_join(fn)
+        if FileAccess.file_exists(ip):
+            folder_icon = _tex_from_file(ip)
+            break
     for f in d.get_files():
         if f.ends_with(".json"):
             _load_file(p, f, seen, loaded, folder_icon)
@@ -55,6 +57,35 @@ static func _tex_from_svg(txt: String, size: int = 256) -> Texture2D:
         return null
     img.resize(size, size, Image.INTERPOLATE_BILINEAR)
     return ImageTexture.create_from_image(img)
+
+## Rasterizes an .svg or decodes a .png/.webp/.jpg file from the mod folder into a square texture.
+static func _tex_from_file(p: String, size: int = 256) -> Texture2D:
+    if p.to_lower().ends_with(".svg"):
+        return _tex_from_svg(FileAccess.get_file_as_string(p), size)
+    var img := Image.new()
+    if img.load(ProjectSettings.globalize_path(p)) != OK:
+        return null
+    img.resize(size, size, Image.INTERPOLATE_BILINEAR)
+    return ImageTexture.create_from_image(img)
+
+## Per-entry "icon" file (relative to the mod folder), cached per mod; falls back to the mod icon.
+static func _icon_for(dir_path: String, entry: Dictionary, fallback: Texture2D, cache: Dictionary) -> Texture2D:
+    var rel := str(entry.get("icon", ""))
+    if rel == "":
+        return fallback
+    if cache.has(rel):
+        var hit = cache[rel]
+        return hit if hit != null else fallback
+    var tex: Texture2D = null
+    var p := dir_path.path_join(rel)
+    if FileAccess.file_exists(p):
+        tex = _tex_from_file(p)
+        if tex == null:
+            ERRORS.append("%s: could not read icon %s" % [dir_path.get_file(), rel])
+    else:
+        ERRORS.append("%s: icon file not found: %s" % [dir_path.get_file(), rel])
+    cache[rel] = tex
+    return tex if tex != null else fallback
 
 static func _num(d: Dictionary, k: String, def: float) -> float:
     return float(d.get(k, def))
@@ -73,32 +104,38 @@ static func _load_file(dir_path: String, fname: String, seen: Dictionary, loaded
     loaded["mods"] = int(loaded["mods"]) + 1
     var icon_tex: Texture2D = folder_icon
     var irel := str(mod.get("icon", ""))
-    if irel != "" and FileAccess.file_exists(dir_path.path_join(irel)):
-        icon_tex = _tex_from_svg(FileAccess.get_file_as_string(dir_path.path_join(irel)))
+    if irel != "":
+        if FileAccess.file_exists(dir_path.path_join(irel)):
+            icon_tex = _tex_from_file(dir_path.path_join(irel))
+        else:
+            ERRORS.append("%s: icon file not found: %s" % [dir_path.get_file(), irel])
     var mod_name := str(mod.get("name", mid))
+    var author := str(mod.get("author", ""))
+    var credit := mod_name if author == "" else "%s by %s" % [mod_name, author]
+    var icon_cache := {}
     var before := {}
     for k in ["heroes", "enemies", "bosses", "weapons", "trinkets", "stages"]:
         before[k] = int(loaded[k])
     # weapons + trinkets first so modded heroes can start with them; stages last so they can use modded bosses
     for w in mod.get("weapons", []):
         if typeof(w) == TYPE_DICTIONARY:
-            _add_weapon(w, mod_name, icon_tex, loaded)
+            _add_weapon(w, credit, _icon_for(dir_path, w, icon_tex, icon_cache), loaded)
     for t in mod.get("trinkets", []):
         if typeof(t) == TYPE_DICTIONARY:
-            _add_trinket(t, mod_name, icon_tex, loaded)
+            _add_trinket(t, credit, _icon_for(dir_path, t, icon_tex, icon_cache), loaded)
     for h in mod.get("heroes", []):
         if typeof(h) == TYPE_DICTIONARY:
-            _add_hero(h, mod_name, icon_tex, loaded)
+            _add_hero(h, credit, _icon_for(dir_path, h, icon_tex, icon_cache), loaded)
     for e in mod.get("enemies", []):
         if typeof(e) == TYPE_DICTIONARY:
-            _add_enemy(e, mod_name, icon_tex, loaded)
+            _add_enemy(e, credit, _icon_for(dir_path, e, icon_tex, icon_cache), loaded)
     for b in mod.get("bosses", []):
         if typeof(b) == TYPE_DICTIONARY:
-            _add_boss(b, mod_name, icon_tex, loaded)
+            _add_boss(b, credit, _icon_for(dir_path, b, icon_tex, icon_cache), loaded)
     for s in mod.get("stages", []):
         if typeof(s) == TYPE_DICTIONARY:
-            _add_stage(s, mod_name, loaded)
-    var info := {"id": mid, "name": mod_name}
+            _add_stage(s, credit, loaded)
+    var info := {"id": mid, "name": mod_name, "author": author}
     for k in ["heroes", "enemies", "bosses", "weapons", "trinkets", "stages"]:
         info[k] = int(loaded[k]) - int(before[k])
     MOD_INFO.append(info)

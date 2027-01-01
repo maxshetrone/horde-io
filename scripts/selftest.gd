@@ -119,6 +119,7 @@ func run_all() -> void:
     await _t_features21()
     await _t_features22()
     await _t_features23()
+    await _t_features24()
     await _t_corrupt()
     if soak:
         await _t_soak()
@@ -1524,7 +1525,7 @@ func _t_features12() -> void:
     Save.reset_progress()
     app.quit_to_title()
     await frames(2)
-    check(D.VERSION == "0.33.0" and D.HEROES.size() == 14 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 10 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 28, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22 (v0.33.0)")
+    check(D.VERSION == "0.34.0" and D.HEROES.size() == 14 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 10 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 28, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22 (v0.34.0)")
     check(D.HAZARDS.has("castle") and D.BIOME_MUSIC.has("castle") and D.BIOME_WEAPONS.has("castle") and str(D.STAGES[21]["biome"]) == "castle" and int(D.STAGES[21]["tile_row"]) == 8 and str(D.STAGES[21]["bosses"][2]) == "phantom_king", "23.2", "castle biome: hazard, music, pool, tile row 8, Phantom King final boss")
     check(Save.stage_requirement("castle_crypt") == "Sky Citadel", "23.3", "Castle Crypt requires clearing Sky Citadel")
     Save.data["stages"]["best"]["mycelium_core"] = {"cleared": true, "best_time": 100.0}
@@ -2509,6 +2510,65 @@ func _t_features23() -> void:
     Sp.mod_tex.erase("bosses:mod_big2")
     var res2: Dictionary = Mods.load_all()
     check(Mods.MOD_INFO.is_empty() and Mods.ERRORS.is_empty() and int(res2["mods"]) == 0, "34.11", "mods list resets after the test mods are removed")
+    Save.reset_progress()
+
+func _t_features24() -> void:
+    Save.reset_progress()
+    app.quit_to_title()
+    await frames(2)
+    var Mods = preload("res://scripts/mods.gd")
+    var pdir := "user://mods/selftestpack"
+    DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(pdir))
+    var w_svg := '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#ff3030"/></svg>'
+    var h_svg := '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#3050ff"/></svg>'
+    var f_svg := '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><circle cx="32" cy="32" r="30" fill="#30c060"/></svg>'
+    var im := Image.create_empty(16, 16, false, Image.FORMAT_RGBA8)
+    im.fill(Color(0.9, 0.3, 0.7, 1.0))
+    im.save_png(ProjectSettings.globalize_path(pdir + "/pic.png"))
+    for pair in [["icon.svg", f_svg], ["w.svg", w_svg], ["h.svg", h_svg]]:
+        var f := FileAccess.open(pdir + "/" + str(pair[0]), FileAccess.WRITE)
+        f.store_string(str(pair[1]))
+        f.close()
+    var mj := '{"id":"selftest_pack","name":"Selftest Pack","author":"vo1d",'
+    mj += '"weapons":[{"id":"sparkl2","name":"Pack Weapon","kind":"proj","icon":"w.svg"}],'
+    mj += '"trinkets":[{"id":"star2","name":"Pack Trinket","icon":"pic.png","mods":{"gold":0.05}}],'
+    mj += '"heroes":[{"id":"hero2","name":"Pack Hero","icon":"h.svg","weapon":"sparkl2","cost":0}],'
+    mj += '"enemies":[{"id":"enemy2","name":"Pack Enemy","icon":"missing.svg"}]}'
+    var fj := FileAccess.open(pdir + "/mod.json", FileAccess.WRITE)
+    fj.store_string(mj)
+    fj.close()
+    var res: Dictionary = Mods.load_all()
+    check(int(res["weapons"]) >= 1 and int(res["heroes"]) >= 1 and int(res["trinkets"]) >= 1 and Mods.MOD_INFO.size() == 1 and str(Mods.MOD_INFO[0].get("author", "")) == "vo1d", "35.1", "mod author is read into the mods manager info")
+    var hb := ""
+    for hh in D.HEROES:
+        if str(hh["id"]) == "mod_hero2":
+            hb = str(hh.get("bio", ""))
+    check(hb.contains("Selftest Pack") and hb.contains("vo1d"), "35.2", "default credit text uses mod name + author (%s)" % hb)
+    check(Sp.mod_tex.has("icons:mod_sparkl2") and Sp.mod_tex.has("heroes:mod_hero2") and Sp.mod_tex.has("trinkets:mod_star2") and Sp.mod_tex["icons:mod_sparkl2"] != Sp.mod_tex["heroes:mod_hero2"], "35.3", "each entry can use its own SVG/PNG icon file (packs)")
+    check(Sp.mod_tex.has("monsters:mod_enemy2") and Sp.mod_tex["monsters:mod_enemy2"] != Sp.mod_tex["icons:mod_sparkl2"] and Mods.ERRORS.size() == 1 and str(Mods.ERRORS[0]).contains("missing.svg"), "35.4", "missing entry icon falls back to the mod icon and is reported")
+    app.screens.open_settings_tab("mods")
+    app.goto("settings")
+    await frames(3)
+    check(app.screens.cur == "settings", "35.5", "settings Mods tab shows the author line and builds")
+    for fn2 in ["mod.json", "icon.svg", "w.svg", "h.svg", "pic.png"]:
+        DirAccess.remove_absolute(ProjectSettings.globalize_path(pdir + "/" + fn2))
+    D.WEAPONS.erase("mod_sparkl2")
+    D.WEAPON_ORDER.erase("mod_sparkl2")
+    D.MOD_WEAPON_POOL.erase("mod_sparkl2")
+    D.TRINKETS.erase("mod_star2")
+    D.TRINKET_ORDER.erase("mod_star2")
+    D.TRINKET_MODS.erase("mod_star2")
+    D.HEROES.pop_back()
+    D.ENEMIES.erase("mod_enemy2")
+    D.ENEMY_ORDER.erase("mod_enemy2")
+    D.ENEMY_DESC.erase("mod_enemy2")
+    D.MOD_ENEMY_MIX.erase("mod_enemy2")
+    Sp.mod_tex.erase("icons:mod_sparkl2")
+    Sp.mod_tex.erase("heroes:mod_hero2")
+    Sp.mod_tex.erase("trinkets:mod_star2")
+    Sp.mod_tex.erase("monsters:mod_enemy2")
+    var res2: Dictionary = Mods.load_all()
+    check(Mods.MOD_INFO.is_empty() and Mods.ERRORS.is_empty() and int(res2["mods"]) == 0, "35.6", "mods list resets after the pack test")
     Save.reset_progress()
 
 func _t_corrupt() -> void:

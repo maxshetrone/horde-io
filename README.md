@@ -82,6 +82,8 @@ With the offline cheats panel (~) you can see the ending in about an hour.
   mode**, **low-effects mode**, **key rebinding** (Settings ▸ Keys), text scaling, colorblind palette,
   reduce-flashing mode, hint toggle, fullscreen (F11 on desktop, FULLSCREEN button in the browser build), auto-pause on focus loss
   and clipboard **save export/import** (Settings ▸ Data).
+- **New in v0.34:** **mod packs** - every mod entry can use its own SVG/PNG icon file (`"icon": "art.svg"`),
+  plus a top-level `"author"` shown in Settings > Mods; the example mod is now a mini pack.
 - **New in v0.33:** **Modding v2** - mods can add **weapons** (13 behaviour kinds), **trinkets** (stat mods)
   and **stages** (biomes, bosses, spawn mix) on top of heroes/enemies/bosses; new **Settings > Mods** manager
   (what each mod adds, broken-JSON report, Open Mods Folder); rewritten `mods/README.md` + bigger example mod.

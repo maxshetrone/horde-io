@@ -4,6 +4,22 @@ All notable changes to Horde!.io are documented here.
 The version format is **v[major].[minor].[patch]** (current version lives in `scripts/data.gd` → `VERSION`,
 `project.godot` → `config/version`, and is shown on the title screen and Settings ▸ Data).
 
+## v0.34.0 - Mod packs: multiple SVG/PNG icons per mod + mod author
+
+- **Per-entry icon files (packs):** weapons, trinkets, heroes, enemies and bosses in mod.json can each set
+  `"icon": "file.svg"` (relative to the mod folder) - put as many SVG files as you want in the folder to make
+  a real content pack. PNG / WEBP / JPG icons also work now (decoded and resized to 256x256).
+  Lookup order: entry `icon` -> top-level `"icon"` in mod.json -> folder `icon.svg` / `icon.png`.
+  A missing or unreadable icon file is reported under Settings > Mods and falls back to the mod icon
+  (the pack still loads).
+- **Mod author:** new top-level `"author"` field - shown in Settings > Mods ("Name  by author  (id)") and used
+  in default credit lines ("Added by mod: My Mod by yourname").
+- Example mod is now a mini pack: `author: vo1d`, weapon Sparkler with `sparkler.svg`, trinket Lucky Star with
+  `star.svg`, hero/stage using the folder `icon.svg`. Guide (`mods/README.md`) updated with the new
+  "Icons + packs" section.
+- Selftest 35.1-35.6 (397 checks): author in mods info + credit text, per-entry SVG and PNG icons are distinct
+  textures, missing icon falls back + is reported, Mods tab builds with the author line, cleanup.
+
 ## v0.33.0 - Modding v2: weapons, trinkets and stages + a Mods manager
 
 - **`weapons` in mod.json**: pick a behaviour `kind` (`proj`, `chain`, `slam`, `lob`, `bee`, `boomerang`,

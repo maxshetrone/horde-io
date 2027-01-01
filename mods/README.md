@@ -9,10 +9,12 @@ HordeIO.exe
 HordeIO.pck
 mods/
   example_mod/
-    icon.svg        <- your art (square, simple SVG)
+    icon.svg        <- default icon for everything the mod adds (square, simple SVG)
+    sparkler.svg    <- optional per-entry icons; many files = a pack
+    star.svg
     mod.json        <- rename mod.json.example -> mod.json to enable the example
   my_mod/
-    icon.svg
+    icon.svg        <- (or icon.png)
     mod.json
 ```
 
@@ -22,8 +24,9 @@ mods/
 {
   "id": "my_mod",
   "name": "My Mod",
+  "author": "yourname",
   "weapons": [
-    { "id": "sparkler", "name": "Sparkler", "kind": "proj", "color": "ffd23f",
+    { "id": "sparkler", "name": "Sparkler", "kind": "proj", "color": "ffd23f", "icon": "sparkler.svg",
       "desc": "Fast bouncing sparks.", "up": "+damage every level",
       "base": { "dmg": 14, "cd": 0.45, "count": 1, "speed": 700, "range": 520, "pierce": 1, "size": 0.5, "cell": "gem_blue" },
       "per": { "dmg": 3, "cd": -0.02 }, "mile": { "4": { "count": 1 } } }
@@ -51,7 +54,8 @@ mods/
 Every section is optional; include only what you want. **All modded ids get a `mod_` prefix** internally
 (`sparkler` becomes `mod_sparkler`) so they never clash with built-in content. Sections load in this order:
 weapons, trinkets, heroes, enemies, bosses, stages - so a hero can start with a modded weapon and a stage can
-use a modded boss from the same file. Your `icon.svg` becomes the icon/portrait for everything you add.
+use a modded boss from the same file. `"author"` is your name/handle: it shows in Settings > Mods and in
+default credit lines ("Added by mod: My Mod by yourname"). Icons + packs: see below.
 
 ### Weapons
 `kind` picks the behaviour (default `proj`): `proj` (shots), `chain` (lightning jumps), `slam` (ground AoE),
@@ -97,10 +101,14 @@ A modded boss replaces the final boss of each stage while installed (and shows u
 Fields: `name, hp, speed, dmg, r, scale, xp, coins`. Optional `patterns` array of
 `{ "t": "ring|fan|slam|rain|charge|summon|burrow|gust", ... , "cd": 3.0, "phase": 1 }`.
 
-### Icons (`icon.svg`)
-One square SVG in the mod folder (or `"icon": "my_icon.svg"` at the top level of mod.json) is rasterized
-in-game for everything your mod adds. Keep it in a square, cartoon style with dark outlines - see
-`assets/sprites/` for the look.
+### Icons + packs (SVG / PNG)
+Add one square `icon.svg` (or `icon.png`) to the mod folder and it becomes the icon/portrait for everything
+the mod adds. To build a **pack** with different art per item, drop as many SVG (or PNG / WEBP / JPG) files
+in the folder as you like and point each entry at its own file: `"icon": "sparkler.svg"` in a weapon, hero,
+enemy, boss or trinket entry (path relative to the mod folder). Lookup order: entry `icon` -> top-level
+`"icon"` in mod.json -> folder `icon.svg` / `icon.png`. A missing or unreadable file is listed as a problem
+in Settings > Mods and falls back to the mod icon, so the pack still loads. Keep the art square, cartoon
+style with dark outlines - see `assets/sprites/` for the look. Icons are rasterized at 256x256.
 
 ## Where mods are loaded from (desktop builds)
 1. `<folder with HordeIO.exe or HordeIO.x86_64>/mods/`

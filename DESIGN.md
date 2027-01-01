@@ -170,6 +170,21 @@ cloud_puff / sky_balloon / wind_vane / kite_stack and the THUNDER TROUBLE! bolt-
 boss is the new Kite Drake. Unlock is purely coin-gated. Once Mycelium Core is cleared, every stage's card gains an
 ASC picker (see below).
 
+## v0.34.0 - mod packs: per-entry icons + author (log 35.x)
+
+- mods.gd: `_tex_from_file(p)` rasterizes .svg or decodes raster images (Image.load on the globalized path,
+  resized 256) -> PNG/WEBP/JPG mod icons work; folder default is icon.svg or icon.png. `_icon_for(dir, entry,
+  fallback, cache)` resolves an entry's `"icon"` relative to the mod folder (per-mod cache, one texture per
+  file); missing file -> ERRORS "mod: icon file not found: x.svg" + fallback; unreadable -> "could not read
+  icon". `_load_file` builds `author` / `credit` (name or "name by author"), passes credit to _add_* (default
+  descs read "Added by mod: <name> by <author>"), stores "author" in MOD_INFO, and passes the per-entry icon
+  to each _add_* call. Top-level `"icon"` now also uses _tex_from_file and reports a missing file.
+- screens.gd Mods tab: title line "Name  by author  (id)".
+- example_mod: sparkler.svg + star.svg added, mod.json.example has "author": "vo1d" and per-entry "icon"s.
+- Selftest `_t_features24` (35.1-35.6, total 397): pack mod with icon.svg folder default + w.svg/h.svg/pic.png
+  per-entry icons + a missing.svg; checks author info, credit bio, distinct icon textures, fallback + ERRORS,
+  Mods tab, cleanup. v0.34.0.
+
 ## v0.33.0 - modding v2: weapons, trinkets, stages + Mods manager (log 34.x)
 
 - data.gd: WEAPON_ORDER, WEAPONS, STAGES, TRINKET_ORDER, TRINKETS, TRINKET_PASSIVE became `static var` (const
