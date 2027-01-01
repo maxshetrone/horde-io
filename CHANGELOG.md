@@ -4,6 +4,22 @@ All notable changes to Horde!.io are documented here.
 The version format is **v[major].[minor].[patch]** (current version lives in `scripts/data.gd` → `VERSION`,
 `project.godot` → `config/version`, and is shown on the title screen and Settings ▸ Data).
 
+## v0.30.0 - Content pack: weapons 25-28, heroes 13-14, Moon biome + boss #10 + stages 26-28, enemies 15-16
+
+- **4 new weapons** (28 total, 84 evo modes): **Boomerang** (Cyclone Return / Twin Boomerang), **Spike Flail**
+  (Iron Wrecker / Wide Flail), **Spirit Totem** (Ancestor Storm / Spirit Lance) and **Prism Wand** (Prism
+  Cannon / Prism Nova) - each with its own pair of icons.
+- **4 new fusions** (16 total): Flail Storm, Spirit Guide, Prism Wheel and Totem Quake.
+- **2 new heroes** with brand-new ultimates: **Astra** (Meteor Rain - calls 10 meteors down around you; slow
+  aura + 15% XP) and **Quartz** (Prism Blast - a piercing cross of light; crit build, starts with the Prism Wand).
+- **Biome #11: Moon** + stages 26-28 after Sugar Spire (**Crater Cove**, **Starfield Ridge**, **Eclipse Core**):
+  new moon tiles + 4 moon props, the SHOOTING STARS! hazard, a new music variant, a new weapon pool and
+  **boss #10: the Star Devourer** (meteor rain / fan / spark summons / void rings / slam / charge) as Eclipse
+  Core's final boss. Clearing the last stage also triggers the ending scene.
+- **2 new enemies**: the **Ghoul** (tough moon husk) and the **Spark** (zigzagging wisp).
+- **3 new achievements** (65 total): Moonwalker, Ridge Runner, Eclipse Breaker.
+- Items screen now shows an "Equipped: <item> Lv N" compare hint on items sharing a slot with an equipped one.
+
 ## v0.29.0 - Easy modding, relic synergies + reroll, NG+, speedrun mode, weekly quests, Overdrive events, turtle pet, save profiles
 
 - **Easy Modding**: drop a folder with `mod.json` (+ `icon.svg`) into `mods/` next to the game to add heroes,

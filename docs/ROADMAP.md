@@ -4,6 +4,9 @@ Planned batches for the game, newest first. Shipped versions are logged in `CHAN
 
 ## Shipped
 
+- **v0.30.0** - content pack: weapons 25-28 (Boomerang, Spike Flail, Spirit Totem, Prism Wand) + 4 fusions,
+  heroes 13-14 (Astra - Meteor Rain; Quartz - Prism Blast), Moon biome + stages 26-28 (Crater Cove, Starfield
+  Ridge, Eclipse Core), boss #10 Star Devourer, enemies Ghoul + Spark, 3 achievements (65 total).
 - **v0.29.0** - Easy modding (`mods/<name>/mod.json` + `icon.svg` adds heroes/enemies/bosses; separate
   `HordeIO.pck`; `mods/` folder + guide + example), relic synergies + reroll, NG+ "Second Serving", speedrun
   mode (splits + PB), weekly quest board, Overdrive events + score tiers, pet #7 Tiny Turtle, 3 save profiles +
@@ -11,14 +14,6 @@ Planned batches for the game, newest first. Shipped versions are logged in `CHAN
 - **v0.28.x** - visual pass (pet/relic/trinket art, Upgrades > Pets tab), hero #12 Lumen, the ending +
   Sugarpocalypse Crown, reset career/all, performance patch (HiDPI off, coalesced saves, adaptive FX),
   faster progression (coin income x2.5, ~20-25h to finish), 4th item star.
-
-## v0.30.0 - Content pack
-
-- Weapons #25-28 + 4 new fusions (boomerang, flail, totem, prism - reuse existing weapon kinds).
-- Heroes #13-14 with two new ultimates (meteor rain + cross beam).
-- Biome #11 (Moon) + boss #10 + stages 26-28 (after Sugar Spire) + 3 achievements.
-- Enemies #15-16 (new monster cells).
-- Update all content counts in docs + tests.
 
 ## v0.31.0 - Meta / Accessibility
 

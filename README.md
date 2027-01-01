@@ -47,18 +47,18 @@ With the offline cheats panel (~) you can see the ending in about an hour.
 
 ### Feature highlights
 
-- **12 heroes** — each with a unique trait, a signature ultimate and unlockable skins (plus hero mastery).
-- **24 weapons × 3 modes = 72 weapon builds** — every weapon has a primary **EVOLVE** path and an
+- **14 heroes** — each with a unique trait, a signature ultimate and unlockable skins (plus hero mastery).
+- **28 weapons × 3 modes = 84 weapon builds** — every weapon has a primary **EVOLVE** path and an
   alternate **MUTATE** path (weapon Lv 5 + its paired passive at max Lv). Plus **OVERCHARGE** stacks for
-  fully evolved weapons and **12 weapon FUSIONS** that combine two evolved weapons into tier-3 hybrids —
+  fully evolved weapons and **16 weapon FUSIONS** that combine two evolved weapons into tier-3 hybrids —
   every weapon sits in at least one recipe (Storm Pipe, Lava Breaker, Gumball Hurricane, Petal Cyclone,
   Frostfire Field, Black Moon, Ricochet Top, Toy Fortress, Honey Bombard, Scald Geyser, Thunder Comet,
-  Storm Blades).
+  Storm Blades, Flail Storm, Spirit Guide, Prism Wheel, Totem Quake).
 - **16 passives**, 6 weapon + 6 passive slots, level-up card picker with rerolls and a once-per-run banish.
-- **14 enemy types** (swarmers, shooters, splitters, bombers, healers, tanks, fleeing coin goblins, summoners,
-  lungers, barrier-projecting **Wardens**…), random **elite affixes**, hordes, ambushes and **9 three-phase
+- **16 enemy types** (swarmers, shooters, splitters, bombers, healers, tanks, fleeing coin goblins, summoners,
+  lungers, barrier-projecting **Wardens**, moon **Ghouls** and **Sparks**…), random **elite affixes**, hordes, ambushes and **10 three-phase
   bosses** with kill-driven mini-boss → final-boss rosters.
-- **25 stages across 10 biomes** (grass, street, sand, snow, lava, marsh, toy, sky, castle, candy) unlocked by
+- **28 stages across 11 biomes** (grass, street, sand, snow, lava, marsh, toy, sky, castle, candy, moon) unlocked by
   **chapter progression** — clear a stage to unlock the next one. Per-biome hazards, breakable props, tinted
   remix variants, **medals** (Bronze / Silver / Gold), and **Ascension 0–15** (11–15 change the rules:
   no hearts, armoured hordes, no revives, cursed starts, a rising speed ramp).
@@ -72,7 +72,7 @@ With the offline cheats panel (~) you can see the ending in about an hour.
   real procs at 4 pieces, **11 trinkets** (10 from chests/achievements + the ending Crown; duplicates upgrade
   them to Lv 3), **7 companion pets with level-scaling abilities**, chests + a
   daily traveling merchant, a **daily gift** on the title screen, **lifetime-kill milestone chests**
-  (every 500 kills), daily missions, weekly contracts and **62 achievements** with a Compendium, stats and
+  (every 500 kills), daily missions, weekly contracts and **65 achievements** with a Compendium, stats and
   records tabs.
 - **Run variety:** start-of-run boons, optional mutators, weapon charms, evolution augments and cut-ins,
   **in-run bounties** (2 random mini-objectives per run paying bonus coins), **4 blood pacts**
@@ -82,6 +82,11 @@ With the offline cheats panel (~) you can see the ending in about an hour.
   mode**, **low-effects mode**, **key rebinding** (Settings ▸ Keys), text scaling, colorblind palette,
   reduce-flashing mode, hint toggle, fullscreen (F11 or the title-screen button), auto-pause on focus loss
   and clipboard **save export/import** (Settings ▸ Data).
+- **New in v0.30:** **4 new weapons** (Boomerang, Spike Flail, Spirit Totem, Prism Wand) + **4 new fusions**
+  (Flail Storm, Spirit Guide, Prism Wheel, Totem Quake); **heroes #13-14** — **Astra** (Meteor Rain ultimate)
+  and **Quartz** (Prism Blast cross-beam); **biome #11: Moon** with stages 26-28 (Crater Cove, Starfield Ridge,
+  Eclipse Core), moon tiles/props, the SHOOTING STARS! hazard and **boss #10 the Star Devourer**; **2 new
+  enemies** (Ghoul, Spark); 3 new achievements (65 total) and an "Equipped:" compare hint on the Items screen.
 - **New in v0.29:** **Easy Modding** (drop a `mod.json` + `icon.svg` into the `mods/` folder to add heroes,
   enemies and bosses - see [mods/README.md](mods/README.md)), separate `HordeIO.pck`, **relic synergies +
   reroll**, **NG+ "Second Serving"**, a **Speedrun mode** with boss splits, a **Weekly Quest Board**,

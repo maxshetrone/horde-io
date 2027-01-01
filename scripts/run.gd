@@ -951,6 +951,28 @@ func try_ult() -> bool:
 		"dome":
 			add_zone(player.x, player.y - 8.0, rad, dmg * 0.45, float(ud.get("dur", 6.0)), 0.05, 0.0, float(ud.get("slow", 0.5)), 0.5, "shockwave_ring", Color("fff2a8"))
 			Audio.play("freeze", -5.0)
+		"rain":
+			var rn := int(ud.get("n", 10.0))
+			for k in rn:
+				var ring_a := rng.randf() * TAU
+				var rr2 := rad * sqrt(rng.randf())
+				var rmx: float = player.x + cos(ring_a) * rr2
+				var rmy: float = player.y + sin(ring_a) * rr2
+				fx.warn(rmx, rmy, 70.0, 0.6, Color("bfe8ff"))
+				add_zone(rmx, rmy, 70.0, 0.0, 0.25, 0.6, dmg * 0.8, 0.0, 0.0, "meteor", Color("bfe8ff"), 0.0, 0.0, 0.0, 0.0, 0.0)
+			Audio.play("pew_big", -4.0, 0.7)
+		"beam":
+			var blen := rad
+			fx.line(Vector2(player.x - blen, player.y - 8.0), Vector2(player.x + blen, player.y - 8.0), Color("b8f2ff"), 0.35, 26.0)
+			fx.line(Vector2(player.x, player.y - 8.0 - blen), Vector2(player.x, player.y - 8.0 + blen), Color("b8f2ff"), 0.35, 26.0)
+			var bi := ecount - 1
+			while bi >= 0:
+				var bdx: float = ex[bi] - player.x
+				var bdy: float = ey[bi] - (player.y - 8.0)
+				if (absf(bdx) < 64.0 and absf(bdy) < blen) or (absf(bdy) < 64.0 and absf(bdx) < blen):
+					damage_enemy(bi, dmg, false, 0.0, player.x, player.y, 30.0)
+				bi -= 1
+			Audio.play("zap", -2.0)
 		"freeze":
 			_radial_damage(player.x, player.y - 8.0, rad, dmg, 0.0, 1.0, float(ud.get("stun", 2.0)), 0.0, 0.0, false, false)
 		_:
@@ -3500,7 +3522,7 @@ func _finish(win: bool) -> void:
 		"rumble": rumble, "relics": relics_taken.size(), "build": _build_recap(),
 		"ng": ng, "speed_mode": speed_mode, "splits": boss_splits.duplicate(),
 	}
-	if win and not rush and not endless and practice == "" and stage_idx == D.STAGES.size() - 1:
+	if win and not rush and not endless and practice == "" and (stage_idx == D.STAGES.size() - 1 or str(stage["id"]) == "sugar_spire"):
 		rs["ending"] = true
 	if daily and win:
 		rs["daily_claimed"] = Save.claim_daily_challenge()

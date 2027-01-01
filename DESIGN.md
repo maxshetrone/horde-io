@@ -170,6 +170,33 @@ cloud_puff / sky_balloon / wind_vane / kite_stack and the THUNDER TROUBLE! bolt-
 boss is the new Kite Drake. Unlock is purely coin-gated. Once Mycelium Core is cleared, every stage's card gains an
 ASC picker (see below).
 
+## v0.30.0 - content pack (log 31.x)
+
+- WEAPONS 24 -> 28: boomer (boomerang kind), flail (orbit), totem (spray), prism (lob), each with evo+evo2 and
+  8 new icons in a new icons.svg row (cols unchanged, rows implicit by height 1408; names appended after
+  w_spare4). WEAPON_ORDER + BIOME_WEAPONS["moon"].
+- FUSIONS 12 -> 16: flailstorm (orbit), spiritguide (lob), prismwheel (boomerang), totemquake (slam) - every
+  weapon still in at least one recipe.
+- HEROES 12 -> 14: astra (ult mode "rain": `n` meteor warn+zone drops; aura 0.12, xpt 0.15), quartz (ult mode
+  "beam": cross-corridor damage + 2 fx.lines; starts with prism). New try_ult arms "rain"/"beam". heroes.svg
+  cols 14 (6 new pose drawings).
+- BIOME #11 "moon": HAZARDS (bolt SHOOTING STARS!), BIOME_MUSIC [152,-6], BYOME_WEAPONS pool, tile_row 10
+  (tiles.svg row 10: moon_a..d, height 2816), props idx 44-47 (moon_rock/flag_moon/rover/star_crystal).
+- ENEMIES 14 -> 16: ghoul (chase, tanky), spark (zigzag, burst 260); monsters.svg cols 16 (cell 160, new
+  drawings scaled 0.625).
+- BOSS #10 star_devourer (bosses.svg col 9, cell 384): rain/fan/summon spark/ring/slam/charge; final boss of
+  eclipse_core. BOSS_ORDER/BOSSES/BOSS_DESC.
+- STAGES 25 -> 28: crater_cove (22.8, cost 26000), starfield_ridge (24.0, 29000), eclipse_core (25.2, 32000,
+  final boss star_devourer) with tints + mixes including ghoul/spark.
+- ACHIEVEMENTS 62 -> 65: clear_crater_cove / clear_starfield_ridge / clear_eclipse_core.
+- Ending trigger: `stage_idx == STAGES.size()-1 OR stage id == "sugar_spire"` so both the old finale and the
+  new last stage show the ending.
+- Items screen: "Equipped: name Lv N" hint for other items in the same slot (items_eq lookup).
+- Selftest: counts bumped across 2.2/18.23/19.1/22.1/22.13/23.1/24.1/27.24/27.26/28.5/28.14; suite 31.1-31.12
+  (content numbers, weapon icons, fusions+boss, moon stages, sprite cells, achievements, unlock chain,
+  Crater Cove boot on moon tiles, Astra rain ult, Quartz prism start + beam ult, Items screen build). Mod test
+  cleanup (pops modded rows) so later suites see vanilla counts; 30.2 index updated to 14.
+
 ## v0.29.0 - modding + systems batch (log 30.x)
 
 - EASY MODDING: moddable tables in data.gd became `static var` (HEROES, ENEMY_ORDER/ENEMIES/ENEMY_DESC,

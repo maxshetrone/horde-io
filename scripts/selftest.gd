@@ -115,6 +115,7 @@ func run_all() -> void:
     await _t_features17()
     await _t_features18()
     await _t_features19()
+    await _t_features20()
     await _t_corrupt()
     if soak:
         await _t_soak()
@@ -228,7 +229,7 @@ func _t_data() -> void:
     check(bad.is_empty(), "2.1", "data + sprite manifest integrity")
     if not bad.is_empty():
         print("   bad refs: ", bad)
-    check(D.WEAPONS.size() == 24 and D.PASSIVE_ORDER.size() == 16 and D.HEROES.size() == 12 and D.STAGES.size() == 25 and D.ENEMY_ORDER.size() == 14 and D.BOSSES.size() == 9, "2.2", "content counts: 24 weapons (72 evo modes), 16 passives, 12 heroes, 25 stages, 14 enemies, 9 bosses")
+    check(D.WEAPONS.size() == 28 and D.PASSIVE_ORDER.size() == 16 and D.HEROES.size() == 14 and D.STAGES.size() == 28 and D.ENEMY_ORDER.size() == 16 and D.BOSSES.size() == 10, "2.2", "content counts: 28 weapons (84 evo modes), 16 passives, 14 heroes, 28 stages, 16 enemies, 10 bosses")
 
 
 func _t_menus() -> void:
@@ -1320,7 +1321,7 @@ func _t_features7() -> void:
     var cbv: bool = bool(Save.setting("colorblind", false))
     Save.set_setting("colorblind", false)
     check(Save.data["settings"]["recent_seeds"].has("abc123") and cbv, "18.22", "seed history + accessibility toggles store")
-    check(D.BIOME_MUSIC.size() == 10, "18.23", "per-biome music variants defined (10 biomes)")
+    check(D.BIOME_MUSIC.size() == 11, "18.23", "per-biome music variants defined (11 biomes)")
     Save.reset_progress()
 
 func _t_features8() -> void:
@@ -1335,7 +1336,7 @@ func _t_features8() -> void:
     for wid in D.WEAPON_ORDER:
         if not cov.has(wid):
             all_cov = false
-    check(D.WEAPONS.size() == 24 and all_cov and D.BIOME_WEAPONS.size() == 10, "19.1", "24 weapons; every weapon offered in at least one biome pool (10 pools)")
+    check(D.WEAPONS.size() == 28 and all_cov and D.BIOME_WEAPONS.size() == 11, "19.1", "28 weapons; every weapon offered in at least one biome pool (11 pools)")
     app.start_run()
     await frames(6)
     var run = app.run
@@ -1442,7 +1443,7 @@ func _t_features11() -> void:
     for wid in D.WEAPON_ORDER:
         if not cov.has(wid):
             all_cov = false
-    check(D.WEAPONS.size() == 24 and all_cov and D.BIOME_WEAPONS.size() == 10 and D.ENEMY_ORDER.size() == 14 and D.BOSSES.size() == 9 and D.STAGES.size() == 25 and D.HAZARDS.has("sky") and D.BIOME_MUSIC.has("sky") and D.HAZARDS.has("castle") and D.HAZARDS.has("candy"), "22.1", "content v5: 24 weapons (72 modes), 10 pools, 14 enemies, 9 bosses, 25 stages, sky + castle + candy biomes")
+    check(D.WEAPONS.size() == 28 and all_cov and D.BIOME_WEAPONS.size() == 11 and D.ENEMY_ORDER.size() == 16 and D.BOSSES.size() == 10 and D.STAGES.size() == 28 and D.HAZARDS.has("sky") and D.BIOME_MUSIC.has("sky") and D.HAZARDS.has("castle") and D.HAZARDS.has("candy") and D.HAZARDS.has("moon"), "22.1", "content v6: 28 weapons (84 modes), 11 pools, 16 enemies, 10 bosses, 28 stages, moon biome")
     Save.data["stages"]["best"]["mycelium_core"] = {"cleared": true, "best_time": 100.0}
     check(D.ASC_MAX == 15 and D.ASC_TEXT.size() == 15 and Save.asc_max_avail() == 5 and Save.asc_unlocked(), "22.2", "ascension 6-15 exists but is gated behind Sky Citadel / Throne of Shadows (cap %d)" % Save.asc_max_avail())
     for k in 4:
@@ -1506,7 +1507,7 @@ func _t_features11() -> void:
     var run2 = app.run
     run2.hazard_t = 9999.0
     check(str(run2.stage["biome"]) == "sky" and run2.hazard_kind == "bolt" and run2.weapon_pool.has("kite") and run2.weapon_pool.has("pinwheel") and run2.weapon_pool.has("tea") and int(run2.world.tile_names[0]) == 28, "22.12", "sky stage: bolt hazard, sky weapon pool, tile row 7 (first tile %d)" % int(run2.world.tile_names[0]))
-    check(D.ACH_ORDER.size() == 62 and D.ACHIEVEMENTS.has("clear_sky_citadel") and D.ACHIEVEMENTS.has("asc_10") and D.ACH_ORDER.has("asc_10") and D.ACHIEVEMENTS.has("clear_throne_shadows") and D.ACHIEVEMENTS.has("clear_sugar_spire"), "22.13", "62 achievements incl. sky + castle + candy clears + Asc 10")
+    check(D.ACH_ORDER.size() == 65 and D.ACHIEVEMENTS.has("clear_sky_citadel") and D.ACHIEVEMENTS.has("asc_10") and D.ACH_ORDER.has("asc_10") and D.ACHIEVEMENTS.has("clear_throne_shadows") and D.ACHIEVEMENTS.has("clear_sugar_spire"), "22.13", "65 achievements incl. sky + castle + candy + moon clears + Asc 10")
     app.quit_to_title()
     await frames(2)
     Save.reset_progress()
@@ -1516,7 +1517,7 @@ func _t_features12() -> void:
     Save.reset_progress()
     app.quit_to_title()
     await frames(2)
-    check(D.VERSION == "0.29.0" and D.HEROES.size() == 12 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 9 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 25, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22 (v0.28.1)")
+    check(D.VERSION == "0.30.0" and D.HEROES.size() == 14 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 10 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 28, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22 (v0.30.0)")
     check(D.HAZARDS.has("castle") and D.BIOME_MUSIC.has("castle") and D.BIOME_WEAPONS.has("castle") and str(D.STAGES[21]["biome"]) == "castle" and int(D.STAGES[21]["tile_row"]) == 8 and str(D.STAGES[21]["bosses"][2]) == "phantom_king", "23.2", "castle biome: hazard, music, pool, tile row 8, Phantom King final boss")
     check(Save.stage_requirement("castle_crypt") == "Sky Citadel", "23.3", "Castle Crypt requires clearing Sky Citadel")
     Save.data["stages"]["best"]["mycelium_core"] = {"cleared": true, "best_time": 100.0}
@@ -1674,7 +1675,7 @@ func _t_features13() -> void:
     for wid in D.WEAPON_ORDER:
         if not fcov.has(wid):
             all_f = false
-    check(D.FUSION_ORDER.size() == 12 and all_f and D.ENEMY_ORDER.has("warden") and D.ACH_ORDER.size() == 62 and D.ACHIEVEMENTS.has("fusion_master") and D.ACHIEVEMENTS.has("pact_bearer") and D.ACHIEVEMENTS.has("asc_15") and D.ACHIEVEMENTS.has("sandbox"), "24.1", "12 fusions (every weapon in one), Warden enemy, 62 achievements incl. new-system ones")
+    check(D.FUSION_ORDER.size() == 16 and all_f and D.ENEMY_ORDER.has("warden") and D.ACH_ORDER.size() == 65 and D.ACHIEVEMENTS.has("fusion_master") and D.ACHIEVEMENTS.has("pact_bearer") and D.ACHIEVEMENTS.has("asc_15") and D.ACHIEVEMENTS.has("sandbox"), "24.1", "16 fusions (every weapon in one), Warden enemy, 65 achievements incl. new-system ones")
     check(Save.defaults()["stats"].has("fusions") and Save.defaults()["stats"].has("pacts_max") and Save.defaults()["stats"].has("sandbox_runs") and Save.defaults()["settings"].has("left_handed") and Save.defaults()["settings"].has("low_fx"), "24.2", "new save keys: fusions/pacts_max/sandbox_runs + left_handed/low_fx settings")
     app.start_run({"no_boon": true, "stage": "clover_park", "mutators": [], "asc": 0, "medal": 0})
     await frames(6)
@@ -1970,9 +1971,9 @@ func _t_features16() -> void:
     app.screens._chest_pop("wood")
     check(app.screens.cur == "chests", "27.23", "chest opening animation hook is callable + safe")
     Save.reset_progress()
-    check(D.STAGES.size() == 25 and D.BOSSES.size() == 9 and D.HAZARDS.has("candy") and D.BIOME_MUSIC.has("candy") and D.BIOME_WEAPONS.has("candy") and str(D.STAGES[24]["id"]) == "sugar_spire" and str(D.STAGES[24]["bosses"][2]) == "cupcake_colossus", "27.24", "candy biome: stages 23-25 + boss 9 Cupcake Colossus")
+    check(D.STAGES.size() == 28 and D.BOSSES.size() == 10 and D.HAZARDS.has("candy") and D.BIOME_MUSIC.has("candy") and D.BIOME_WEAPONS.has("candy") and str(D.STAGES[24]["id"]) == "sugar_spire" and str(D.STAGES[24]["bosses"][2]) == "cupcake_colossus", "27.24", "candy biome: stages 23-25 + boss 9 Cupcake Colossus")
     check(Sp.cell_index("bosses", "cupcake") == 8 and Sp.cell_region("bosses", 8).size == Vector2(384.0, 384.0) and Sp.cell_index("tiles", "candy_a") == 36 and Sp.cell_region("tiles", 36).size == Vector2(256.0, 256.0) and Sp.cell_index("props", "lollipop") == 40, "27.25", "candy art: boss col 8, tile row 9, 4 candy props")
-    check(D.ACH_ORDER.size() == 62 and D.ACHIEVEMENTS.has("clear_sugar_spire") and D.ACHIEVEMENTS.has("clear_gumdrop_gulch"), "27.26", "62 achievements incl. 3 candy stage clears")
+    check(D.ACH_ORDER.size() == 65 and D.ACHIEVEMENTS.has("clear_sugar_spire") and D.ACHIEVEMENTS.has("clear_gumdrop_gulch"), "27.26", "65 achievements incl. 3 candy stage clears")
     var lock_ok: bool = Save.stage_requirement("gumdrop_gulch") == "Throne of Shadows" and not Save.stage_unlocked("gumdrop_gulch")
     Save.data["stages"]["best"]["throne_of_shadows"] = {"cleared": true, "best_time": 100.0}
     check(lock_ok and Save.stage_unlocked("gumdrop_gulch") and Save.stage_requirement("gumdrop_gulch") == "", "27.27", "Gumdrop Gulch needs Throne of Shadows, then unlocks")
@@ -2019,7 +2020,7 @@ func _t_features17() -> void:
         if Sp.cell_index("pets", str(p)) < 0:
             p_all = false
     check(p_all and D.PET_ORDER.size() == 7, "28.4", "7 dedicated pet sprites in pets.svg")
-    check(D.HEROES.size() == 12 and str(D.HEROES[11]["id"]) == "lumen" and str(D.HEROES[11]["ult"]["mode"]) == "dome" and Sp.cell_index("heroes", "lumen") == 11 and Sp.hero_tex("lumen", 0).region.size == Vector2(192.0, 192.0), "28.5", "hero #12 Lumen: sprite column 12 + dome ultimate")
+    check(D.HEROES.size() == 14 and str(D.HEROES[11]["id"]) == "lumen" and str(D.HEROES[11]["ult"]["mode"]) == "dome" and Sp.cell_index("heroes", "lumen") == 11 and Sp.hero_tex("lumen", 0).region.size == Vector2(192.0, 192.0), "28.5", "hero #12 Lumen: sprite column 12 + dome ultimate")
     app.goto("upgrades")
     await frames(3)
     app.screens.upg_tab = "pets"
@@ -2061,7 +2062,7 @@ func _t_features17() -> void:
     app.overlays._on_return_pressed()
     await frames(3)
     Save.reset_progress()
-    check(D.ACH_ORDER.size() == 62 and D.ACHIEVEMENTS.has("quest_master") and D.ACHIEVEMENTS.has("crown_jewel") and D.ACHIEVEMENTS.has("reliquary") and D.ACHIEVEMENTS.has("trinket_master") and D.ACHIEVEMENTS.has("rumble_regular") and D.ACHIEVEMENTS.has("starter_collector"), "28.14", "6 new system achievements (62 total)")
+    check(D.ACH_ORDER.size() == 65 and D.ACHIEVEMENTS.has("quest_master") and D.ACHIEVEMENTS.has("crown_jewel") and D.ACHIEVEMENTS.has("reliquary") and D.ACHIEVEMENTS.has("trinket_master") and D.ACHIEVEMENTS.has("rumble_regular") and D.ACHIEVEMENTS.has("starter_collector"), "28.14", "6 new system achievements (62 total)")
     Save.data["quests"] = D.QUEST_ORDER.duplicate()
     Save.data["stats"]["relics_max"] = 4
     Save.data["stats"]["trinket_lv_max"] = 3
@@ -2155,7 +2156,7 @@ func _t_features19() -> void:
     var Mods = preload("res://scripts/mods.gd")
     var res: Dictionary = Mods.load_all()
     check(int(res["heroes"]) >= 1 and int(res["enemies"]) >= 1 and int(res["bosses"]) >= 1, "30.1", "mod loader reads user://mods JSON + icon (%s)" % str(res))
-    check(D.HEROES.size() == 13 and str(D.HEROES[12]["id"]) == "mod_blip" and D.ENEMIES.has("mod_blob") and D.BOSSES.has("mod_big") and D.MOD_ENEMY_MIX.has("mod_blob") and D.MOD_BOSS_MIX.has("mod_big"), "30.2", "modded hero/enemy/boss join the data tables")
+    check(D.HEROES.size() == 15 and str(D.HEROES[14]["id"]) == "mod_blip" and D.ENEMIES.has("mod_blob") and D.BOSSES.has("mod_big") and D.MOD_ENEMY_MIX.has("mod_blob") and D.MOD_BOSS_MIX.has("mod_big"), "30.2", "modded hero/enemy/boss join the data tables")
     check(Sp.mod_tex.has("heroes:mod_blip") and Sp.mod_tex.has("monsters:mod_blob") and Sp.mod_tex.has("bosses:mod_big") and Sp.tex("heroes", "mod_blip") != null and Sp.hero_tex("mod_blip", 0) != null, "30.3", "mod icons become sprites (tex + hero_tex hooks)")
     Save.data["heroes"]["unlocked"].append("mod_blip")
     app.start_run({"no_boon": true, "stage": "clover_park", "hero": "mod_blip", "mutators": [], "asc": 0, "medal": 0})
@@ -2166,6 +2167,15 @@ func _t_features19() -> void:
     await frames(2)
     DirAccess.remove_absolute(ProjectSettings.globalize_path(dpath + "/mod.json"))
     DirAccess.remove_absolute(ProjectSettings.globalize_path(dpath + "/icon.svg"))
+    D.HEROES.pop_back()
+    D.ENEMIES.erase("mod_blob")
+    D.ENEMY_ORDER.erase("mod_blob")
+    D.ENEMY_DESC.erase("mod_blob")
+    D.MOD_ENEMY_MIX.erase("mod_blob")
+    D.BOSSES.erase("mod_big")
+    D.BOSS_ORDER.erase("mod_big")
+    D.BOSS_DESC.erase("mod_big")
+    D.MOD_BOSS_MIX.erase("mod_big")
     # --- relic synergies + reroll
     Save.reset_progress()
     app.start_run({"no_boon": true, "stage": "clover_park", "mutators": [], "asc": 0, "medal": 0})
@@ -2228,6 +2238,50 @@ func _t_features19() -> void:
     var c1: int = Save.coins()
     Save.flush_run(rsf)
     check(int(rsf.get("od_tier", 0)) == 2 and Save.coins() >= c1 + 2 * D.OD_TIER_PAY, "30.17", "overdrive score tiers pay out in flush_run (tier 2)")
+    Save.reset_progress()
+
+func _t_features20() -> void:
+    Save.reset_progress()
+    app.quit_to_title()
+    await frames(2)
+    check(D.WEAPONS.size() == 28 and D.HEROES.size() == 14 and D.STAGES.size() == 28 and D.ENEMIES.size() == 16 and D.BOSSES.size() == 10 and D.FUSION_ORDER.size() == 16 and D.ACH_ORDER.size() == 65 and D.BIOME_WEAPONS.size() == 11, "31.1", "content pack: 28 weapons, 14 heroes, 28 stages, 16 enemies, 10 bosses, 16 fusions, 65 achievements, 11 biomes")
+    var wok := true
+    for wid in ["boomer", "flail", "totem", "prism"]:
+        if not D.WEAPONS.has(wid) or Sp.SHEETS["icons"]["names"].find(str(D.WEAPONS[wid]["icon"])) < 0:
+            wok = false
+    check(wok and str(D.WEAPONS["prism"]["kind"]) == "lob" and str(D.WEAPONS["boomer"]["kind"]) == "boomerang" and str(D.WEAPONS["flail"]["kind"]) == "orbit" and str(D.WEAPONS["totem"]["kind"]) == "spray", "31.2", "weapons 25-28 (Boomerang / Spike Flail / Spirit Totem / Prism Wand) + icons")
+    check(D.FUSIONS.has("flailstorm") and D.FUSIONS.has("spiritguide") and D.FUSIONS.has("prismwheel") and D.FUSIONS.has("totemquake") and D.BOSSES.has("star_devourer") and str(D.BOSSES["star_devourer"]["cell"]) == "star_devourer", "31.3", "4 new fusions + boss #10 Star Devourer")
+    check(str(D.STAGES[25]["id"]) == "crater_cove" and str(D.STAGES[26]["id"]) == "starfield_ridge" and str(D.STAGES[27]["id"]) == "eclipse_core" and str(D.STAGES[27]["biome"]) == "moon" and int(D.STAGES[27]["tile_row"]) == 10 and str(D.STAGES[27]["bosses"][2]) == "star_devourer", "31.4", "moon biome + stages 26-28 (Crater Cove / Starfield Ridge / Eclipse Core)")
+    check(D.HAZARDS.has("moon") and D.BIOME_MUSIC.has("moon") and D.BIOME_WEAPONS.has("moon") and Sp.cell_index("tiles", "moon_a") == 40 and Sp.cell_index("props", "moon_rock") == 44 and Sp.cell_index("monsters", "ghoul") == 14 and Sp.cell_index("monsters", "spark") == 15 and Sp.cell_index("bosses", "star_devourer") == 9 and Sp.cell_index("heroes", "astra") == 12 and Sp.cell_index("heroes", "quartz") == 13, "31.5", "moon art + new sprite cells registered (tiles/props/monsters/boss/heroes)")
+    check(D.ACHIEVEMENTS.has("clear_crater_cove") and D.ACHIEVEMENTS.has("clear_starfield_ridge") and D.ACHIEVEMENTS.has("clear_eclipse_core"), "31.6", "3 new moon-stage achievements (65 total)")
+    Save.data["stages"]["best"]["sugar_spire"] = {"cleared": true, "best_time": 100.0}
+    check(Save.stage_unlocked("crater_cove") and Save.stage_requirement("eclipse_core") == "Starfield Ridge", "31.7", "Sugar Spire clear unlocks Crater Cove, then the moon chain")
+    Save.data["heroes"]["unlocked"].append("astra")
+    Save.data["heroes"]["unlocked"].append("quartz")
+    app.start_run({"no_boon": true, "stage": "crater_cove", "hero": "astra", "mutators": [], "asc": 0, "medal": 0})
+    await frames(6)
+    var run = app.run
+    check(run != null and str(run.hero["id"]) == "astra" and int(run.world.tile_names[0]) == 40, "31.8", "Crater Cove boots on moon tiles (40-43) with hero 13 Astra")
+    await _run_for(run, 0.25)
+    run.player.ult_charge = float(run.player.ult_max)
+    var z0: int = run.zcount
+    var u1: bool = run.try_ult()
+    check(u1 and run.zcount > z0, "31.9", "Astra's Meteor Rain ultimate drops meteor zones")
+    app.quit_to_title()
+    await frames(2)
+    app.start_run({"no_boon": true, "stage": "clover_park", "hero": "quartz", "mutators": [], "asc": 0, "medal": 0})
+    await frames(6)
+    var run2 = app.run
+    check(run2 != null and str(run2.hero["id"]) == "quartz" and run2.player.weapons.size() >= 1 and str(run2.player.weapons[0]["id"]) == "prism", "31.10", "hero 14 Quartz starts with the new Prism Wand")
+    await _run_for(run2, 0.25)
+    run2.player.ult_charge = float(run2.player.ult_max)
+    var u2: bool = run2.try_ult()
+    check(u2, "31.11", "Quartz's cross-beam ultimate fires")
+    app.quit_to_title()
+    await frames(2)
+    app.goto("items")
+    await frames(3)
+    check(str(app.screens.cur) == "items", "31.12", "Items screen builds with the equipped-compare hint")
     Save.reset_progress()
 
 func _t_corrupt() -> void:

@@ -1213,6 +1213,9 @@ func _build_items() -> void:
             iname += "  " + "★".repeat(istar)
         v.add_child(_dark(iname, 21, Color("2b2140") if lv > 0 else Color("8a8fa8")))
         v.add_child(_dark(str(D.ITEM_RARITY_NAMES[rar]), 12, D.RARITY_TAG[str(D.ITEM_RARITY_KEYS[rar])]))
+        var eqnow: String = str(Save.data["items_eq"].get(str(it["slot"]), ""))
+        if eqnow != "" and eqnow != id and D.ITEMS.has(eqnow):
+            v.add_child(_dark("Equipped: %s Lv %d" % [str(D.ITEMS[eqnow]["name"]), Save.item_level(eqnow)], 13, Color("3e9e4a")))
         if lv > 0:
             var lb := Ui.Bar.new(150.0, 12.0, Color("2ec4b6"))
             lb.set_ratio(float(lv) / float(D.ITEM_MAX))
