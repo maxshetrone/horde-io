@@ -42,19 +42,31 @@ jobs:
           (cd build/windows && zip -r "../HordeIO-${GITHUB_REF_NAME}-windows.zip" .)
           (cd build/linux && zip -r "../HordeIO-${GITHUB_REF_NAME}-linux.zip" .)
 
+      # The GitHub Release description is the repo file docs/releases/<tag>.md, used verbatim.
+      # If that file is missing, fall back to a short neutral summary so a release always works.
+      - name: Prepare release notes
+        run: |
+          NOTES="docs/releases/${GITHUB_REF_NAME}.md"
+          if [ -f "$NOTES" ]; then
+            cp "$NOTES" release_body.md
+            echo "Using release notes from $NOTES"
+          else
+            echo "No $NOTES found - using fallback body"
+            cat > release_body.md <<EOF
+          Desktop builds for **${GITHUB_REF_NAME}** (Windows x64 and Linux x64), exported from Godot 4.8.
+
+          - Play in the browser: https://maxshetrone.github.io/horde-io/
+          - Full changelog: https://github.com/maxshetrone/horde-io/blob/main/CHANGELOG.md
+          - Modding + contribution guide: https://github.com/maxshetrone/horde-io/blob/main/CONTRIBUTING.md
+
+          **How to run:** unzip the archive, then launch \`HordeIO.exe\` (Windows) or \`HordeIO.x86_64\` (Linux). The game is fully offline.
+          EOF
+          fi
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          generate_release_notes: true
-          body: |
-            Desktop builds for **${{ github.ref_name }}** (Windows x64 and Linux x64), exported from Godot 4.8.
-
-            - Play in the browser: https://maxshetrone.github.io/horde-io/
-            - Full changelog: https://github.com/maxshetrone/horde-io/blob/main/CHANGELOG.md
-            - Modding + contribution guide: https://github.com/maxshetrone/horde-io/blob/main/CONTRIBUTING.md
-
-            **How to run:** unzip the archive, then launch `HordeIO.exe` (Windows) or `HordeIO.x86_64` (Linux).
-            The game is fully offline; no installer, plugins or external assets are needed.
+          body_path: release_body.md
           files: |
             build/HordeIO-${{ github.ref_name }}-windows.zip
             build/HordeIO-${{ github.ref_name }}-linux.zip

@@ -72,5 +72,7 @@ godot --path . --headless --fixed-fps 60 -- --selftest
 
 - One feature or fix per PR; describe what changed and which self-test ids cover it.
 - CI runs the headless self-test (`deploy-pages.yml` on main, `release.yml` on `v*` tags — tags also publish
-  Windows/Linux desktop builds to Releases).
+  Windows/Linux desktop builds to Releases). Release notes for a tag live in `docs/releases/<tag>.md` and are
+  used verbatim as the GitHub Release description (a short fallback is used if the file is missing), so write
+  that file before tagging.
 - Questions or ideas? Open an issue on the repository.

@@ -208,8 +208,8 @@ ASC picker (see below).
   trinket's Lv, head_start +Lv picks & level 1+Lv; Loadout rows show "Lv N [MAX]".
 - DESKTOP BUILDS: export presets "Windows Desktop" + "Linux" (embed_pck, x86_64, no code signing/rcedit);
   `.github/workflows/release.yml` (on tags v*): selftest gate -> export both -> zip -> softprops/action-gh-release
-  with generated notes + a neutral body (web link, changelog, CONTRIBUTING). `docs/releases/v0.27.0.md` holds the
-  hand-written notes. CONTRIBUTING.md added (architecture map + modding guide).
+  where the body is `docs/releases/<tag>.md` used verbatim (short fallback when missing) - one notes file per
+  batch, no manual copying. CONTRIBUTING.md added (architecture map + modding guide).
 - Selftest log 27.x: 27.1-27.31 (quests, Rumble, weapon goal + record flag, speedrun PB/HUD/PB row, relics,
   sets + free reroll, gamepad focus/back, chest pop hook, candy content/art/unlock/boot, trinket levels).
   Count checks bumped: 2.2/22.1/22.13/23.1/18.23/19.1/24.1 (25 stages, 9 bosses, 10 biomes/pools, 56 achievements).
