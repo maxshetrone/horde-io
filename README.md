@@ -39,6 +39,12 @@ No assets, names, UI copy or data from any commercial game are used: all art is 
 all audio is synthesized at runtime, and every hero, weapon, enemy, boss, stage and line of text is
 original.
 
+### How long to beat
+
+Rough estimate, **no cheats**: about **20-25 hours** to unlock everything and finish the story (clear Sugar
+Spire), roughly 10-15 hours to reach the ending, and 30-40+ hours for all medals, Ascension 15 and achievements.
+With the offline cheats panel (~) you can see the ending in about an hour.
+
 ### Feature highlights
 
 - **12 heroes** — each with a unique trait, a signature ultimate and unlockable skins (plus hero mastery).

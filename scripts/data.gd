@@ -1,7 +1,9 @@
 extends RefCounted
 ## Horde!.io - all content tables (pure data + tiny helpers).
 
-const VERSION := "0.28.1"
+const VERSION := "0.28.2"
+## Global coin income multiplier: tuned so a full clear takes ~20h instead of ~70h.
+const COIN_RATE := 2.5
 const INK := Color("2b2140")
 const WHITE := Color("ffffff")
 const YELLOW := Color("ffd23f")
@@ -77,8 +79,8 @@ const ULT_KILLS := 45.0
 const WEEKLY_REWARD := 1500
 const ITEM_PULL_COST_F := 190
 const ITEM_PULL10_COST_F := 1690
-const ITEM_STAR_MAX := 3
-const ITEM_STAR_COST := [2500, 4000, 6000]
+const ITEM_STAR_MAX := 4
+const ITEM_STAR_COST := [2500, 4000, 6000, 9000]
 const ITEM_SET_BONUS := {2: {"dmg": 0.05}, 4: {"hp": 0.10}, 6: {"gold": 0.15, "xp": 0.15}}
 const ITEM_SET_TEXT := {2: "2 Legendary: +5% DMG", 4: "4 Legendary: +10% HP", 6: "6 Legendary: +15% coins & XP"}
 const WM_KILLS := [100, 500, 2000, 8000, 25000]

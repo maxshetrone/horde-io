@@ -1191,7 +1191,7 @@ func _build_items() -> void:
                     var awb := Ui.button("AWAKEN %d" % int(D.ITEM_STAR_COST[istar]), Color("9b5de5"), 160.0, 62.0, 15)
                     awb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
                     awb.pressed.connect(_item_awaken.bind(id))
-                    Ui.tip(awb, "Prestige: level resets to 1 and the item's stats gain +15% per star (max 3 stars)")
+                    Ui.tip(awb, "Prestige: level resets to 1 and the item's stats gain +15% per star (max 4 stars)")
                     row.add_child(awb)
                 elif lv < D.ITEM_MAX:
                     var rfb := Ui.button("REFORGE %d" % Save.reforge_cost(id), Color("e8506f"), 160.0, 62.0, 15)

@@ -3371,7 +3371,7 @@ func _finish(win: bool) -> void:
 	pull_t = 0.0
 	if stage_cleared:
 		win = true
-	var mult: float = player.gold_mult * float(Save.cheat("gold_mult", 1)) * coin_boost
+	var mult: float = player.gold_mult * float(Save.cheat("gold_mult", 1)) * coin_boost * D.COIN_RATE
 	var od_bonus := int(round(od_time * D.OVERDRIVE_COIN_RATE * mult))
 	var rush_bonus := 0
 	if rush and win:

@@ -4,6 +4,12 @@ All notable changes to Horde!.io are documented here.
 The version format is **v[major].[minor].[patch]** (current version lives in `scripts/data.gd` → `VERSION`,
 `project.godot` → `config/version`, and is shown on the title screen and Settings ▸ Data).
 
+## v0.28.2 - Faster progression + 4th item star
+
+- Global coin income x2.5 (`D.COIN_RATE` applied in `run._finish`) - a full run to the ending is now roughly a
+  20h journey instead of 70h+.
+- Items can now be awakened to 4 stars (`ITEM_STAR_MAX 3 -> 4`, 4th awakening costs 9000).
+
 ## v0.28.1 - Performance patch
 
 - **Rendering**: HiDPI is disabled (`allow_hidpi=false`) - phones, tablets and retina displays now draw the
