@@ -4,6 +4,13 @@ All notable changes to Horde!.io are documented here.
 The version format is **v[major].[minor].[patch]** (current version lives in `scripts/data.gd` → `VERSION`,
 `project.godot` → `config/version`, and is shown on the title screen and Settings ▸ Data).
 
+## v0.32.2 - Fix: title FULLSCREEN button covered the UPDATE button on desktop
+
+- The title-screen **FULLSCREEN** button is now only shown in the browser build (mobile browsers have no
+  F11). On Windows/Linux it sat in the same top-left corner as the updater's **UPDATE vX.Y.Z** button and
+  blocked it. Desktop keeps fullscreen via F11 and Settings > Game > Fullscreen.
+- Selftest 33.10: on desktop the title screen shows the UPDATE button and no FULLSCREEN button.
+
 ## v0.32.1 - Fix: overlapping icons (icon sheet grid)
 
 - Fixed the `icons` sprite-sheet manifest: it declared **10 rows** while `icons.svg` actually has **11**

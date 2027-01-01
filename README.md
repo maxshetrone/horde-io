@@ -80,7 +80,7 @@ With the offline cheats panel (~) you can see the ending in about an hour.
   gambler's dice, cursed chests), gift chests, revives and per-hero ultimates.
 - **Comfort & accessibility:** keyboard, mouse-drag / touch virtual joystick and gamepad; **left-handed
   mode**, **low-effects mode**, **key rebinding** (Settings ▸ Keys), text scaling, colorblind palette,
-  reduce-flashing mode, hint toggle, fullscreen (F11 or the title-screen button), auto-pause on focus loss
+  reduce-flashing mode, hint toggle, fullscreen (F11 on desktop, FULLSCREEN button in the browser build), auto-pause on focus loss
   and clipboard **save export/import** (Settings ▸ Data).
 - **New in v0.32:** **desktop self-updater** - exported Windows/Linux builds check GitHub Releases on launch and
   show an **UPDATE** button on the title screen (one click downloads, swaps exe+pck and restarts; saves and

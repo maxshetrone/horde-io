@@ -170,6 +170,15 @@ cloud_puff / sky_balloon / wind_vane / kite_stack and the THUNDER TROUBLE! bolt-
 boss is the new Kite Drake. Unlock is purely coin-gated. Once Mycelium Core is cleared, every stage's card gains an
 ASC picker (see below).
 
+## v0.32.2 - title FULLSCREEN is web-only (log 33.x, continued)
+
+- BUG: the title FULLSCREEN button (14,16 214x56) shared its exact spot with the Updater UPDATE button
+  (14,16 220x58) added in v0.32.0 -> on desktop the two stacked and the FULLSCREEN button swallowed the
+  clicks. Fix: `_build_title` only adds the FULLSCREEN button when OS.has_feature("web"); desktop uses F11
+  (main.gd) or Settings > Game > Fullscreen. `_title_fullscreen()` kept for the browser button.
+- Selftest 33.10: with Updater.available set, a child scan of screens.content finds a Button whose text
+  starts with "UPDATE v" and no "FULLSCREEN" button (desktop). Check count 379 -> 380. v0.32.2.
+
 ## v0.32.1 - icon sheet grid fix (log 33.x, continued)
 
 - BUG: Sp.SHEETS["icons"] declared rows=10 while icons.svg is 1024x1408 = 8x11 cells of 128 px (row 11 =

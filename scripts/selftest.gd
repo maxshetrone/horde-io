@@ -1519,7 +1519,7 @@ func _t_features12() -> void:
     Save.reset_progress()
     app.quit_to_title()
     await frames(2)
-    check(D.VERSION == "0.32.1" and D.HEROES.size() == 14 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 10 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 28, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22 (v0.32.1)")
+    check(D.VERSION == "0.32.2" and D.HEROES.size() == 14 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 10 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 28, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22 (v0.32.2)")
     check(D.HAZARDS.has("castle") and D.BIOME_MUSIC.has("castle") and D.BIOME_WEAPONS.has("castle") and str(D.STAGES[21]["biome"]) == "castle" and int(D.STAGES[21]["tile_row"]) == 8 and str(D.STAGES[21]["bosses"][2]) == "phantom_king", "23.2", "castle biome: hazard, music, pool, tile row 8, Phantom King final boss")
     check(Save.stage_requirement("castle_crypt") == "Sky Citadel", "23.3", "Castle Crypt requires clearing Sky Citadel")
     Save.data["stages"]["best"]["mycelium_core"] = {"cleared": true, "best_time": 100.0}
@@ -2370,6 +2370,19 @@ func _t_features22() -> void:
     app.goto("title")
     await frames(3)
     check(app.screens.cur == "title", "33.6", "title screen builds with the UPDATE button when a newer release exists")
+    var found_u := false
+    var found_f := false
+    var stack: Array = [app.screens.content]
+    while not stack.is_empty():
+        var nd: Node = stack.pop_back()
+        if nd is Button:
+            if str(nd.text).begins_with("UPDATE v"):
+                found_u = true
+            if str(nd.text) == "FULLSCREEN":
+                found_f = true
+        for c in nd.get_children():
+            stack.append(c)
+    check(found_u and not found_f, "33.10", "title: UPDATE button present and FULLSCREEN hidden on desktop (no overlap)")
     Updater.available = {}
     app.goto("settings")
     await frames(3)

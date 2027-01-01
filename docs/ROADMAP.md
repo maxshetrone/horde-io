@@ -4,6 +4,7 @@ Planned batches for the game, newest first. Shipped versions are logged in `CHAN
 
 ## Shipped
 
+- **v0.32.2** - fix: title FULLSCREEN button is browser-only (it covered the desktop UPDATE button); selftest 33.10.
 - **v0.32.1** - fix: icons sheet manifest rows 10 -> 11 (menu/upgrade icons overlapped the next row's icon);
   selftest 33.8/33.9 sprite-sheet integrity (svg dims divide the grid, rows match the name list).
 - **v0.32.0** - desktop self-updater: `Updater` autoload checks GitHub Releases at launch, orange UPDATE
