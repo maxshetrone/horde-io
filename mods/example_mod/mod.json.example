@@ -1,0 +1,19 @@
+{
+  "id": "example_mod",
+  "name": "Example Mod (Blip)",
+  "heroes": [
+    { "id": "blip", "name": "Blip", "trait_name": "Mod Magic", "trait": "+30 HP and extra damage",
+      "hp": 130, "speed": 265, "dmg": 1.12, "aspd": 1.0, "crit": 0.08, "crit_mult": 2.1,
+      "armor": 1, "regen": 0.2, "xpt": 0.1, "weapon": "gumdrop", "cost": 0, "color": "ff6fae",
+      "ult": { "name": "Blip Blast", "mode": "burst", "dmg": 190, "radius": 300, "knock": 120, "heal": 0.1, "desc": "A big pink blast" },
+      "bio": "A cheerful blob from the example mod folder." }
+  ],
+  "enemies": [
+    { "id": "bloblet", "name": "Bloblet", "hp": 28, "speed": 105, "dmg": 10, "r": 22, "xp": 1.4,
+      "coin": 0.05, "coin_v": 1, "scale": 0.5, "desc": "A tiny modded blob." }
+  ],
+  "bosses": [
+    { "id": "bigblip", "name": "Big Blip", "hp": 6000, "speed": 62, "dmg": 28, "r": 100, "scale": 0.82,
+      "xp": 210, "coins": 190, "desc": "A giant version of Blip." }
+  ]
+}

@@ -170,6 +170,37 @@ cloud_puff / sky_balloon / wind_vane / kite_stack and the THUNDER TROUBLE! bolt-
 boss is the new Kite Drake. Unlock is purely coin-gated. Once Mycelium Core is cleared, every stage's card gains an
 ASC picker (see below).
 
+## v0.29.0 - modding + systems batch (log 30.x)
+
+- EASY MODDING: moddable tables in data.gd became `static var` (HEROES, ENEMY_ORDER/ENEMIES/ENEMY_DESC,
+  BOSS_ORDER/BOSSES/BOSS_DESC) + `MOD_ENEMY_MIX`/`MOD_BOSS_MIX`. New `scripts/mods.gd`: scans
+  `<exe>/mods`, `res://mods`, `user://mods` (skipped on web) for `<folder>/*.json` + `icon.svg`; ids get a
+  `mod_` prefix; icons rasterize via `Image.load_svg_from_string` -> `ImageTexture`. sprites.gd: `mod_tex`
+  registry + `register_mod()`; `tex()` and `hero_tex()` return mod textures; `anchor_offset` returns zero
+  for mod cells. run.gd: `_pick_enemy` 8% mod-enemy roll; `boss_roster[last]` replaced by a modded boss.
+  main._ready calls `preload(mods.gd).load_all()`. export presets `embed_pck=false` (HordeIO.exe/.x86_64 +
+  HordeIO.pck); release.yml copies `mods/` into both zips. `mods/README.md` + `mods/example_mod/`.
+- RELIC SYNERGIES: `D.RELIC_SYNERGIES` pairs; `_apply_relic` checks pairs against `relics_taken` ->
+  `_apply_synergy` (same stat fields) + `synergies_done`. Reroll: `_open_relic_pick` appends a "Reroll
+  relics" card when `relic_rerolls > 0`; `pick_ctx["reroll_idx"]`; the "relic" match arm re-opens the pick.
+- NG+: `opts.ng` -> `run.ng`; diff & base_diff x `D.NG_DIFF` (1.8); coin_boost x `D.NG_COINS` (1.5);
+  Stages button (locked until ending, setting `ng`); `_start_run` adds `ng` to opts; results banner.
+- SPEEDRUN: Stages card -> `_start_speedrun` (`opts.speed`); `run.speed_mode` forces `speedrun` timer;
+  `boss_splits` appended in `_boss_die`; rs keys `speed_mode`/`splits`; `flush_run` stores `speedrun.best_time`
+  (`rs.speedrun_record`); results show time + splits.
+- WEEKLY QUESTS: `D.WQUEST_TEMPLATES`; save `wquests{key,list}` via `ensure_wquests/wquest_event/claim_wquest`;
+  hooks in flush_run + open_chest; Missions UI board + `_claim_wquest`.
+- OVERDRIVE: `D.OD_EVENTS` every ~45s (`_fire_od_event`: goldrush `coin_rush_t` -> pickup x2, meteors zones,
+  elite spawns) + `D.OD_TIERS` payouts in flush_run (`rs.od_tier`, +150/tier) + results line.
+- PET #7 TURTLE: PETS entry (armor +1), pet_unlocked at sugar_spire, `_pet_ability` "turtle" bubble,
+  pets.svg cell 7 (cols 7).
+- SAVE PROFILES + SHARE CODES: `Save.slot/set_slot` (user://save.json + save_p1/p2.json, off in selftests);
+  `share_code()` = "HIO1:" + base64(deflate(json)); `import_share()` accepts HIO1 or plain JSON; settings
+  profile row + Copy/Paste buttons rewired.
+- WATCHDOG: `run.frame_bad` counts sub-50fps physics ticks; >45 -> `fx.budget <= 0.3`.
+- Selftest log 30.x: 30.1-30.17 (mod loader/data/sprite/playable hero, synergy, reroll, NG+, turtle, wquests,
+  share code, profiles, 4-star items, speedrun x2, OD tier payout). Counts: pets 6 -> 7 (28.4).
+
 ## v0.28.1 - performance patch (log 29.x)
 
 - `project.godot`: `display/window/dpi/allow_hidpi=false` (1x pixel density on retina/mobile -> far fewer

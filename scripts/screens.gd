@@ -103,6 +103,7 @@ func show_screen(name: String) -> void:
     _clear()
     if name == "missions":
         Save.ensure_daily()
+        Save.ensure_wquests()
     match name:
         "title":
             _build_title()
@@ -532,6 +533,11 @@ func _cycle_skin(id: String) -> void:
     Save.cycle_skin(id)
     show_screen("heroes")
 
+func _claim_wquest(idx: int) -> void:
+    if Save.claim_wquest(idx):
+        Audio.play("purchase")
+        show_screen("missions")
+
 func _set_pet(pid: String) -> void:
     if Save.select_pet(pid):
         Audio.play("card_pick")
@@ -566,6 +572,15 @@ func _build_stages() -> void:
         chb.disabled = true
         Ui.tip(chb, "Clear Sunny Dunes to unlock Chaos Mode")
     content.add_child(chb)
+    var nghb := Ui.button(("NG+: %s" % ("ON" if Save.ng_on() else "OFF")) if bool(Save.data["ending"]) else "NG+: LOCKED", (Color("ffb03c") if Save.ng_on() else Color("8a9bb8")) if bool(Save.data["ending"]) else Color("6a6f88"), 150.0, 62.0, 18)
+    nghb.position = Vector2(vs.x - 520.0, 30)
+    nghb.size = Vector2(150.0, 62.0)
+    if bool(Save.data["ending"]):
+        nghb.pressed.connect(_toggle_ng)
+    else:
+        nghb.disabled = true
+        Ui.tip(nghb, "Clear Sugar Spire (the ending) to unlock NG+")
+    content.add_child(nghb)
     var sc := _scroll(122.0, 150.0)
     var list := Ui.vbox(10)
     list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -632,6 +647,21 @@ func _build_stages() -> void:
     rbtn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
     rrow.add_child(rbtn)
     list.add_child(rcard)
+    var spcard := Ui.panel(Color("e8f0ff"), 12.0)
+    var sprow := Ui.hbox(10)
+    spcard.add_child(sprow)
+    sprow.add_child(Ui.icon_rect("ui_clock", 56.0))
+    var spv := Ui.vbox(1)
+    spv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    sprow.add_child(spv)
+    spv.add_child(_dark("SPEEDRUN  -  CLOVER PARK, TIMER ON", 21, Color("2e5ab0")))
+    var spt := "Boss splits + PB tracking%s" % (("  -  best %s" % D.fmt_time(Save.speedrun_best())) if Save.speedrun_best() > 0.0 else "")
+    spv.add_child(_dark(spt, 15, Color("5a4a7a")))
+    var spb := Ui.button("GO!", Color("4fa3f7"), 140.0, 74.0, 26)
+    spb.pressed.connect(_start_speedrun)
+    spb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    sprow.add_child(spb)
+    list.add_child(spcard)
     var wc: Dictionary = Save.weekly_challenge()
     var wcard := Ui.panel(Color("e0d6fb"), 12.0)
     var wrow := Ui.hbox(10)
@@ -967,6 +997,15 @@ func _start_daily(dc: Dictionary) -> void:
 func _start_rumble(mid: String) -> void:
     Audio.play("card_pick")
     app.start_run({"stage": "clover_park", "mutators": [mid], "rumble": true})
+
+func _toggle_ng() -> void:
+    Save.set_setting("ng", not Save.ng_on())
+    Audio.play("click")
+    show_screen("stages")
+
+func _start_speedrun() -> void:
+    Audio.play("card_pick")
+    app.start_run({"stage": "clover_park", "speed": true, "mutators": [], "asc": 0, "medal": 0})
 
 func _start_weekly(wc: Dictionary) -> void:
     Audio.play("card_pick")
@@ -1328,11 +1367,16 @@ func _buy_stage(id: String) -> void:
 
 func _start_run() -> void:
     Audio.play("card_pick")
+    var o := {}
     if seed_text != "":
         Save.note_seed(seed_text)
-        app.start_run({"seed": seed_text})
-    else:
+        o["seed"] = seed_text
+    if bool(Save.data["ending"]) and Save.ng_on():
+        o["ng"] = true
+    if o.is_empty():
         app.start_run()
+    else:
+        app.start_run(o)
 
 func _use_seed(s: String) -> void:
     seed_text = s
@@ -1811,6 +1855,25 @@ func _build_missions() -> void:
     brow.add_child(bt)
     list.add_child(brow)
     list.add_child(Ui.spacer(0, 10))
+    list.add_child(Ui.spacer(0, 8))
+    list.add_child(_dark("WEEKLY QUEST BOARD  (resets every week)", 22, Color("2f7a3a")))
+    for wi in Save.data["wquests"]["list"].size():
+        var wq: Dictionary = Save.data["wquests"]["list"][wi]
+        var wqcard := Ui.panel(Color("d6f6d0") if bool(wq["claimed"]) else Color.WHITE, 10.0)
+        var wqrow := Ui.hbox(10)
+        wqcard.add_child(wqrow)
+        var wqv := Ui.vbox(1)
+        wqv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        wqrow.add_child(wqv)
+        wqv.add_child(_dark(str(wq["text"]), 22, Color("2b2140")))
+        wqv.add_child(_dark("Progress %d / %d  -  +%d coins" % [int(wq["progress"]), int(wq["target"]), int(wq["reward"])], 15, Color("5a4a7a")))
+        var wqbtn := Ui.button("DONE" if bool(wq["claimed"]) else "CLAIM", Color("4fb85a") if bool(wq["claimed"]) else Color("4caf50"), 128.0, 60.0, 18)
+        if bool(wq["claimed"]) or float(wq["progress"]) < float(wq["target"]):
+            wqbtn.disabled = true
+        wqbtn.pressed.connect(_claim_wquest.bind(wi))
+        wqbtn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+        wqrow.add_child(wqbtn)
+        list.add_child(wqcard)
     list.add_child(_dark("WEEKLY CONTRACTS  (reset every week - each pays 1 Rebirth token)", 22, Color("5b32b0")))
     var clst: Array = Save.data["contracts"].get("list", [])
     for i in clst.size():
@@ -2261,6 +2324,13 @@ func _build_settings() -> void:
         body.add_child(imb)
         if _save_msg != "":
             body.add_child(_dark(_save_msg, 18, Color("2e7a52")))
+        var profrow := Ui.hbox(10)
+        for si in 3:
+            var profb := Ui.button("Profile %d%s" % [si + 1, " *" if Save.slot == si else ""], Color("4fa3f7") if Save.slot == si else Color("8a9bb8"), 172.0, 70.0, 17)
+            profb.pressed.connect(_switch_profile.bind(si))
+            profrow.add_child(profb)
+        body.add_child(profrow)
+        body.add_child(_dark("3 save profiles (desktop): switching saves + loads that profile file.", 16, Color("5a4a7a")))
         body.add_child(Ui.spacer(0, 16))
         var rb := Ui.button("Reset Career - tap again to CONFIRM" if _confirm_reset else "Reset Career (keep Crown + settings)", Color("ff9f43"), 540.0, 92.0, 23)
         rb.pressed.connect(_reset_pressed)
@@ -2381,13 +2451,13 @@ func _reset_keys() -> void:
     show_screen("settings")
 
 func _export_save() -> void:
-    DisplayServer.clipboard_set(Save.export_text())
-    _save_msg = "Save copied to clipboard! Paste it somewhere safe."
+    DisplayServer.clipboard_set(Save.share_code())
+    _save_msg = "Share code copied! It is compact now - paste it anywhere safe."
     Audio.play("card_pick")
     show_screen("settings")
 
 func _import_save() -> void:
-    if Save.import_text(DisplayServer.clipboard_get()):
+    if Save.import_share(DisplayServer.clipboard_get()):
         _save_msg = "Save imported!"
         Audio.play("card_pick")
     else:
@@ -2435,6 +2505,11 @@ func _save_now() -> void:
     Save.save_now()
     Audio.play("purchase")
     app.toast("Game saved!")
+
+func _switch_profile(n: int) -> void:
+    if Save.set_slot(n):
+        Audio.play("click")
+        show_screen("settings")
 
 func _reset_pressed() -> void:
     if not _confirm_reset:

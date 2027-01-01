@@ -86,6 +86,8 @@ func defaults() -> Dictionary:
         "quests": [],
         "trinket_lv": {},
         "ending": false,
+        "speedrun": {"best_time": 0.0},
+        "wquests": {"key": "", "list": []},
         "rumble": {"date": "", "best_time": 0.0, "wins": 0},
         "rebirth": {"level": 0, "tokens": 0, "perks": {}},
         "gear": gear,
@@ -98,7 +100,7 @@ func defaults() -> Dictionary:
             "best_od": 0, "daily_runs": 0, "chaos_clears": 0, "training_max": 0, "mastery_max": 0, "rush_wins": 0,
             "items_owned": 0, "item_max_level": 0, "wm_max": 0, "asc_best": 0,
             "fusions": 0, "pacts_max": 0, "sandbox_runs": 0, "rumble_wins": 0, "relics_max": 0, "trinket_lv_max": 1},
-        "settings": {"music": 0.8, "sfx": 0.9, "shake": true, "damage_numbers": true, "joystick": "dynamic", "chaos": false, "fullscreen": false, "vibration": true, "pet": "", "mutators": [], "tutorial_done": false, "hints": true, "text_scale": 1.0, "recent_seeds": [], "colorblind": false, "reduce_flash": false, "auto_pick": false, "keys": {}, "left_handed": false, "low_fx": false, "speedrun": false},
+        "settings": {"music": 0.8, "sfx": 0.9, "shake": true, "damage_numbers": true, "joystick": "dynamic", "chaos": false, "fullscreen": false, "vibration": true, "pet": "", "mutators": [], "tutorial_done": false, "hints": true, "text_scale": 1.0, "recent_seeds": [], "colorblind": false, "reduce_flash": false, "auto_pick": false, "keys": {}, "left_handed": false, "low_fx": false, "speedrun": false, "ng": false},
         "cheats": {"god": false, "one_hit": false, "xp_mult": 1, "gold_mult": 1, "game_speed": 1.0, "unlock_all": false},
     }
 
@@ -1189,6 +1191,8 @@ func pet_unlocked(id: String) -> bool:
             return rebirth_level() >= 1
         "dragon":
             return int(data["stats"].get("mastery_max", 0)) >= 10
+        "turtle":
+            return bool(data["stages"]["best"].get("sugar_spire", {}).get("cleared", false))
     return false
 
 func pet_selected() -> String:
@@ -1424,6 +1428,7 @@ func open_chest(tier: String) -> Dictionary:
         reward["text"] = "%d coins" % amt
     data["chests"]["opened"][tier] = int(data["chests"]["opened"].get(tier, 0)) + 1
     data["stats"]["chests_opened"] = int(data["stats"]["chests_opened"]) + 1
+    wquest_event("chests", 1.0)
     data["chests"]["pity"] = 0 if str(reward["kind"]) != "coins" else pity + 1
     var hist: Array = data["chests"]["history"]
     hist.push_front({"tier": tier, "text": reward["text"]})
@@ -1665,6 +1670,11 @@ func flush_run(rs: Dictionary) -> Array:
     mission_event("gems", float(rs.get("gems", 0)))
     mission_event("max_upgrades", float(rs.get("upgrades", 0)), true)
     mission_event("bombs", float(rs.get("bombs", 0)))
+    wquest_event("kills", float(rs.get("kills", 0)))
+    wquest_event("runs", 1.0)
+    wquest_event("gems", float(rs.get("gems", 0)))
+    if rs.get("win", false) and not pract:
+        wquest_event("bosses", 1.0)
     var kcs := check_kill_chests()
     if not kcs.is_empty():
         rs["kill_chests"] = kcs
@@ -1689,6 +1699,20 @@ func flush_run(rs: Dictionary) -> Array:
             rb["best_time"] = rtime
             rs["rumble_record"] = true
     st["relics_max"] = maxi(int(st.get("relics_max", 0)), int(rs.get("relics", 0)))
+    if rs.get("speed_mode", false) and rs.get("win", false) and not pract:
+        var sb: Dictionary = data["speedrun"]
+        var stime := float(rs.get("time", 0.0))
+        if float(sb.get("best_time", 0.0)) <= 0.0 or stime < float(sb["best_time"]):
+            sb["best_time"] = stime
+            rs["speedrun_record"] = true
+    var od_tier := 0
+    for ti in D.OD_TIERS.size():
+        if int(rs.get("endless_score", 0)) >= int(D.OD_TIERS[ti]):
+            od_tier = ti + 1
+    if od_tier > 0:
+        rs["od_tier"] = od_tier
+        add_coins(od_tier * D.OD_TIER_PAY)
+        rs["coins_total"] = int(rs.get("coins_total", 0)) + od_tier * D.OD_TIER_PAY
     if rs.get("ending", false) and not pract:
         if not bool(data["ending"]):
             data["ending"] = true
@@ -1755,6 +1779,84 @@ func rumble_best_today() -> float:
 
 func rumble_wins() -> int:
     return int(data["rumble"].get("wins", 0))
+
+func ng_on() -> bool:
+    return bool(setting("ng", false))
+
+func speedrun_best() -> float:
+    return float(data["speedrun"].get("best_time", 0.0))
+
+func ensure_wquests() -> void:
+    var wk := week_key()
+    var w: Dictionary = data["wquests"]
+    if str(w.get("key", "")) == wk and not w.get("list", []).is_empty():
+        return
+    var rng := RandomNumberGenerator.new()
+    rng.seed = hash("sn-wq:" + wk)
+    var pool := D.WQUEST_TEMPLATES.duplicate()
+    var list := []
+    for i in 3:
+        if pool.is_empty():
+            break
+        var ti := rng.randi_range(0, pool.size() - 1)
+        var tpl: Dictionary = pool[ti]
+        pool.remove_at(ti)
+        var target := rng.randi_range(int(tpl["min"]), int(tpl["max"]))
+        list.append({"id": str(tpl["id"]), "text": str(tpl["text"]) % target, "target": float(target), "progress": 0.0, "reward": int(tpl["reward"]), "claimed": false})
+    data["wquests"] = {"key": wk, "list": list}
+    touch()
+
+func wquest_event(stat: String, value: float) -> void:
+    ensure_wquests()
+    var changed := false
+    for e in data["wquests"]["list"]:
+        if bool(e["claimed"]) or str(e["id"]) != stat:
+            continue
+        e["progress"] = minf(float(e["target"]), float(e["progress"]) + value)
+        changed = true
+    if changed:
+        touch()
+
+func claim_wquest(idx: int) -> bool:
+    ensure_wquests()
+    var list: Array = data["wquests"]["list"]
+    if idx < 0 or idx >= list.size():
+        return false
+    var e: Dictionary = list[idx]
+    if bool(e["claimed"]) or float(e["progress"]) < float(e["target"]):
+        return false
+    e["claimed"] = true
+    add_coins(int(e["reward"]))
+    touch()
+    return true
+
+var slot := 0
+
+## Save profiles: 3 slots (slot 0 = user://save.json, 1-2 = user://save_p1/p2.json). Disabled in selftests.
+func set_slot(n: int) -> bool:
+    if selftest or n == slot or n < 0 or n > 2:
+        return false
+    save_now()
+    slot = n
+    path = "user://save.json" if slot == 0 else "user://save_p%d.json" % slot
+    data = defaults()
+    load_game()
+    return true
+
+## Compact share code (base64 + deflate of the full save). import_share also accepts plain JSON exports.
+func share_code() -> String:
+    save_now()
+    var raw := JSON.stringify(data).to_utf8_buffer()
+    return "HIO1:" + Marshalls.raw_to_base64(raw.compress(FileAccess.COMPRESSION_DEFLATE))
+
+func import_share(code: String) -> bool:
+    var c := code.strip_edges()
+    if not c.begins_with("HIO1:"):
+        return import_text(c)
+    var dec := Marshalls.base64_to_raw(c.substr(5)).decompress_dynamic(-1, FileAccess.COMPRESSION_DEFLATE)
+    if dec.is_empty():
+        return false
+    return import_text(dec.get_string_from_utf8())
 
 func select_pet(id: String) -> bool:
     if id != "" and (not D.PETS.has(id) or not pet_unlocked(id)):

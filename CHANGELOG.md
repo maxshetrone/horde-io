@@ -4,6 +4,28 @@ All notable changes to Horde!.io are documented here.
 The version format is **v[major].[minor].[patch]** (current version lives in `scripts/data.gd` → `VERSION`,
 `project.godot` → `config/version`, and is shown on the title screen and Settings ▸ Data).
 
+## v0.29.0 - Easy modding, relic synergies + reroll, NG+, speedrun mode, weekly quests, Overdrive events, turtle pet, save profiles
+
+- **Easy Modding**: drop a folder with `mod.json` (+ `icon.svg`) into `mods/` next to the game to add heroes,
+  enemies and bosses - no tools needed. Modded heroes are fully playable with your icon as their portrait;
+  modded enemies join every stage's spawn pool (~8% chance); modded bosses replace stage final bosses (and
+  appear in Boss Practice). Ships with `mods/README.md` (guide) and `mods/example_mod` (template).
+- **Separate .pck**: Windows/Linux downloads now contain `HordeIO.exe` + `HordeIO.pck` + `mods/`.
+- **Relic synergies**: owning matching relic pairs grants extra run-long bonuses (Storm Crown, Bloodstone,
+  Gilded Pact, Iron Will) + a **relic reroll** card on the pick (once per run).
+- **NG+ "Second Serving"**: unlocked by clearing Sugar Spire - a Stages toggle; NG+ runs are x1.8 difficulty
+  for x1.5 coins with a results banner.
+- **Speedrun mode**: a Stages card that starts Clover Park with the timer forced on, records boss splits,
+  keeps a saved PB and calls out new records.
+- **Weekly Quest Board** on the Missions screen: 3 rotating weekly quests with coin rewards.
+- **Overdrive events**: every ~45s in Overdrive - Gold Rush (coins x2 for 20s), Meteor Shower, Elite Rush -
+  plus **Overdrive score tiers** that pay out at run end.
+- **Pet #7 Tiny Turtle**: +1 armor and a free shield bubble every 22s (unlocks with the ending).
+- **Save profiles (3 slots)** in Settings Data + **compressed share codes**: the Copy/Paste save buttons now
+  use a compact `HIO1:` code (plain JSON is still accepted on paste).
+- **Performance**: frame-time watchdog - if FPS stays under 50, particle bursts are cut further automatically.
+- Added `docs/ROADMAP.md` with the planned batches (v0.30 content pack next).
+
 ## v0.28.2 - Faster progression + 4th item star
 
 - Global coin income x2.5 (`D.COIN_RATE` applied in `run._finish`) - a full run to the ending is now roughly a

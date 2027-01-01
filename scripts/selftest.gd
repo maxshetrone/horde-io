@@ -114,6 +114,7 @@ func run_all() -> void:
     await _t_features16()
     await _t_features17()
     await _t_features18()
+    await _t_features19()
     await _t_corrupt()
     if soak:
         await _t_soak()
@@ -1515,7 +1516,7 @@ func _t_features12() -> void:
     Save.reset_progress()
     app.quit_to_title()
     await frames(2)
-    check(D.VERSION == "0.28.2" and D.HEROES.size() == 12 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 9 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 25, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22 (v0.28.1)")
+    check(D.VERSION == "0.29.0" and D.HEROES.size() == 12 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 9 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 25, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22 (v0.28.1)")
     check(D.HAZARDS.has("castle") and D.BIOME_MUSIC.has("castle") and D.BIOME_WEAPONS.has("castle") and str(D.STAGES[21]["biome"]) == "castle" and int(D.STAGES[21]["tile_row"]) == 8 and str(D.STAGES[21]["bosses"][2]) == "phantom_king", "23.2", "castle biome: hazard, music, pool, tile row 8, Phantom King final boss")
     check(Save.stage_requirement("castle_crypt") == "Sky Citadel", "23.3", "Castle Crypt requires clearing Sky Citadel")
     Save.data["stages"]["best"]["mycelium_core"] = {"cleared": true, "best_time": 100.0}
@@ -2017,7 +2018,7 @@ func _t_features17() -> void:
     for p in D.PET_ORDER:
         if Sp.cell_index("pets", str(p)) < 0:
             p_all = false
-    check(p_all and D.PET_ORDER.size() == 6, "28.4", "6 dedicated pet sprites in pets.svg")
+    check(p_all and D.PET_ORDER.size() == 7, "28.4", "7 dedicated pet sprites in pets.svg")
     check(D.HEROES.size() == 12 and str(D.HEROES[11]["id"]) == "lumen" and str(D.HEROES[11]["ult"]["mode"]) == "dome" and Sp.cell_index("heroes", "lumen") == 11 and Sp.hero_tex("lumen", 0).region.size == Vector2(192.0, 192.0), "28.5", "hero #12 Lumen: sprite column 12 + dome ultimate")
     app.goto("upgrades")
     await frames(3)
@@ -2134,6 +2135,99 @@ func _t_features18() -> void:
     check(n_low <= 4 and n_hi == 10, "29.3", "adaptive FX budget scales particle bursts (big hordes stay smooth)")
     app.quit_to_title()
     await frames(2)
+    Save.reset_progress()
+
+func _t_features19() -> void:
+    Save.reset_progress()
+    app.quit_to_title()
+    await frames(2)
+    # --- easy modding
+    var dpath := "user://mods/selftestmod"
+    DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dpath))
+    var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><circle cx="32" cy="32" r="28" fill="#ff6fae"/></svg>'
+    var mj := '{"id":"selftest_mod","name":"Selftest Mod","heroes":[{"id":"blip","name":"Blip","weapon":"gumdrop","cost":0}],"enemies":[{"id":"blob","name":"Blob"}],"bosses":[{"id":"big","name":"Big Blip","hp":5000}]}'
+    var f1 := FileAccess.open(dpath + "/mod.json", FileAccess.WRITE)
+    f1.store_string(mj)
+    f1.close()
+    var f2 := FileAccess.open(dpath + "/icon.svg", FileAccess.WRITE)
+    f2.store_string(svg)
+    f2.close()
+    var Mods = preload("res://scripts/mods.gd")
+    var res: Dictionary = Mods.load_all()
+    check(int(res["heroes"]) >= 1 and int(res["enemies"]) >= 1 and int(res["bosses"]) >= 1, "30.1", "mod loader reads user://mods JSON + icon (%s)" % str(res))
+    check(D.HEROES.size() == 13 and str(D.HEROES[12]["id"]) == "mod_blip" and D.ENEMIES.has("mod_blob") and D.BOSSES.has("mod_big") and D.MOD_ENEMY_MIX.has("mod_blob") and D.MOD_BOSS_MIX.has("mod_big"), "30.2", "modded hero/enemy/boss join the data tables")
+    check(Sp.mod_tex.has("heroes:mod_blip") and Sp.mod_tex.has("monsters:mod_blob") and Sp.mod_tex.has("bosses:mod_big") and Sp.tex("heroes", "mod_blip") != null and Sp.hero_tex("mod_blip", 0) != null, "30.3", "mod icons become sprites (tex + hero_tex hooks)")
+    Save.data["heroes"]["unlocked"].append("mod_blip")
+    app.start_run({"no_boon": true, "stage": "clover_park", "hero": "mod_blip", "mutators": [], "asc": 0, "medal": 0})
+    await frames(6)
+    var run = app.run
+    check(run != null and str(run.hero["id"]) == "mod_blip" and run.player != null, "30.4", "a modded hero is playable")
+    app.quit_to_title()
+    await frames(2)
+    DirAccess.remove_absolute(ProjectSettings.globalize_path(dpath + "/mod.json"))
+    DirAccess.remove_absolute(ProjectSettings.globalize_path(dpath + "/icon.svg"))
+    # --- relic synergies + reroll
+    Save.reset_progress()
+    app.start_run({"no_boon": true, "stage": "clover_park", "mutators": [], "asc": 0, "medal": 0})
+    await frames(6)
+    var run2 = app.run
+    run2._apply_relic("static_coil")
+    run2._apply_relic("crit_lens")
+    check(run2.synergies_done.has("stormcrown") and absf(float(run2.relic_aspd) - 1.15) < 0.001, "30.5", "relic synergy: Static Coil + Crit Lens -> Storm Crown (+15% attack speed)")
+    run2._open_relic_pick()
+    var rridx: int = int(run2.pick_ctx.get("reroll_idx", -1))
+    check(run2.pick_kind == "relic" and rridx >= 0, "30.6", "relic pick offers a one-per-run reroll card")
+    run2.resolve_pick(rridx)
+    check(run2.pick_kind == "relic" and int(run2.relic_rerolls) == 0, "30.7", "reroll re-opens the relic pick and is consumed")
+    run2.resolve_pick(0)
+    app.quit_to_title()
+    await frames(2)
+    # --- NG+
+    Save.reset_progress()
+    app.start_run({"no_boon": true, "stage": "clover_park", "mutators": [], "asc": 0, "medal": 0, "ng": true})
+    await frames(6)
+    var run3 = app.run
+    check(run3.ng and absf(float(run3.diff) - 1.8) < 0.02 and absf(float(run3.coin_boost) - 1.5) < 0.01, "30.8", "NG+ run: x1.8 difficulty, x1.5 coins")
+    app.quit_to_title()
+    await frames(2)
+    # --- turtle pet, weekly quests, share code, profiles, stars
+    Save.reset_progress()
+    Save.data["stages"]["best"]["sugar_spire"] = {"cleared": true, "best_time": 60.0}
+    check(Save.pet_unlocked("turtle") and D.PET_ORDER.size() == 7 and Sp.cell_index("pets", "turtle") == 6, "30.9", "pet #7 Tiny Turtle unlocks at the ending")
+    Save.ensure_wquests()
+    var wl: Array = Save.data["wquests"]["list"]
+    check(wl.size() == 3, "30.10", "Weekly Quest Board rolls 3 quests")
+    wl[0]["progress"] = wl[0]["target"]
+    var c0: int = Save.coins()
+    check(Save.claim_wquest(0) and Save.coins() == c0 + int(wl[0]["reward"]) and not Save.claim_wquest(0), "30.11", "weekly quest claim pays exactly once")
+    Save.add_coins(123)
+    var cv: int = Save.coins()
+    var code: String = Save.share_code()
+    Save.reset_progress()
+    check(code.begins_with("HIO1:") and code.length() < 4000 and Save.import_share(code) and Save.coins() == cv, "30.12", "share code round-trip (compressed HIO1:)")
+    check(not Save.set_slot(1) and Save.slot == 0, "30.13", "save profiles are disabled inside selftests (no path switch)")
+    check(D.ITEM_STAR_MAX == 4 and D.ITEM_STAR_COST.size() == 4, "30.14", "item awakening supports 4 stars")
+    # --- speedrun mode
+    Save.reset_progress()
+    app.start_run({"no_boon": true, "stage": "clover_park", "mutators": [], "speed": true, "asc": 0, "medal": 0})
+    await frames(6)
+    var run4 = app.run
+    check(run4.speed_mode and run4.speedrun, "30.15", "speedrun mode forces the timer on")
+    run4.cheat_action("complete")
+    await frames(6)
+    var lst: Dictionary = app.overlays._last_stats
+    check(bool(lst.get("speed_mode", false)) and Save.speedrun_best() > 0.0, "30.16", "speedrun win stores the PB + results carry speed_mode")
+    app.overlays._on_return_pressed()
+    await frames(3)
+    # --- overdrive score tiers pay out in flush_run
+    var rsf := {"win": false, "stage": "clover_park", "hero": "pip", "time": 60.0, "kills": 10, "level": 2, "elites": 0,
+        "coins_run": 0, "coins_bonus": 0, "coins_total": 0, "gems": 0, "weapons": 1, "upgrades": 0, "bombs": 0,
+        "evolved_count": 0, "chaos": false, "od_time": 0.0, "od_bonus": 0, "clear_time": 0.0, "rush": false, "rush_bonus": 0,
+        "medal_tier": 0, "medal_reward": 0, "mutators": [], "wkills": {}, "wdmg": {}, "asc": 0, "seed": "1", "boon": "",
+        "practice": false, "pet": "", "endless_score": 13000}
+    var c1: int = Save.coins()
+    Save.flush_run(rsf)
+    check(int(rsf.get("od_tier", 0)) == 2 and Save.coins() >= c1 + 2 * D.OD_TIER_PAY, "30.17", "overdrive score tiers pay out in flush_run (tier 2)")
     Save.reset_progress()
 
 func _t_corrupt() -> void:

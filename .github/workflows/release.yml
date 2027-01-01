@@ -39,6 +39,9 @@ jobs:
           godot --headless --import
           godot --headless --export-release "Windows Desktop" build/windows/HordeIO.exe
           godot --headless --export-release "Linux" build/linux/HordeIO.x86_64
+          mkdir -p build/windows/mods build/linux/mods
+          cp -r mods/. build/windows/mods/
+          cp -r mods/. build/linux/mods/
           (cd build/windows && zip -r "../HordeIO-${GITHUB_REF_NAME}-windows.zip" .)
           (cd build/linux && zip -r "../HordeIO-${GITHUB_REF_NAME}-linux.zip" .)
 

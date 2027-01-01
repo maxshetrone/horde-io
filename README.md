@@ -70,7 +70,7 @@ With the offline cheats panel (~) you can see the ending in about an hour.
 - **Meta progression:** coins, permanent gear upgrades, hero training, **Rebirth** + Sanctum perks,
   **42 items** across 6 slots (merge, awaken to ★★★, reforge, scrap) with **6 named item sets** that add
   real procs at 4 pieces, **11 trinkets** (10 from chests/achievements + the ending Crown; duplicates upgrade
-  them to Lv 3), **6 companion pets with level-scaling abilities**, chests + a
+  them to Lv 3), **7 companion pets with level-scaling abilities**, chests + a
   daily traveling merchant, a **daily gift** on the title screen, **lifetime-kill milestone chests**
   (every 500 kills), daily missions, weekly contracts and **62 achievements** with a Compendium, stats and
   records tabs.
@@ -82,6 +82,11 @@ With the offline cheats panel (~) you can see the ending in about an hour.
   mode**, **low-effects mode**, **key rebinding** (Settings ▸ Keys), text scaling, colorblind palette,
   reduce-flashing mode, hint toggle, fullscreen (F11 or the title-screen button), auto-pause on focus loss
   and clipboard **save export/import** (Settings ▸ Data).
+- **New in v0.29:** **Easy Modding** (drop a `mod.json` + `icon.svg` into the `mods/` folder to add heroes,
+  enemies and bosses - see [mods/README.md](mods/README.md)), separate `HordeIO.pck`, **relic synergies +
+  reroll**, **NG+ "Second Serving"**, a **Speedrun mode** with boss splits, a **Weekly Quest Board**,
+  **Overdrive events + score tiers**, pet #7 the **Tiny Turtle**, **3 save profiles + share codes** and a
+  frame-time watchdog for smoother FPS.
 - **New in v0.28:** dedicated art for every **pet** (new Upgrades > Pets tab), **relic** and **trinket**; **hero #12
   Lumen** with a new dome ultimate; **Greater Relics** + 3 new relics with HUD relic pips; **Rumble records**;
   6 new achievements for the new systems; and **the ending**: clear Sugar Spire for a special ending scene and the
@@ -98,6 +103,12 @@ With the offline cheats panel (~) you can see the ending in about an hour.
   detects the platform and hides the touch-only UI (joystick, left-handed mode, rotate prompt, mobile
   hints) automatically.
 - **Offline cheats panel** (`~`): god mode, one-hit kills, multipliers, unlock-all, upgrade browser and more.
+
+## Modding
+
+Desktop builds ship with a `mods/` folder next to `HordeIO.exe` / `HordeIO.x86_64`. Drop in a folder with a
+`mod.json` (+ an `icon.svg`) that defines heroes, enemies or bosses and they show up in the game - no tools
+needed. A guide and a copyable template live in [mods/README.md](mods/README.md) and `mods/example_mod/`.
 
 ## Controls
 

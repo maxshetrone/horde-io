@@ -23,6 +23,7 @@ func _ready() -> void:
     get_window().title = "Horde!.io"
     input_setup()
     Save.load_game()
+    preload("res://scripts/mods.gd").load_all()
     Audio.apply_volumes()
     apply_fullscreen()
     get_window().size_changed.connect(_on_window_size)

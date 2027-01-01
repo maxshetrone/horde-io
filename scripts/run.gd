@@ -268,6 +268,14 @@ var relic_leech := 0.0
 var relic_rev := 0
 var relic_coil_t := 10.0
 var fx_throttled := false
+var frame_bad := 0
+var ng := false
+var speed_mode := false
+var relic_rerolls := 1
+var boss_splits: Array = []
+var synergies_done: Array = []
+var od_ev_t := 30.0
+var coin_rush_t := 0.0
 
 signal pick_opened(title: String, sub: String, opts: Array, skip_label: String)
 # turrets
@@ -293,7 +301,10 @@ func begin(stage_data: Dictionary, hero_data: Dictionary, opts: Dictionary = {})
 		diff = D.RUSH_DIFF * (D.CHAOS_DIFF if chaos else 1.0)
 	else:
 		diff = float(stage["diff"]) * (float(D.MEDAL_DIFF[medal_tier - 1]) if medal_tier > 0 and medal_tier <= 3 else 1.0) * (D.CHAOS_DIFF if chaos else 1.0)
-	base_diff = diff
+	ng = bool(opts.get("ng", false))
+	if ng:
+		diff *= D.NG_DIFF
+		base_diff = diff
 	mut_list = []
 	for mid in opts.get("mutators", []):
 		var mid_s: String = str(mid)
@@ -391,6 +402,8 @@ func begin(stage_data: Dictionary, hero_data: Dictionary, opts: Dictionary = {})
 	pull_v = Vector2.ZERO
 	pull_force = 0.0
 	boss_roster = stage["bosses"].duplicate()
+	if not D.MOD_BOSS_MIX.is_empty() and not rush:
+		boss_roster[boss_roster.size() - 1] = str(D.MOD_BOSS_MIX[rng.randi_range(0, D.MOD_BOSS_MIX.size() - 1)])
 	boss_kill_targets = stage["boss_kills"].duplicate()
 	hero = hero_data
 	seed_str = str(opts.get("seed", ""))
@@ -417,15 +430,25 @@ func begin(stage_data: Dictionary, hero_data: Dictionary, opts: Dictionary = {})
 	relic_leech = 0.0
 	relic_rev = 0
 	relic_coil_t = 10.0
-	speedrun = bool(Save.setting("speedrun", false))
+	speed_mode = bool(opts.get("speed", false))
+	speedrun = bool(Save.setting("speedrun", false)) or speed_mode
+	boss_splits = []
+	relic_rerolls = 1
+	synergies_done = []
+	od_ev_t = 30.0
+	coin_rush_t = 0.0
 	pb_time = 0.0
 	if not rush and practice == "" and not sandbox:
 		var pbb: Dictionary = Save.stage_best(str(stage["id"]))
 		if bool(pbb.get("cleared", false)):
 			pb_time = float(pbb.get("best_time", 0.0))
 	rumble = bool(opts.get("rumble", false))
+	ng = bool(opts.get("ng", false))
+	speed_mode = bool(opts.get("speed", false))
 	if rumble:
 		coin_boost *= 1.25
+	if ng:
+		coin_boost *= D.NG_COINS
 	_init_bounties()
 	_init_arrays()
 	world = WorldScript.new()
@@ -681,6 +704,13 @@ func _physics_process(delta: float) -> void:
 		elif ecount < 80:
 			fx_throttled = false
 		fx.budget = 0.4 if fx_throttled else 1.0
+		var fps_now := Engine.get_frames_per_second()
+		if fps_now > 1.0 and fps_now < 50.0 and not Save.selftest:
+			frame_bad += 1
+		elif fps_now >= 55.0:
+			frame_bad = 0
+		if frame_bad > 45:
+			fx.budget = minf(fx.budget, 0.3)
 	if freeze_t > 0.0:
 		freeze_t -= delta
 		return
@@ -719,6 +749,12 @@ func _physics_process(delta: float) -> void:
 		var odm := od_time / 60.0
 		od_mul = 1.0 + D.OVERDRIVE_RAMP * odm + D.OVERDRIVE_RAMP2 * odm * odm
 		diff = base_diff * od_mul
+		od_ev_t -= delta
+		if od_ev_t <= 0.0:
+			od_ev_t = 45.0
+			_fire_od_event()
+		if coin_rush_t > 0.0:
+			coin_rush_t -= delta
 	while ev_i < ev_list.size() and run_time >= float(ev_list[ev_i]["t"]):
 		_fire_event(ev_list[ev_i])
 		ev_i += 1
@@ -1077,7 +1113,10 @@ func resolve_pick(idx: int) -> bool:
 				_apply_curse(str(pick_ctx.get("curse", "blood")))
 		"relic":
 			var rids: Array = pick_ctx.get("relics", [])
-			if idx >= 0 and idx < rids.size():
+			if idx >= 0 and idx == int(pick_ctx.get("reroll_idx", -1)):
+				relic_rerolls = maxi(0, relic_rerolls - 1)
+				_open_relic_pick()
+			elif idx >= 0 and idx < rids.size():
 				_apply_relic(str(rids[idx]), 2.0 if idx == int(pick_ctx.get("gt", -1)) else 1.0)
 		"gamble":
 			if idx == 0:
@@ -1262,6 +1301,24 @@ func _update_music() -> void:
 		music_state = want
 		Audio.music(want)
 
+func _fire_od_event() -> void:
+	var ev: Dictionary = D.OD_EVENTS[rng.randi_range(0, D.OD_EVENTS.size() - 1)]
+	announce(str(ev["name"]), Color("ffd23f"))
+	Audio.play("evolve", -6.0)
+	match str(ev["id"]):
+		"goldrush":
+			coin_rush_t = float(ev.get("dur", 20.0))
+		"meteors":
+			for k in 8:
+				var mx: float = player.x + rng.randf_range(-260.0, 260.0)
+				var my: float = player.y + rng.randf_range(-300.0, 260.0)
+				fx.warn(mx, my, 70.0, 0.6, Color("bfe8ff"))
+				add_zone(mx, my, 70.0, 0.0, 0.25, 0.6, 45.0 * float(player.dmg_mult), 0.0, 0.0, "meteor", Color("bfe8ff"), 0.0, 0.0, 0.0, 0.0, 0.0)
+		"elites":
+			for k in 3:
+				var ea := rng.randf() * TAU
+				spawn_enemy("chonk", player.x + cos(ea) * 420.0, player.y + sin(ea) * 420.0, true)
+
 func _update_relics(delta: float) -> void:
 	if not relics_taken.has("static_coil"):
 		return
@@ -1329,6 +1386,13 @@ func _pet_ability() -> void:
 			pet_ab_t = 9.0
 			fx.ring(player.x, player.y - 10.0, 110.0, Color("ffb060"), 0.3)
 			_radial_damage(player.x, player.y - 10.0, 110.0, 45.0 * pl * player.dmg_mult, 30.0, 0.0, 0.0, 0.0, 0.0, false, false)
+		"turtle":
+			pet_ab_t = 22.0
+			if not player.bubble:
+				player.bubble = true
+				player.bubble_left = 1
+				fx.ring(player.x, player.y - 8.0, 70.0, Color("8fd0ff"), 0.3)
+				Audio.play("deny", -10.0, 1.2)
 
 func _evo_hint(def: Dictionary) -> String:
 	var a: String = "Evo: %s + %s" % [str(def["evo_name"]), str(D.PASSIVES[str(def["evo_passive"])]["name"])]
@@ -1359,6 +1423,8 @@ func _spawner(delta: float) -> void:
 			spawn_enemy(eid, player.x + cos(aa) * rad, player.y + sin(aa) * rad, false)
 
 func _pick_enemy() -> String:
+	if not D.MOD_ENEMY_MIX.is_empty() and rng.randf() < 0.08:
+		return str(D.MOD_ENEMY_MIX[rng.randi_range(0, D.MOD_ENEMY_MIX.size() - 1)])
 	var total := 0.0
 	var opts := []
 	for m in stage["mix"]:
@@ -2639,7 +2705,7 @@ func _collect_pickup(i: int) -> void:
 			fx.ring(px, py, 90.0, Color("ffd6f0"), 0.3)
 			_radial_damage(px, py, 90.0, 50.0 * player.dmg_mult, 60.0)
 	elif kt == 3 or kt == 4:
-		var gain := int(round(val * player.gold_mult * float(Save.cheat("gold_mult", 1)) * coin_boost))
+		var gain := int(round(val * player.gold_mult * float(Save.cheat("gold_mult", 1)) * coin_boost * (2.0 if coin_rush_t > 0.0 else 1.0)))
 		coins += gain
 		coins_picked += 1
 		coin_streak += 1
@@ -2990,6 +3056,7 @@ func _boss_die() -> void:
 		announce("OVERDRIVE BOSS DOWN!" if overdrive else "BOSS DOWN!", Color("ffd23f"))
 		if not rush and not overdrive and practice == "" and not Save.selftest:
 			_open_relic_pick()
+		boss_splits.append(run_time)
 		return
 	Audio.play("stage_clear")
 	var i := ecount - 1
@@ -3036,7 +3103,11 @@ func _open_relic_pick() -> void:
 		gt = rng.randi_range(0, ids.size() - 1)
 		var gd: Dictionary = D.RELICS[str(ids[gt])]
 		opts[gt] = {"title": "GREATER " + str(gd["name"]), "desc": "DOUBLE effect - " + str(gd["desc"]), "icon": str(gd["icon"]), "color": Color("ffb03c"), "label": "TAKE"}
-	pick_ctx = {"relics": ids, "gt": gt}
+	var rridx := -1
+	if relic_rerolls > 0:
+		rridx = opts.size()
+		opts.append({"title": "Reroll relics", "desc": "Once per run - roll a fresh 1-of-3", "icon": "ui_star", "color": Color("8a9bb8"), "label": "ROLL"})
+	pick_ctx = {"relics": ids, "gt": gt, "reroll_idx": rridx}
 	_open_pick("relic", "CHOOSE A RELIC!", "A mini-boss fell - take one run-long blessing", opts, "SKIP")
 
 func _apply_relic(rid: String, mult: float = 1.0) -> void:
@@ -3070,6 +3141,37 @@ func _apply_relic(rid: String, mult: float = 1.0) -> void:
 	player.recompute()
 	announce(("GREATER RELIC: " if mult > 1.0 else "RELIC: ") + str(rd["name"]).to_upper() + "!", Color("ffb03c") if mult > 1.0 else Color("ffd23f"))
 	Audio.play("purchase", -2.0)
+	for sy in D.RELIC_SYNERGIES:
+		if synergies_done.has(str(sy["id"])):
+			continue
+		if (str(sy["a"]) == rid and relics_taken.has(str(sy["b"]))) or (str(sy["b"]) == rid and relics_taken.has(str(sy["a"]))):
+			synergies_done.append(str(sy["id"]))
+			_apply_synergy(sy)
+
+func _apply_synergy(sy: Dictionary) -> void:
+	if sy.has("dmg"):
+		boon_dmg *= float(sy["dmg"])
+	if sy.has("spd"):
+		boon_spd *= float(sy["spd"])
+	if sy.has("pickup"):
+		boon_pickup *= float(sy["pickup"])
+	if sy.has("coin"):
+		coin_boost *= float(sy["coin"])
+	if sy.has("xp"):
+		xp_boost *= float(sy["xp"])
+	if sy.has("armor"):
+		relic_armor += float(sy["armor"])
+	if sy.has("regen"):
+		relic_regen += float(sy["regen"])
+	if sy.has("crit"):
+		relic_crit += float(sy["crit"])
+	if sy.has("leech"):
+		relic_leech += float(sy["leech"])
+	if sy.has("aspd"):
+		relic_aspd *= float(sy["aspd"])
+	player.recompute()
+	announce("SYNERGY: %s!" % str(sy["name"]).to_upper(), Color("ffd23f"))
+	Audio.play("evolve", -6.0)
 
 func _build_recap() -> String:
 	var names := []
@@ -3396,6 +3498,7 @@ func _finish(win: bool) -> void:
 		"fusions": fusions_count, "pacts": curses_taken.size(),
 		"new_record_time": rec_time, "pb_time": pb_time, "start_weapon": player.start_weapon,
 		"rumble": rumble, "relics": relics_taken.size(), "build": _build_recap(),
+		"ng": ng, "speed_mode": speed_mode, "splits": boss_splits.duplicate(),
 	}
 	if win and not rush and not endless and practice == "" and stage_idx == D.STAGES.size() - 1:
 		rs["ending"] = true

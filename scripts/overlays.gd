@@ -986,6 +986,26 @@ func show_results(stats: Dictionary, on_retry: Callable, on_return: Callable) ->
         var gel := Ui.label("GAME COMPLETE!", 28, Color("ffd23f"), 10)
         gel.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
         body.add_child(gel)
+    if bool(stats.get("ng", false)):
+        var ngl := Ui.label("NG+ CLEAR!  (difficulty x%.1f, +50%% coins)" % D.NG_DIFF, 26, Color("ffb03c"), 9)
+        ngl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        body.add_child(ngl)
+    if bool(stats.get("speed_mode", false)) and bool(stats.get("win", false)):
+        var spt := "SPEEDRUN  %s%s" % [D.fmt_time(float(stats["time"])), "  NEW PB!" if bool(stats.get("speedrun_record", false)) else ""]
+        var spl: Array = stats.get("splits", [])
+        if not spl.is_empty():
+            var parts := []
+            for spt2 in spl:
+                parts.append(D.fmt_time(float(spt2)))
+            spt += "   Splits: " + " | ".join(parts)
+        var spll := Ui.label(spt, 24, Color("7fe7ff"), 8)
+        spll.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        spll.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        body.add_child(spll)
+    if int(stats.get("od_tier", 0)) > 0:
+        var otl := Ui.label("OVERDRIVE TIER %d!  +%d coins" % [int(stats["od_tier"]), int(stats["od_tier"]) * D.OD_TIER_PAY], 24, Color("ffd23f"), 8)
+        otl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        body.add_child(otl)
     _last_stats = stats
     var cprow := Ui.hbox(10)
     cprow.alignment = BoxContainer.ALIGNMENT_CENTER

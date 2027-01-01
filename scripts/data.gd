@@ -1,7 +1,11 @@
 extends RefCounted
 ## Horde!.io - all content tables (pure data + tiny helpers).
 
-const VERSION := "0.28.2"
+const VERSION := "0.29.0"
+const NG_DIFF := 1.8
+const NG_COINS := 1.5
+static var MOD_ENEMY_MIX: Array = []
+static var MOD_BOSS_MIX: Array = []
 ## Global coin income multiplier: tuned so a full clear takes ~20h instead of ~70h.
 const COIN_RATE := 2.5
 const INK := Color("2b2140")
@@ -92,7 +96,7 @@ static func wm_level(kills: int) -> int:
             lv = i + 1
     return lv
 
-const PET_ORDER := ["pup", "cat", "owl", "bee", "ghost", "dragon"]
+const PET_ORDER := ["pup", "cat", "owl", "bee", "ghost", "dragon", "turtle"]
 const PETS := {
     "pup": {"name": "Pip's Pup", "cell": "mini", "tint": Color(1.22, 0.95, 0.7), "stat": "pickup", "val": 0.08,
         "desc": "+8% pickup radius", "unlock": "Clear Clover Park", "ability": "Fetches nearby gems every 4s"},
@@ -106,6 +110,8 @@ const PETS := {
         "desc": "+5% damage", "unlock": "Rebirth once", "ability": "Heals you a little every 15s"},
     "dragon": {"name": "Master Dragon", "cell": "mini", "tint": Color(1.3, 0.6, 0.55), "stat": "hp", "val": 0.05,
         "desc": "+5% max HP", "unlock": "Reach hero mastery Lv 10", "ability": "Breathes fire on nearby foes every 9s"},
+    "turtle": {"name": "Tiny Turtle", "cell": "mini", "tint": Color(0.7, 1.0, 0.8), "stat": "armor", "val": 1.0,
+        "desc": "+1 armor", "unlock": "Clear Sugar Spire", "ability": "Pops a free shield bubble every 22s"},
 }
 
 ## In-run bounties: 2 random mini-objectives per run, paid in run coins.
@@ -335,7 +341,7 @@ const RARITY_TAG := {"common": Color("8a9bb8"), "rare": Color("3b8fe8"), "epic":
 const RARITY_NAME := {"common": "COMMON", "rare": "RARE", "epic": "EPIC", "legendary": "EVOLUTION"}
 
 # ---------------------------------------------------------------- heroes
-const HEROES := [
+static var HEROES := [
     {"id": "pip", "name": "Pip", "trait_name": "Beginner's Luck", "trait": "+15% XP from gems",
         "hp": 100.0, "speed": 260.0, "dmg": 1.0, "aspd": 1.0, "crit": 0.05, "crit_mult": 2.0, "armor": 0.0, "regen": 0.0,
         "xpt": 0.15, "aura": 0.0, "weapon": "gumdrop", "cost": 0, "color": Color("ff9f43"),
@@ -809,8 +815,8 @@ static func split_bonus(passive_lvl: int) -> int:
     return n
 
 # ---------------------------------------------------------------- enemies
-const ENEMY_ORDER := ["wobble", "grump", "zippy", "spitter", "kaboom", "splitter", "mini", "chonk", "shell", "medic", "goblin", "mama", "bumper", "warden"]
-const ENEMIES := {
+static var ENEMY_ORDER := ["wobble", "grump", "zippy", "spitter", "kaboom", "splitter", "mini", "chonk", "shell", "medic", "goblin", "mama", "bumper", "warden"]
+static var ENEMIES := {
     "wobble": {"cell": "wobble", "hp": 18.0, "speed": 95.0, "dmg": 8.0, "r": 22.0, "xp": 1.0, "coin": 0.04, "coin_v": 1, "scale": 0.52, "ai": "chase"},
     "grump": {"cell": "grump", "hp": 46.0, "speed": 70.0, "dmg": 14.0, "r": 26.0, "xp": 3.0, "coin": 0.07, "coin_v": 2, "scale": 0.58, "ai": "chase"},
     "zippy": {"cell": "zippy", "hp": 14.0, "speed": 150.0, "dmg": 7.0, "r": 18.0, "xp": 1.0, "coin": 0.035, "coin_v": 1, "scale": 0.46, "ai": "zigzag", "burst": 240.0},
@@ -827,9 +833,9 @@ const ENEMIES := {
     "warden": {"cell": "warden", "hp": 115.0, "speed": 70.0, "dmg": 10.0, "r": 27.0, "xp": 7.0, "coin": 0.12, "coin_v": 3, "scale": 0.6, "ai": "shielder", "keep": 150.0, "shot_cd": 2.6, "shield_r": 150.0},
 }
 
-const BOSS_ORDER := ["king_wobble", "conezilla", "dune_maw", "slush_king", "magma_golem", "boom_cloud", "kite_drake", "phantom_king", "cupcake_colossus"]
+static var BOSS_ORDER := ["king_wobble", "conezilla", "dune_maw", "slush_king", "magma_golem", "boom_cloud", "kite_drake", "phantom_king", "cupcake_colossus"]
 
-const ENEMY_DESC := {
+static var ENEMY_DESC := {
     "wobble": "Swarmer slime. Comes in packs.",
     "grump": "Chunky zombie. Slow but sturdy.",
     "zippy": "Zig-zag bug. Fast and erratic.",
@@ -845,7 +851,7 @@ const ENEMY_DESC := {
     "bumper": "Coils up, then lunges across the screen.",
     "warden": "Projects a barrier: nearby foes take 45% less damage. Kill it first!",
 }
-const BOSS_DESC := {
+static var BOSS_DESC := {
     "king_wobble": "Ring blasts, charges and wobble summons.",
     "conezilla": "Charges, fan shots and traffic-cone rain.",
     "dune_maw": "Burrows underground, fans and ring shots.",
@@ -858,7 +864,7 @@ const BOSS_DESC := {
 }
 
 # ---------------------------------------------------------------- bosses
-const BOSSES := {
+static var BOSSES := {
     "king_wobble": {"name": "King Wobble", "cell": "king_wobble", "hp": 2600.0, "speed": 62.0, "dmg": 25.0, "r": 104.0, "scale": 0.78, "xp": 150.0, "coins": 100,
         "patterns": [
             {"t": "ring", "n": 10, "dmg": 12.0, "speed": 220.0, "cd": 3.4, "phase": 1},
@@ -1243,6 +1249,32 @@ const RELICS := {
     "vamp_fangs": {"name": "Vamp Fangs", "icon": "relic:vamp_fangs", "desc": "+2% of damage dealt heals you", "leech": 0.02},
     "mystic_die": {"name": "Mystic Die", "icon": "relic:mystic_die", "desc": "+1 level-up reroll", "reroll": 1},
 }
+
+## Relic synergies: owning both relics of a pair grants an extra run-long bonus.
+const RELIC_SYNERGIES := [
+    {"id": "stormcrown", "name": "Storm Crown", "a": "static_coil", "b": "crit_lens", "desc": "+15% attack speed", "aspd": 1.15},
+    {"id": "bloodstone", "name": "Bloodstone", "a": "vamp_fangs", "b": "regen_root", "desc": "+0.6 HP/s regen", "regen": 0.6},
+    {"id": "gilded", "name": "Gilded Pact", "a": "coin_charm", "b": "scholar_eye", "desc": "+10% damage", "dmg": 1.10},
+    {"id": "ironwill", "name": "Iron Will", "a": "bubble_plate", "b": "magnet_stone", "desc": "+15% pickup range", "pickup": 1.15},
+]
+
+## Overdrive bursts + end-of-run score tiers.
+const OD_EVENTS := [
+    {"id": "goldrush", "name": "GOLD RUSH!", "dur": 20.0},
+    {"id": "meteors", "name": "METEOR SHOWER!"},
+    {"id": "elites", "name": "ELITE RUSH!"},
+]
+const OD_TIERS := [4000, 12000, 28000, 60000]
+const OD_TIER_PAY := 150
+
+## Weekly Quest Board.
+const WQUEST_TEMPLATES := [
+    {"id": "kills", "text": "Pop %d enemies", "min": 2000, "max": 3000, "reward": 350},
+    {"id": "runs", "text": "Finish %d runs", "min": 8, "max": 12, "reward": 300},
+    {"id": "bosses", "text": "Defeat %d stage bosses", "min": 3, "max": 5, "reward": 300},
+    {"id": "gems", "text": "Collect %d XP gems", "min": 1200, "max": 2000, "reward": 300},
+    {"id": "chests", "text": "Open %d chests", "min": 4, "max": 7, "reward": 300},
+]
 
 # ---------------------------------------------------------------- quest line (one-time guided goals)
 const QUEST_ORDER := ["q_first_run", "q_lv5", "q_250", "q_brick", "q_evolve", "q_chest", "q_pact", "q_daily", "q_fusion", "q_sunny"]

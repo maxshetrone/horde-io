@@ -5,8 +5,8 @@ extends RefCounted
 const SHEETS := {
     "heroes": {"path": "res://assets/sprites/heroes.svg", "cols": 12, "rows": 3, "anchor": Vector2(0.5, 0.86), "scale": 0.62,
         "names": ["pip", "bramble", "volt", "mochi", "boulder", "nyx", "honey", "dizzy", "splash", "widget", "boo", "lumen"]},
-    "pets": {"path": "res://assets/sprites/pets.svg", "cols": 6, "rows": 1, "anchor": Vector2(0.5, 0.88), "scale": 1.0,
-        "names": ["pup", "cat", "owl", "bee", "ghost", "dragon"]},
+    "pets": {"path": "res://assets/sprites/pets.svg", "cols": 7, "rows": 1, "anchor": Vector2(0.5, 0.88), "scale": 1.0,
+        "names": ["pup", "cat", "owl", "bee", "ghost", "dragon", "turtle"]},
     "relics": {"path": "res://assets/sprites/relics.svg", "cols": 6, "rows": 2, "anchor": Vector2(0.5, 0.5), "scale": 1.0,
         "names": ["whetstone", "wind_charm", "magnet_stone", "coin_charm", "scholar_eye", "bubble_plate",
             "regen_root", "crit_lens", "quick_clock", "static_coil", "vamp_fangs", "mystic_die"]},
@@ -78,6 +78,11 @@ const KIT := {
 
 static var _tex_cache := {}
 static var _atlas_cache := {}
+## Modded content registers whole-image textures under "<sheet>:<cell>" (see scripts/mods.gd).
+static var mod_tex := {}
+
+static func register_mod(sheet: String, cell: String, tex: Texture2D) -> void:
+    mod_tex[sheet + ":" + cell] = tex
 
 static func sheet_tex(sheet: String) -> Texture2D:
     if not _tex_cache.has(sheet):
@@ -102,7 +107,9 @@ static func cell_region(sheet: String, idx: int) -> Rect2:
     return Rect2((idx % int(sh["cols"])) * cw, (idx / int(sh["cols"])) * chh, cw, chh)
 
 ## AtlasTexture for a named (or indexed) cell.
-static func tex(sheet: String, cell) -> AtlasTexture:
+static func tex(sheet: String, cell) -> Texture2D:
+    if typeof(cell) == TYPE_STRING and mod_tex.has(sheet + ":" + str(cell)):
+        return mod_tex[sheet + ":" + str(cell)]
     var idx := cell_index(sheet, cell)
     if idx < 0:
         idx = 0
@@ -116,7 +123,9 @@ static func tex(sheet: String, cell) -> AtlasTexture:
     return _atlas_cache[key]
 
 ## AtlasTexture for a hero facing row (0 down, 1 up, 2 side).
-static func hero_tex(hero_id: String, facing: int) -> AtlasTexture:
+static func hero_tex(hero_id: String, facing: int) -> Texture2D:
+    if mod_tex.has("heroes:" + hero_id):
+        return mod_tex["heroes:" + hero_id]
     var key := "hero:%s:%d" % [hero_id, facing]
     if not _atlas_cache.has(key):
         var t := sheet_tex("heroes")
@@ -138,6 +147,8 @@ static func cell_size(sheet: String, cell) -> Vector2:
 
 ## Offset that puts the sheet anchor at the node origin (unscaled units).
 static func anchor_offset(sheet: String, cell) -> Vector2:
+    if typeof(cell) == TYPE_STRING and mod_tex.has(sheet + ":" + str(cell)):
+        return Vector2.ZERO
     var sh: Dictionary = SHEETS[sheet]
     var sz := cell_size(sheet, cell)
     var a: Vector2 = sh["anchor"]
