@@ -4,6 +4,8 @@ Planned batches for the game, newest first. Shipped versions are logged in `CHAN
 
 ## Shipped
 
+- **v0.32.1** - fix: icons sheet manifest rows 10 -> 11 (menu/upgrade icons overlapped the next row's icon);
+  selftest 33.8/33.9 sprite-sheet integrity (svg dims divide the grid, rows match the name list).
 - **v0.32.0** - desktop self-updater: `Updater` autoload checks GitHub Releases at launch, orange UPDATE
   button on the title screen (download + sha256 verify + swap exe/pck + relaunch), "Check for Updates" in
   Settings > Game; web builds keep auto-updating via GitHub Pages.

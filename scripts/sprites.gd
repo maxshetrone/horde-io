@@ -35,7 +35,7 @@ const SHEETS := {
             "block_tower", "teddy", "robot_toy", "gear_pile",
             "cloud_puff", "sky_balloon", "wind_vane", "kite_stack",
             "candle", "armor_stand", "cobweb", "ghost_crystal", "lollipop", "candy_cane", "gum_arch", "cake_slice", "moon_rock", "flag_moon", "rover", "star_crystal"]},
-    "icons": {"path": "res://assets/sprites/icons.svg", "cols": 8, "rows": 10, "anchor": Vector2(0.5, 0.5), "scale": 1.0,
+    "icons": {"path": "res://assets/sprites/icons.svg", "cols": 8, "rows": 11, "anchor": Vector2(0.5, 0.5), "scale": 1.0,
         "names": ["w_gumdrop", "w_bubblegum", "w_petal", "w_hurricane", "w_zap", "w_spire", "w_quake", "w_tectonic",
             "w_snowcone", "w_avalanche", "w_moon", "w_eclipse", "w_bee", "w_hive", "w_top", "w_tornado",
             "w_sprinkler", "w_geyser", "w_jar", "w_sunjar", "p_muscle", "p_trigger", "p_boots", "p_iron",

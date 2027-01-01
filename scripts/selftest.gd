@@ -1519,7 +1519,7 @@ func _t_features12() -> void:
     Save.reset_progress()
     app.quit_to_title()
     await frames(2)
-    check(D.VERSION == "0.32.0" and D.HEROES.size() == 14 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 10 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 28, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22 (v0.32.0)")
+    check(D.VERSION == "0.32.1" and D.HEROES.size() == 14 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 10 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 28, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22 (v0.32.1)")
     check(D.HAZARDS.has("castle") and D.BIOME_MUSIC.has("castle") and D.BIOME_WEAPONS.has("castle") and str(D.STAGES[21]["biome"]) == "castle" and int(D.STAGES[21]["tile_row"]) == 8 and str(D.STAGES[21]["bosses"][2]) == "phantom_king", "23.2", "castle biome: hazard, music, pool, tile row 8, Phantom King final boss")
     check(Save.stage_requirement("castle_crypt") == "Sky Citadel", "23.3", "Castle Crypt requires clearing Sky Citadel")
     Save.data["stages"]["best"]["mycelium_core"] = {"cleared": true, "best_time": 100.0}
@@ -2374,6 +2374,25 @@ func _t_features22() -> void:
     app.goto("settings")
     await frames(3)
     check(app.screens.cur == "settings", "33.7", "settings screen (with Check for Updates) builds")
+    var ok_dims := true
+    var ok_rows := true
+    var re := RegEx.new()
+    re.compile("width=\"(\\d+)\" height=\"(\\d+)\"")
+    for sid in Sp.SHEETS:
+        var sh: Dictionary = Sp.SHEETS[sid]
+        var cols := int(sh["cols"])
+        var rws := int(sh["rows"])
+        var txt := FileAccess.get_file_as_string(str(sh["path"]))
+        if txt != "":
+            var mm := re.search(txt.substr(0, 300))
+            if mm == null or int(mm.get_string(1)) % cols != 0 or int(mm.get_string(2)) % rws != 0:
+                ok_dims = false
+        if sid != "heroes":
+            var need := int(ceil(float(sh["names"].size()) / float(cols)))
+            if rws != need:
+                ok_rows = false
+    check(ok_dims, "33.8", "sprite sheets: svg width/height divide cleanly into the cols x rows grid")
+    check(ok_rows, "33.9", "sprite sheets: rows match the name list (icons = 11 rows, 88 cells)")
     Save.reset_progress()
 
 func _t_corrupt() -> void:

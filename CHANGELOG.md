@@ -4,6 +4,16 @@ All notable changes to Horde!.io are documented here.
 The version format is **v[major].[minor].[patch]** (current version lives in `scripts/data.gd` → `VERSION`,
 `project.godot` → `config/version`, and is shown on the title screen and Settings ▸ Data).
 
+## v0.32.1 - Fix: overlapping icons (icon sheet grid)
+
+- Fixed the `icons` sprite-sheet manifest: it declared **10 rows** while `icons.svg` actually has **11**
+  (the 8 weapon icons added in v0.30 formed a new row). Every icon cell was read 12.8 px too tall, so icons
+  from the second row down overlapped the row below - most visibly on the title menu buttons (Heroes showed
+  hero + skull, Stages flag + clock, Awards medal + heart, ...). `rows` is now 11 (8 x 11 = 88 cells).
+- New sprite-sheet integrity selftest (33.8/33.9): every sheet's SVG width/height must divide cleanly into
+  cols x rows, and the row count must match the name list (animation-style sheets like heroes excluded) -
+  so the manifest can't drift from the art again.
+
 ## v0.32.0 - Desktop self-updater (auto-update straight from GitHub Releases)
 
 - New `Updater` autoload: on launch, exported desktop builds ask the GitHub Releases API for the latest

@@ -170,6 +170,16 @@ cloud_puff / sky_balloon / wind_vane / kite_stack and the THUNDER TROUBLE! bolt-
 boss is the new Kite Drake. Unlock is purely coin-gated. Once Mycelium Core is cleared, every stage's card gains an
 ASC picker (see below).
 
+## v0.32.1 - icon sheet grid fix (log 33.x, continued)
+
+- BUG: Sp.SHEETS["icons"] declared rows=10 while icons.svg is 1024x1408 = 8x11 cells of 128 px (row 11 =
+  w_boomer..w_prismc added in v0.30; the names list was extended to 88 but rows was not). cell_region chh =
+  1408/10 = 140.8 -> every cell drifted 12.8 px per row and was 12.8 px too tall, so each icon overlapped
+  the next row's icon (title nav buttons showed nav_hero + ui_skull, nav_stage + ui_clock, ...). Fix: rows 11.
+- Selftest 33.8/33.9: for every SHEETS entry the SVG's width % cols == 0 and height % rows == 0, and for all
+  non-animated sheets (skip "heroes", where rows = animation frames) rows == ceil(names.size() / cols).
+  Check count 377 -> 379. v0.32.1.
+
 ## v0.32.0 - desktop self-updater (log 33.x)
 
 - NEW AUTOLOAD `Updater` (scripts/updater.gd, registered in project.godot [autoload]): on boot
