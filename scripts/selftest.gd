@@ -135,6 +135,7 @@ func run_all() -> void:
     await _t_features33()
     await _t_features34()
     await _t_features35()
+    await _t_features36()
     await _t_corrupt()
     if soak:
         await _t_soak()
@@ -1624,7 +1625,7 @@ func _t_features12() -> void:
     Save.reset_progress()
     app.quit_to_title()
     await frames(2)
-    check(D.VERSION == "0.39.1" and D.HEROES.size() == 14 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 11 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 31, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22 (v0.39.1)")
+    check(D.VERSION == "0.39.2" and D.HEROES.size() == 14 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 11 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 31, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22 (v0.39.2)")
     check(D.HAZARDS.has("castle") and D.BIOME_MUSIC.has("castle") and D.BIOME_WEAPONS.has("castle") and str(D.STAGES[21]["biome"]) == "castle" and int(D.STAGES[21]["tile_row"]) == 8 and str(D.STAGES[21]["bosses"][2]) == "phantom_king", "23.2", "castle biome: hazard, music, pool, tile row 8, Phantom King final boss")
     check(Save.stage_requirement("castle_crypt") == "Sky Citadel", "23.3", "Castle Crypt requires clearing Sky Citadel")
     Save.data["stages"]["best"]["mycelium_core"] = {"cleared": true, "best_time": 100.0}
@@ -3184,10 +3185,10 @@ func _t_features33() -> void:
     check(run4.relic_rush and run4.relics_taken.size() == 2 and run4.coin_boost >= D.RELIC_RUSH_COINS - 0.001, "44.9", "Relic Rush starts with 2 random relics at +25%% coins")
     app.quit_to_title()
     await frames(2)
-    app.goto("stages")
+    app.goto("modes")
     await frames(3)
     var stxt: String = _gather_text(app.screens.content)
-    check(stxt.contains("BOSS BLITZ") and stxt.contains("RELIC RUSH") and stxt.contains("TODAY'S EVENT") and stxt.contains(str(dm["name"])), "44.10", "Stages screen shows the Boss Blitz + Relic Rush cards and today's event")
+    check(stxt.contains("BOSS BLITZ") and stxt.contains("RELIC RUSH") and stxt.contains("TODAY'S EVENT") and stxt.contains(str(dm["name"])), "44.10", "Modes folder shows the Boss Blitz + Relic Rush cards and today's event")
     app.screens.ach_tab = "records"
     app.goto("achievements")
     await frames(3)
@@ -3278,13 +3279,13 @@ func _t_features34() -> void:
     Save.set_cheat("god", false)
     app.overlays._on_return_pressed()
     await frames(3)
-    app.goto("stages")
+    app.goto("modes")
     await frames(3)
     var stxt: String = _gather_text(app.screens.content)
-    check(stxt.contains("ODYSSEY  -  12 BIOMES, ONE BUILD"), "45.11", "Stages screen shows the Odyssey card (idle state)")
+    check(stxt.contains("ODYSSEY  -  12 BIOMES, ONE BUILD"), "45.11", "Modes folder shows the Odyssey card (idle state)")
     Save.odyssey_start()
     Save.data["odyssey"]["leg"] = 3
-    app.goto("stages")
+    app.goto("modes")
     await frames(3)
     var stxt2: String = _gather_text(app.screens.content)
     check(stxt2.contains("ODYSSEY  -  LEG 4 / 12  (CHECKPOINT SAVED)") and stxt2.contains("CONTINUE"), "45.12", "active Odyssey shows LEG n / 12 + a CONTINUE button")
@@ -3331,6 +3332,65 @@ func _t_features35() -> void:
     check(ep.contains("progressive_web_app/orientation=2") and ep.contains("apple-mobile-web-app-capable") and ep.contains("wakeLock"), "46.6", "web export: PWA portrait orientation (2) + iOS standalone meta + wake-lock script")
     var dp: String = FileAccess.get_file_as_string("res://.github/workflows/deploy-pages.yml")
     check(dp.contains("Patch PWA manifest") and dp.contains("short_name"), "46.7", "Pages workflow patches the generated manifest (short_name / theme_color / scope)")
+    Save.reset_progress()
+
+## Log 47.x: v0.39.2 - Stages screen redesign: 2-column stage grid + pinned DAILY button + MODES folder screen.
+func _find_grids(root: Node) -> Array:
+    var out := []
+    var stack: Array = [root]
+    while not stack.is_empty():
+        var nd: Node = stack.pop_back()
+        if nd is GridContainer:
+            out.append(nd)
+        for c in nd.get_children():
+            stack.append(c)
+    return out
+
+func _find_button(root: Node, label: String) -> Button:
+    var stack: Array = [root]
+    while not stack.is_empty():
+        var nd: Node = stack.pop_back()
+        if nd is Button and str(nd.text) == label:
+            return nd
+        for c in nd.get_children():
+            stack.append(c)
+    return null
+
+func _t_features36() -> void:
+    Save.reset_progress()
+    app.quit_to_title()
+    await frames(2)
+    app.goto("stages")
+    await frames(3)
+    var stxt: String = _gather_text(app.screens.content)
+    check(stxt.contains("MODES") and stxt.contains("DAILY!") and stxt.contains("Clover Park") and stxt.contains("Prism Palace") and not stxt.contains("BOSS BLITZ") and not stxt.contains("RELIC RUSH"), "47.1", "Stages screen: toolbar (MODES + DAILY!) + stage cards; mode cards moved to the folder")
+    var grids: Array = _find_grids(app.screens.content)
+    var cell_count := 0
+    var all_two := true
+    for gc in grids:
+        cell_count += int(gc.get_child_count())
+        if int(gc.columns) != 2:
+            all_two = false
+    check(all_two and grids.size() >= 12 and cell_count == D.STAGES.size(), "47.2", "stage cards laid out in a 2-column grid (%d grids, %d cards)" % [grids.size(), cell_count])
+    var dbtn: Button = _find_button(app.screens.content, "DAILY!")
+    var in_scroll := false
+    var dpos := Vector2.ZERO
+    if dbtn != null:
+        dpos = dbtn.get_global_rect().position
+        var par: Node = dbtn.get_parent()
+        while par != null:
+            if par is ScrollContainer:
+                in_scroll = true
+            par = par.get_parent()
+    check(dbtn != null and not in_scroll and dpos.x > 400.0 and dpos.y < 200.0, "47.3", "DAILY button pinned top-right outside the scroll (x %.0f, y %.0f)" % [dpos.x, dpos.y])
+    app.screens._open_modes()
+    await frames(3)
+    await shot("modes")
+    var mtxt: String = _gather_text(app.screens.content)
+    check(app.screens.cur == "modes" and mtxt.contains("BOSS BLITZ") and mtxt.contains("RELIC RUSH") and mtxt.contains("ODYSSEY") and mtxt.contains("BOSS RUSH") and mtxt.contains("SANDBOX") and mtxt.contains("MUTATORS") and mtxt.contains("SEED:") and mtxt.contains("WEEKLY CHALLENGE") and mtxt.contains("TODAY'S EVENT") and mtxt.contains("CLOVER PARK RUMBLE") and mtxt.contains("SPEEDRUN") and mtxt.contains("BOSS PRACTICE") and mtxt.contains("CHAOS LOADOUT") and mtxt.contains("DAILY GAUNTLET"), "47.4", "MODES folder screen holds every special mode card")
+    app.screens._go_back("stages")
+    await frames(3)
+    check(app.screens.cur == "stages", "47.5", "MODES back button returns to Stages (header back)")
     Save.reset_progress()
 
 func _t_corrupt() -> void:

@@ -170,6 +170,23 @@ cloud_puff / sky_balloon / wind_vane / kite_stack and the THUNDER TROUBLE! bolt-
 boss is the new Kite Drake. Unlock is purely coin-gated. Once Mycelium Core is cleared, every stage's card gains an
 ASC picker (see below).
 
+## v0.39.2 - Stages screen redesign: 2-col grid + pinned DAILY + MODES folder (log 47.x)
+
+- screens.gd: `_build_stages()` now renders a fixed toolbar (y 116, h 64: MODES 168w at x18, CHAOS 128w at
+  x194, NG+ 122w at x328, DAILY 232w pinned at vs.x-18-232) + `_scroll(192, 150)` with stages grouped BY
+  BIOME (bio_order / bio_stages dicts, since biomes repeat non-contiguously: grass = clover_park +
+  moonlit_meadow etc.) - one 22pt header + a GridContainer(columns=2, sep 10) per biome, cards from the new
+  `_stage_card(s)` helper (swatch 58, name 19, "x.. | Boss: ..", desc 12, status line, best asc, 20px medal
+  pips + Medal 96x46 / Asc 84x46 buttons, Select/SELECTED/LOCKED 58 tall, weapon-pool tip). Bottom START bar
+  unchanged.
+- The old mode cards (daily card, rumble, speedrun, weekly, weekly endless, boss rush, blitz, relic rush,
+  odyssey, boss practice, chaos loadout, sandbox, mutators, seed box) moved verbatim into `_build_modes()`
+  (cur = "modes", `_header("MODES", "stages")`, scroll(122)); dispatch added in show_screen; `_open_modes()`
+  from the MODES button.
+- Selftest: 44.10 / 45.11 / 45.12 now goto("modes"); new `_t_features36` (47.1-47.5: toolbar + stage names,
+  12 2-col grids with 31 cards, DAILY button outside any ScrollContainer at x>400/y<200, MODES screen holds
+  every card, back returns to stages) + `shot("modes")` (41_modes.png). Total 490 checks. v0.39.2.
+
 ## v0.39.1 - PWA orientation fix (log 46.6)
 
 - Godot web export `progressive_web_app/orientation`: 0 any / 1 landscape / 2 portrait -> set 2 (v0.39.0 set 1

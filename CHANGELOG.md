@@ -4,6 +4,25 @@ All notable changes to Horde!.io are documented here.
 The version format is **v[major].[minor].[patch]** (current version lives in `scripts/data.gd` → `VERSION`,
 `project.godot` → `config/version`, and is shown on the title screen and Settings ▸ Data).
 
+## v0.39.2 - Stages screen redesign: 2-column stage grid + pinned DAILY + MODES folder
+
+- **Stages screen is now a grid**: stage cards are compact 2-column tiles grouped by biome (Clover Meadows
+  shows Clover Park + Moonlit Meadow side by side, etc.) - 8 cards visible at once instead of ~2. Each card
+  keeps the tile swatch, name, difficulty + final boss, desc, clear/unlock status, best ascension, medal
+  pips + Medal/Asc buttons and the Select/LOCKED button.
+- **DAILY button pinned top-right**: the Daily Challenge button now lives in a fixed toolbar outside the
+  scroll, always visible on the right ("DAILY!" / "DAILY DONE"); hover/tip shows the stage, hero and
+  TODAY'S EVENT. No more scrolling past the daily card.
+- **Special modes moved into a MODES "folder"**: the new MODES button (left of the toolbar) opens a MODES
+  sub-screen with every optional mode card - Daily Challenge + Daily Gauntlet, Clover Park Rumble, Speedrun,
+  Weekly Challenge + event, Weekly Endless, Boss Rush (tier picker), Boss Blitz, Relic Rush, Odyssey, Boss
+  Practice, Chaos Loadout, Sandbox, Mutators and the seed box - with a back button to Stages.
+- Toolbar also fixes the old header overlap: CHAOS / NG+ toggles now sit in their own row (STAGES title is
+  fully readable).
+
+Selftest 47.1-47.5 (490 checks); 44.10 / 45.11 / 45.12 now look at the MODES screen. New screenshot:
+docs/screenshots/modes.png.
+
 ## v0.39.1 - Fix: PWA manifest orientation was landscape (now portrait)
 
 - Godot's `progressive_web_app/orientation` enum is 0 = any, **1 = landscape, 2 = portrait** - v0.39.0 set 1,

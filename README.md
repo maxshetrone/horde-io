@@ -26,7 +26,7 @@ every sprite is hand-authored SVG and every sound is synthesized at runtime.
 | ![Title screen](docs/screenshots/title.png) | ![Early gameplay](docs/screenshots/gameplay.png) | ![Choose a boon](docs/screenshots/boon.png) |
 | ![Boss incoming](docs/screenshots/boss.png) | ![Overdrive](docs/screenshots/overdrive.png) | ![Stage clear results](docs/screenshots/results.png) |
 | ![Heroes screen](docs/screenshots/heroes.png) | ![Stages screen](docs/screenshots/stages.png) | ![Crystal Caverns](docs/screenshots/crystal.png) |
-| ![Compendium](docs/screenshots/compendium.png) | | |
+| ![Compendium](docs/screenshots/compendium.png) | ![Modes folder](docs/screenshots/modes.png) | |
 
 ## About the game
 
@@ -89,8 +89,10 @@ With the offline cheats panel (~) you can see the ending in about an hour.
   and clipboard **save export/import** (Settings ▸ Data).
 - **New in v0.39:** **Odyssey (preview)** — a checkpointed run through all 12 biomes: every leg keeps your
   weapons, passives and relics; coin payouts per leg + a 3,000-coin clear bonus; unlock after Eclipse Core.
-  Plus a balance fix (Ascension now multiplies stage difficulty, Overdrive ramps from the cleared stage) and
-  iPad/browser polish (portrait PWA manifest, iOS standalone meta + Screen Wake Lock, Joystick Size setting).
+  Plus a balance fix (Ascension now multiplies stage difficulty, Overdrive ramps from the cleared stage),
+  iPad/browser polish (portrait PWA manifest, iOS standalone meta + Screen Wake Lock, Joystick Size setting)
+  and a **redesigned Stages screen**: 2-column stage grid, a DAILY button pinned top-right and a MODES
+  folder that holds every special mode.
 - **New in v0.38:** **modes pack** — **Boss Blitz** (bosses back-to-back, a relic after every win, 70 coins
   per boss + a saved record), **Relic Rush** (selected stage + 2 random relics), **daily events** (6 rotating
   rules on the Daily Challenge), 2 more weekly events (6 total) and **endless tiers** (6 tiers, each tier-up

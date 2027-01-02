@@ -113,6 +113,8 @@ func show_screen(name: String) -> void:
             _build_heroes()
         "stages":
             _build_stages()
+        "modes":
+            _build_modes()
         "upgrades":
             _build_upgrades()
         "items":
@@ -572,30 +574,199 @@ func _buy_hero(id: String) -> void:
 func _build_stages() -> void:
     _header("STAGES")
     var vs := _vs()
+    var mbtn := Ui.button("MODES", Color("ffb03c"), 168.0, 64.0, 24)
+    mbtn.position = Vector2(18, 116)
+    mbtn.size = Vector2(168.0, 64.0)
+    mbtn.pressed.connect(_open_modes)
+    Ui.tip(mbtn, "Special modes: Daily Gauntlet, Rumble, Speedrun, Weekly, Boss Rush, Boss Blitz, Relic Rush, Odyssey, Boss Practice, Sandbox...")
+    content.add_child(mbtn)
     var chaos_on: bool = Save.chaos_on()
     var chaos_ok: bool = Save.chaos_unlocked()
-    var chb := Ui.button(("CHAOS: %s" % ("ON" if chaos_on else "OFF")) if chaos_ok else "CHAOS: LOCKED", (Color("ff5f6f") if chaos_on else Color("8a9bb8")) if chaos_ok else Color("6a6f88"), 150.0, 62.0, 20 if chaos_ok else 13)
-    chb.position = Vector2(vs.x - 360.0, 30)
-    chb.size = Vector2(150.0, 62.0)
+    var chb := Ui.button(("CHAOS: %s" % ("ON" if chaos_on else "OFF")) if chaos_ok else "CHAOS", (Color("ff5f6f") if chaos_on else Color("8a9bb8")) if chaos_ok else Color("6a6f88"), 128.0, 64.0, 15 if chaos_ok else 15)
+    chb.position = Vector2(194, 116)
+    chb.size = Vector2(128.0, 64.0)
     if chaos_ok:
         chb.pressed.connect(_toggle_chaos)
     else:
         chb.disabled = true
         Ui.tip(chb, "Clear Sunny Dunes to unlock Chaos Mode")
     content.add_child(chb)
-    var nghb := Ui.button(("NG+: %s" % ("ON" if Save.ng_on() else "OFF")) if bool(Save.data["ending"]) else "NG+: LOCKED", (Color("ffb03c") if Save.ng_on() else Color("8a9bb8")) if bool(Save.data["ending"]) else Color("6a6f88"), 150.0, 62.0, 18)
-    nghb.position = Vector2(vs.x - 520.0, 30)
-    nghb.size = Vector2(150.0, 62.0)
+    var nghb := Ui.button(("NG+: %s" % ("ON" if Save.ng_on() else "OFF")) if bool(Save.data["ending"]) else "NG+", (Color("ffb03c") if Save.ng_on() else Color("8a9bb8")) if bool(Save.data["ending"]) else Color("6a6f88"), 122.0, 64.0, 15)
+    nghb.position = Vector2(328, 116)
+    nghb.size = Vector2(122.0, 64.0)
     if bool(Save.data["ending"]):
         nghb.pressed.connect(_toggle_ng)
     else:
         nghb.disabled = true
         Ui.tip(nghb, "Clear Sugar Spire (the ending) to unlock NG+")
     content.add_child(nghb)
-    var sc := _scroll(122.0, 150.0)
+    # DAILY: pinned right, always visible while the stage grid scrolls.
+    var dc: Dictionary = Save.daily_challenge()
+    var dbtn2: Button
+    if bool(dc["done"]):
+        dbtn2 = Ui.button("DAILY DONE", Color("4fb85a"), 232.0, 64.0, 20)
+        dbtn2.disabled = true
+    else:
+        dbtn2 = Ui.button("DAILY!", Color("ff5f6f"), 232.0, 64.0, 26)
+        dbtn2.pressed.connect(_start_daily.bind(dc))
+    dbtn2.position = Vector2(vs.x - 18.0 - 232.0, 116)
+    dbtn2.size = Vector2(232.0, 64.0)
+    var dmod0: Dictionary = Save.daily_modifier()
+    Ui.tip(dbtn2, "Daily Challenge: %s with %s\nTODAY'S EVENT: %s (%s)\nWin for +%d coins (once per day)" % [str(D.stage(str(dc["stage"]))["name"]), str(D.hero(str(dc["hero"]))["name"]), str(dmod0["name"]), str(dmod0["desc"]), D.DAILY_CHALLENGE_REWARD])
+    content.add_child(dbtn2)
+    var sc := _scroll(192.0, 150.0)
+    var list := Ui.vbox(8)
+    list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    sc.add_child(list)
+    var bio_order := []
+    var bio_stages := {}
+    for s in D.STAGES:
+        var bm := str(s.get("biome", "grass"))
+        if not bio_stages.has(bm):
+            bio_stages[bm] = []
+            bio_order.append(bm)
+        bio_stages[bm].append(s)
+    for bm2 in bio_order:
+        var bh2 := _dark(str(BIOME_TITLES.get(bm2, bm2.to_upper())), 22, Color("44557a"))
+        list.add_child(bh2)
+        var grid := GridContainer.new()
+        grid.columns = 2
+        grid.add_theme_constant_override("h_separation", 10)
+        grid.add_theme_constant_override("v_separation", 10)
+        grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        list.add_child(grid)
+        for s2 in bio_stages[bm2]:
+            grid.add_child(_stage_card(s2))
+    var bar := Ui.panel(Color("fff3b0"), 12.0, "panel")
+    bar.position = Vector2(18, vs.y - 138.0)
+    bar.size = Vector2(vs.x - 36.0, 118.0)
+    content.add_child(bar)
+    var bh := Ui.hbox(12)
+    bar.add_child(bh)
+    var hero_id: String = Save.hero_selected()
+    bh.add_child(Ui.tex_rect(Sp.hero_tex(hero_id, 0), 78.0, 78.0))
+    var bv := Ui.vbox(0)
+    bv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    bh.add_child(bv)
+    bv.add_child(_dark("%s  +  %s" % [str(D.hero(hero_id)["name"]), str(D.stage(Save.stage_selected())["name"])], 21, Color("2b2140")))
+    var bhl := _dark("Auto-fire ON. Get kills to summon 3 bosses, then beat the final boss!", 14, Color("5a4a7a"))
+    bhl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    bv.add_child(bhl)
+    var start := Ui.button("START RUN!", Color("4caf50"), 204.0, 84.0, 24)
+    start.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    start.pressed.connect(_start_run)
+    bh.add_child(start)
+
+## Compact stage card for the 2-column Stages grid.
+func _stage_card(s: Dictionary) -> Control:
+    var unlocked: bool = Save.stage_unlocked(s["id"])
+    var selected: bool = Save.stage_selected() == s["id"]
+    var card := Ui.panel(Color("b8e2ff") if selected else Color.WHITE, 12.0)
+    card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    var v := Ui.vbox(3)
+    card.add_child(v)
+    var top := Ui.hbox(8)
+    v.add_child(top)
+    var sw := Ui.tex_rect(Sp.tex("tiles", int(s["tile_row"]) * 4), 58.0, 58.0)
+    sw.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    sw.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+    sw.clip_contents = true
+    var stnt: Color = s.get("tint", Color(1, 1, 1))
+    sw.modulate = stnt if unlocked else Color(0.58, 0.56, 0.68) * stnt
+    top.add_child(sw)
+    var nv := Ui.vbox(0)
+    nv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    top.add_child(nv)
+    var nm := _dark(str(s["name"]), 19, Color("e0662a") if int(s["tile_row"]) == 1 else Color("7a4ee0"))
+    nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    nv.add_child(nm)
+    var roster: Array = s["bosses"]
+    var bdef: Dictionary = D.BOSSES[roster[roster.size() - 1]]
+    var sub := _dark("x%.1f  |  Boss: %s" % [float(s["diff"]), str(bdef["name"])], 12, Color("5a4a7a"))
+    sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    nv.add_child(sub)
+    var sd := _dark(str(s["desc"]), 12, Color("6a5a8a"))
+    sd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    v.add_child(sd)
+    var best: Dictionary = Save.stage_best(s["id"])
+    var bl := ""
+    if bool(best.get("cleared", false)):
+        bl = "Cleared! Best %s" % D.fmt_time(float(best.get("best_time", 0.0)))
+    elif unlocked:
+        var bk: Array = s["boss_kills"]
+        bl = "Bosses at %d / %d / %d kills" % [int(bk[0]), int(bk[1]), int(bk[2])]
+    else:
+        bl = "Clear %s to unlock" % Save.stage_requirement(str(s["id"]))
+    var bll := _dark(bl, 12, Color("6a5a8a") if unlocked else Color("b0532a"))
+    bll.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    v.add_child(bll)
+    var abest: int = Save.asc_best(str(s["id"]))
+    if abest > 0:
+        v.add_child(_dark("Best Ascension: %d" % abest, 12, Color("b0532a")))
+    var mrow := Ui.hbox(4)
+    v.add_child(mrow)
+    var mbest: int = Save.medal_best(str(s["id"]))
+    for mi in 3:
+        var ms := Ui.icon_rect("ui_star", 20.0)
+        ms.modulate = D.MEDAL_COLORS[mi] if mbest > mi else Color(0.35, 0.33, 0.45, 0.5)
+        mrow.add_child(ms)
+    if unlocked:
+        var mpick: int = Save.medal_pick(str(s["id"]))
+        var mtxt := "Medal Off"
+        if mpick > 0:
+            mtxt = "%s x%s" % [str(D.MEDAL_NAMES[mpick - 1]), str(D.MEDAL_DIFF[mpick - 1])]
+        var mbtn := Ui.button(mtxt, Color("cd7f32") if mpick > 0 else Color("8a9bb8"), 96.0, 46.0, 12)
+        mbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        mbtn.pressed.connect(_cycle_medal.bind(str(s["id"])))
+        Ui.tip(mbtn, "Medal run: harder enemies (x1.25 / x1.5 / x2.0 difficulty) for a coin bonus on clear")
+        mrow.add_child(mbtn)
+        if Save.asc_unlocked():
+            var ap: int = Save.asc_pick(str(s["id"]))
+            var ab := Ui.button(("Asc %d" % ap) if ap > 0 else "Asc Off", Color("ff5f6f") if ap > 0 else Color("8a9bb8"), 84.0, 46.0, 13)
+            ab.pressed.connect(_cycle_asc.bind(str(s["id"])))
+            var asc_tip := "Ascension tiers:\n" + "\n".join(D.ASC_TEXT)
+            if Save.asc_max_avail() < 10:
+                asc_tip += "\n\nClear Sky Citadel to unlock Asc 6-10."
+            elif Save.asc_max_avail() < D.ASC_MAX:
+                asc_tip += "\n\nClear Throne of Shadows to unlock Asc 11-15."
+            Ui.tip(ab, asc_tip)
+            mrow.add_child(ab)
+    if unlocked and Save.asc_unlocked() and Ui.hints_on():
+        var apd: int = Save.asc_pick(str(s["id"]))
+        if apd > 0:
+            var adl := _dark(_asc_desc(apd), 11, Color("b0532a"))
+            adl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+            v.add_child(adl)
+    var btn: Button
+    if selected:
+        btn = Ui.button("SELECTED", Color("4caf50"), 120.0, 58.0, 17)
+        btn.disabled = true
+    elif unlocked:
+        btn = Ui.button("Select", Color("4fa3f7"), 120.0, 58.0, 19)
+        btn.pressed.connect(_select_stage.bind(str(s["id"])))
+    else:
+        btn = Ui.button("LOCKED", Color("8a9bb8"), 120.0, 58.0, 17)
+        btn.disabled = true
+        Ui.tip(btn, "Clear %s to unlock this stage" % Save.stage_requirement(str(s["id"])))
+    btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    v.add_child(btn)
+    var pool_names := []
+    for wid3 in D.BIOME_WEAPONS.get(str(s.get("biome", "grass")), []):
+        pool_names.append(str(D.WEAPONS[wid3]["name"]))
+    if not pool_names.is_empty():
+        Ui.tip(card, "Weapon pool for this stage: " + ", ".join(pool_names))
+    return card
+
+## Special-modes "folder": every optional mode card lives here, opened from the MODES button on Stages.
+func _build_modes() -> void:
+    _header("MODES", "stages")
+    var sc := _scroll(122.0)
     var list := Ui.vbox(10)
     list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     sc.add_child(list)
+    var mnote := _dark("SPECIAL MODES  -  optional runs and challenges. Your hero, stage and toggles stay as picked on the Stages screen.", 15, Color("5a4a7a"))
+    mnote.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    list.add_child(mnote)
     var dc: Dictionary = Save.daily_challenge()
     var dcard := Ui.panel(Color("ffe9a8"), 12.0)
     var dcol := Ui.vbox(8)
@@ -959,122 +1130,10 @@ func _build_stages() -> void:
             sbtn.pressed.connect(_use_seed.bind(str(sd)))
             schips.add_child(sbtn)
         list.add_child(schips)
-    var last_biome := ""
-    for s in D.STAGES:
-        var bm := str(s.get("biome", "grass"))
-        if bm != last_biome:
-            last_biome = bm
-            var bh2 := _dark(str(BIOME_TITLES.get(bm, bm.to_upper())), 23, Color("44557a"))
-            list.add_child(bh2)
-        var unlocked: bool = Save.stage_unlocked(s["id"])
-        var selected: bool = Save.stage_selected() == s["id"]
-        var card := Ui.panel(Color("b8e2ff") if selected else Color.WHITE, 14.0)
-        var row := Ui.hbox(10)
-        card.add_child(row)
-        var sw := Ui.tex_rect(Sp.tex("tiles", int(s["tile_row"]) * 4), 84.0, 84.0)
-        sw.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-        sw.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-        sw.clip_contents = true
-        var stnt: Color = s.get("tint", Color(1, 1, 1))
-        sw.modulate = stnt if unlocked else Color(0.58, 0.56, 0.68) * stnt
-        row.add_child(sw)
-        var v := Ui.vbox(2)
-        v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-        row.add_child(v)
-        var roster: Array = s["bosses"]
-        var bdef: Dictionary = D.BOSSES[roster[roster.size() - 1]]
-        v.add_child(_dark(str(s["name"]), 26, Color("e0662a") if int(s["tile_row"]) == 1 else Color("7a4ee0")))
-        var sd := _dark(str(s["desc"]), 16, Color("2b2140"))
-        sd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-        v.add_child(sd)
-        var mg := Ui.hbox(6)
-        mg.add_child(Ui.tex_rect(Sp.tex("bosses", bdef["cell"]), 34.0))
-        mg.add_child(_dark("Final boss: %s" % str(bdef["name"]), 15, Color("5a4a7a")))
-        mg.add_child(Ui.tex_rect(Sp.tex("monsters", str(D.ENEMIES[s["mix"][0]["id"]]["cell"])), 26.0))
-        mg.add_child(Ui.tex_rect(Sp.tex("monsters", str(D.ENEMIES[s["mix"][1]["id"]]["cell"])), 26.0))
-        v.add_child(mg)
-        var best: Dictionary = Save.stage_best(s["id"])
-        var bk: Array = s["boss_kills"]
-        var bl := "Bosses at %d / %d / %d kills" % [int(bk[0]), int(bk[1]), int(bk[2])]
-        if bool(best.get("cleared", false)):
-            bl = "Cleared! Best time %s" % D.fmt_time(float(best.get("best_time", 0.0)))
-        v.add_child(_dark(bl, 15, Color("6a5a8a")))
-        if not unlocked:
-            v.add_child(_dark("Clear %s to unlock" % Save.stage_requirement(str(s["id"])), 15, Color("b0532a")))
-        var abest: int = Save.asc_best(str(s["id"]))
-        if abest > 0:
-            v.add_child(_dark("Best Ascension: %d" % abest, 14, Color("b0532a")))
-        var mrow := Ui.hbox(6)
-        var mbest: int = Save.medal_best(str(s["id"]))
-        for mi in 3:
-            var ms := Ui.icon_rect("ui_star", 24.0)
-            ms.modulate = D.MEDAL_COLORS[mi] if mbest > mi else Color(0.35, 0.33, 0.45, 0.5)
-            mrow.add_child(ms)
-        if unlocked:
-            var mpick: int = Save.medal_pick(str(s["id"]))
-            var mtxt := "Medal: Off"
-            if mpick > 0:
-                mtxt = "Medal: %s (x%s)" % [str(D.MEDAL_NAMES[mpick - 1]), str(D.MEDAL_DIFF[mpick - 1])]
-            var mbtn := Ui.button(mtxt, Color("cd7f32") if mpick > 0 else Color("8a9bb8"), 216.0, 50.0, 15)
-            mbtn.pressed.connect(_cycle_medal.bind(str(s["id"])))
-            Ui.tip(mbtn, "Medal run: harder enemies (x1.25 / x1.5 / x2.0 difficulty) for a coin bonus on clear")
-            mrow.add_child(mbtn)
-            if Save.asc_unlocked():
-                var ap: int = Save.asc_pick(str(s["id"]))
-                var ab := Ui.button(("Asc %d" % ap) if ap > 0 else "Asc Off", Color("ff5f6f") if ap > 0 else Color("8a9bb8"), 112.0, 50.0, 14)
-                ab.pressed.connect(_cycle_asc.bind(str(s["id"])))
-                var asc_tip := "Ascension tiers:\n" + "\n".join(D.ASC_TEXT)
-                if Save.asc_max_avail() < 10:
-                    asc_tip += "\n\nClear Sky Citadel to unlock Asc 6-10."
-                elif Save.asc_max_avail() < D.ASC_MAX:
-                    asc_tip += "\n\nClear Throne of Shadows to unlock Asc 11-15."
-                Ui.tip(ab, asc_tip)
-                mrow.add_child(ab)
-        v.add_child(mrow)
-        if unlocked and Save.asc_unlocked() and Ui.hints_on():
-            var apd: int = Save.asc_pick(str(s["id"]))
-            if apd > 0:
-                var adl := _dark(_asc_desc(apd), 13, Color("b0532a"))
-                adl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-                v.add_child(adl)
-        var btn: Button
-        if selected:
-            btn = Ui.button("SELECTED", Color("4caf50"), 144.0, 74.0, 19)
-            btn.disabled = true
-        elif unlocked:
-            btn = Ui.button("Select", Color("4fa3f7"), 144.0, 74.0, 22)
-            btn.pressed.connect(_select_stage.bind(str(s["id"])))
-        else:
-            btn = Ui.button("LOCKED", Color("8a9bb8"), 144.0, 74.0, 20)
-            btn.disabled = true
-            Ui.tip(btn, "Clear %s to unlock this stage" % Save.stage_requirement(str(s["id"])))
-        btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-        row.add_child(btn)
-        var pool_names := []
-        for wid3 in D.BIOME_WEAPONS.get(str(s.get("biome", "grass")), []):
-            pool_names.append(str(D.WEAPONS[wid3]["name"]))
-        if not pool_names.is_empty():
-            Ui.tip(card, "Weapon pool for this stage: " + ", ".join(pool_names))
-        list.add_child(card)
-    var bar := Ui.panel(Color("fff3b0"), 12.0, "panel")
-    bar.position = Vector2(18, vs.y - 138.0)
-    bar.size = Vector2(vs.x - 36.0, 118.0)
-    content.add_child(bar)
-    var bh := Ui.hbox(12)
-    bar.add_child(bh)
-    var hero_id: String = Save.hero_selected()
-    bh.add_child(Ui.tex_rect(Sp.hero_tex(hero_id, 0), 78.0, 78.0))
-    var bv := Ui.vbox(0)
-    bv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    bh.add_child(bv)
-    bv.add_child(_dark("%s  +  %s" % [str(D.hero(hero_id)["name"]), str(D.stage(Save.stage_selected())["name"])], 21, Color("2b2140")))
-    var bhl := _dark("Auto-fire ON. Get kills to summon 3 bosses, then beat the final boss!", 14, Color("5a4a7a"))
-    bhl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    bv.add_child(bhl)
-    var start := Ui.button("START RUN!", Color("4caf50"), 204.0, 84.0, 24)
-    start.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-    start.pressed.connect(_start_run)
-    bh.add_child(start)
+
+func _open_modes() -> void:
+    Audio.play("click")
+    show_screen("modes")
 
 func _select_stage(id: String) -> void:
     if Save.select_stage(id):
