@@ -7,11 +7,22 @@
       "desc": "Fires rapid bouncing sparks at the nearest foe.",
       "up": "+damage every level, +1 spark at Lv 4",
       "base": { "dmg": 13, "cd": 0.42, "count": 1, "speed": 700, "range": 520, "pierce": 1, "size": 0.5, "cell": "spark" },
-      "per": { "dmg": 3.2, "speed": 15 }, "mile": { "4": { "count": 1 } } }
+      "per": { "dmg": 3.2, "speed": 15 }, "mile": { "4": { "count": 1 } },
+      "evo_passive": "trigger", "evo_name": "Sparkler Burst", "evo_desc": "Twin piercing sparks.",
+      "evo_stats": { "dmg": 22, "count": 2, "pierce": 2 } }
   ],
   "trinkets": [
     { "id": "lucky_star", "name": "Lucky Star", "text": "+10% damage, +5% coins", "color": "ffd23f", "icon": "star.svg",
       "mods": { "dmg": 0.10, "gold": 0.05 } }
+  ],
+  "relics": [
+    { "id": "sugar_charm", "name": "Sugar Charm", "desc": "+12% damage for the rest of the run", "dmg": 1.12,
+      "icon": "star.svg",
+      "synergy": { "with": "crit_lens", "name": "Sugar Storm", "desc": "+15% attack speed", "aspd": 1.15 } }
+  ],
+  "pets": [
+    { "id": "blobpet", "name": "Blob Buddy", "stat": "dmg", "val": 0.05, "ability_kind": "zap",
+      "desc": "A wobbly little friend." }
   ],
   "stages": [
     { "id": "blips_meadow", "name": "Blip's Meadow", "biome": "grass", "diff": 1.4,

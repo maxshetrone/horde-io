@@ -181,6 +181,9 @@ var od_wave := 0
 var od_mul := 1.0
 var rush := false
 var rush_i := 0
+var rush_tier := 0
+var rush_n := 8
+var weekly_event: Dictionary = {}
 var medal_tier := 0
 var medal_reward := 0
 var hazard_kind := "eruption"
@@ -294,12 +297,14 @@ func begin(stage_data: Dictionary, hero_data: Dictionary, opts: Dictionary = {})
 	chaos = bool(opts.get("chaos", false))
 	daily = bool(opts.get("daily", false))
 	rush = bool(opts.get("rush", false))
+	rush_tier = clampi(int(opts.get("rush_tier", 0)), 0, D.RUSH_TIERS.size() - 1) if rush else 0
+	rush_n = int(D.RUSH_TIERS[rush_tier]["n"]) if rush else D.RUSH_N
 	weekly = bool(opts.get("weekly", false))
 	medal_tier = int(opts.get("medal", 0))
 	coin_boost = D.CHAOS_COINS if chaos else 1.0
 	xp_boost = D.CHAOS_XP if chaos else 1.0
 	if rush:
-		diff = D.RUSH_DIFF * (D.CHAOS_DIFF if chaos else 1.0)
+		diff = float(D.RUSH_TIERS[rush_tier]["diff"]) * (D.CHAOS_DIFF if chaos else 1.0)
 	else:
 		diff = float(stage["diff"]) * (float(D.MEDAL_DIFF[medal_tier - 1]) if medal_tier > 0 and medal_tier <= 3 else 1.0) * (D.CHAOS_DIFF if chaos else 1.0)
 	ng = bool(opts.get("ng", false))
@@ -328,6 +333,12 @@ func begin(stage_data: Dictionary, hero_data: Dictionary, opts: Dictionary = {})
 		mb["xp"] = float(mb["xp"]) + float(D.MUTATORS[mid2].get("xp", 0.0))
 	coin_boost *= 1.0 + float(mb["coin"])
 	xp_boost *= 1.0 + float(mb["xp"])
+	if weekly:
+		weekly_event = Save.weekly_event()
+		coin_boost *= float(weekly_event.get("coins", 1.0))
+		spawn_mul *= float(weekly_event.get("spawn", 1.0))
+		espd_mul *= float(weekly_event.get("espd", 1.0))
+		ehp_mul *= float(weekly_event.get("ehp", 1.0))
 	boss_awakened = medal_tier >= 3
 	boon_hp = 1.0
 	boon_spd = 1.0
@@ -803,7 +814,7 @@ func _check_boss_spawn() -> void:
 	if boss_on or state != "play" or boss_delay > 0.0:
 		return
 	if rush:
-		if rush_i < D.RUSH_N:
+		if rush_i < rush_n:
 			var pick2: String = D.BOSS_ORDER[rush_i % D.BOSS_ORDER.size()]
 			boss_roster = [pick2]
 			boss_kill_targets = [1]
@@ -812,7 +823,7 @@ func _check_boss_spawn() -> void:
 			boss_hp *= 1.0 + 0.12 * float(rush_i)
 			boss_max = boss_hp
 			boss_dmg *= 1.0 + 0.08 * float(rush_i)
-			announce("BOSS RUSH  %d / %d" % [rush_i + 1, D.RUSH_N], Color("ff5f6f"))
+			announce("BOSS RUSH  %d / %d" % [rush_i + 1, rush_n], Color("ff5f6f"))
 		return
 	if overdrive:
 		if kills >= od_kills_next:
@@ -1381,6 +1392,9 @@ func _pet_ability() -> void:
 		pet_ab_t = 99999.0
 		return
 	var pl := 1.0 + 0.15 * float(maxi(0, Save.pet_level(pet_id) - 1))
+	if pet_id.begins_with("mod_"):
+		_pet_ability_mod(pet_id, pl)
+		return
 	match pet_id:
 		"pup":
 			pet_ab_t = 4.0
@@ -1423,6 +1437,45 @@ func _pet_ability() -> void:
 				player.bubble_left = 1
 				fx.ring(player.x, player.y - 8.0, 70.0, Color("8fd0ff"), 0.3)
 				Audio.play("deny", -10.0, 1.2)
+
+
+## Modded pets: pick a generic periodic ability via "ability_kind" (none|heal|zap|nova|shield|coin|gems).
+func _pet_ability_mod(pet_id: String, pl: float) -> void:
+	match str(D.PETS[pet_id].get("ability_kind", "none")):
+		"heal":
+			pet_ab_t = 15.0
+			if player.hp < player.max_hp:
+				player.heal(4.0 * pl)
+		"zap":
+			pet_ab_t = 18.0
+			var t1: int = nearest_enemy(player.x, player.y - 20.0, 420.0)
+			if t1 >= 0:
+				damage_enemy(t1, 35.0 * pl * player.dmg_mult, false, 0.0, pet_spr.position.x, pet_spr.position.y, 30.0)
+				fx.ring(ex[t1], ey[t1] - 10.0, 40.0, Color("c8b0ff"), 0.3)
+		"nova":
+			pet_ab_t = 9.0
+			fx.ring(player.x, player.y - 10.0, 110.0, Color("ffb060"), 0.3)
+			_radial_damage(player.x, player.y - 10.0, 110.0, 45.0 * pl * player.dmg_mult, 30.0, 0.0, 0.0, 0.0, 0.0, false, false)
+		"shield":
+			pet_ab_t = 22.0
+			if not player.bubble:
+				player.bubble = true
+				player.bubble_left = 1
+				fx.ring(player.x, player.y - 8.0, 70.0, Color("8fd0ff"), 0.3)
+				Audio.play("deny", -10.0, 1.2)
+		"coin":
+			pet_ab_t = 12.0
+			add_pickup(3, player.x + rng.randf_range(-40.0, 40.0), player.y + rng.randf_range(-10.0, 40.0), 2.0 + float(Save.pet_level(pet_id)))
+		"gems":
+			pet_ab_t = 4.0
+			for i in kcount:
+				if ktype[i] <= 2 and (kflags[i] & 1) == 0:
+					var pdx: float = player.x - kx[i]
+					var pdy: float = player.y - 24.0 - ky[i]
+					if pdx * pdx + pdy * pdy <= 28900.0:
+						kflags[i] = kflags[i] | 1
+		_:
+			pet_ab_t = 99999.0
 
 func _evo_hint(def: Dictionary) -> String:
 	var ep: String = str(def.get("evo_passive", ""))
@@ -3061,7 +3114,7 @@ func _boss_die() -> void:
 	pull_v = Vector2.ZERO
 	boss_spr.visible = false
 	(boss_spr.get_child(0) as Sprite2D).visible = false
-	var fin := boss_is_final and not overdrive and (not rush or rush_i >= D.RUSH_N - 1)
+	var fin := boss_is_final and not overdrive and (not rush or rush_i >= rush_n - 1)
 	var big: bool = fin or overdrive or rush
 	var fs := 1.0 if big else 0.7
 	fx.burst(boss_x, boss_y - 90.0, Color("ffe066"), int(24.0 * fs), 420.0, 0.6, "sparkle")
@@ -3518,7 +3571,7 @@ func _finish(win: bool) -> void:
 	var od_bonus := int(round(od_time * D.OVERDRIVE_COIN_RATE * mult))
 	var rush_bonus := 0
 	if rush and win:
-		rush_bonus = int(round(float(D.RUSH_REWARD) * mult))
+		rush_bonus = int(round(float(D.RUSH_TIERS[rush_tier]["reward"]) * mult))
 	var bonus := int(round((float(kills) * 0.1 + 20.0 + 20.0 * float(stage_idx) + (50.0 if win else 0.0)) * mult)) + od_bonus + rush_bonus
 	var total := coins + bonus
 	if practice != "" or sandbox:
@@ -3531,7 +3584,8 @@ func _finish(win: bool) -> void:
 		"coins_total": total, "gems": gems_collected, "weapons": player.weapons.size(), "upgrades": player.upgrades_taken,
 		"bombs": bombs_used, "evolved_count": evolved_count, "chaos": chaos,
 		"od_time": od_time, "od_bonus": od_bonus, "clear_time": clear_time,
-		"rush": rush, "rush_bonus": rush_bonus, "medal_tier": medal_tier, "medal_reward": medal_reward,
+		"rush": rush, "rush_bonus": rush_bonus, "rush_tier": rush_tier, "medal_tier": medal_tier, "medal_reward": medal_reward,
+		"rush_tier_id": str(D.RUSH_TIERS[rush_tier]["id"]) if rush else "", "rush_tier_name": str(D.RUSH_TIERS[rush_tier]["name"]) if rush else "",
 		"mutators": mut_list, "wkills": wkills, "wdmg": wdmg.duplicate(),
 		"asc": asc, "seed": seed_str, "boon": boon_picked,
 		"practice": practice != "" or sandbox, "pet": Save.pet_selected(),
@@ -3540,6 +3594,7 @@ func _finish(win: bool) -> void:
 		"new_record_time": rec_time, "pb_time": pb_time, "start_weapon": player.start_weapon,
 		"rumble": rumble, "relics": relics_taken.size(), "build": _build_recap(),
 		"ng": ng, "speed_mode": speed_mode, "splits": boss_splits.duplicate(),
+		"synergies": synergies_done.size(), "weekly_event": str(weekly_event.get("id", "")),
 	}
 	if win and not rush and not endless and practice == "" and str(stage["id"]) == "sugar_spire":
 		rs["ending"] = true

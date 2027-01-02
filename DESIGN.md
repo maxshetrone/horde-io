@@ -170,6 +170,37 @@ cloud_puff / sky_balloon / wind_vane / kite_stack and the THUNDER TROUBLE! bolt-
 boss is the new Kite Drake. Unlock is purely coin-gated. Once Mycelium Core is cleared, every stage's card gains an
 ASC picker (see below).
 
+## v0.36.0 - Boss Rush 2.0 + endgame, Modding v3, scenes (log 39.x / 40.x)
+
+- data.gd: RUSH_TIERS [{bronze 2.2/8/1000/[], silver 2.6/8/2500/[fury], gold 3.1/10/5000/[fury,swarm]}];
+  WEVENTS (swarm/bounty/rushhour/tank: spawn/coins/espd/ehp mults); ACHIEVEMENTS + rush_silver, rush_gold,
+  gold_5 (special gold_medals_5), synergist (stat synergies_max). RELICS/RELIC_ORDER/RELIC_SYNERGIES/
+  PETS/PET_ORDER became static var (mods extend them).
+- save.gd: rush default gains "tiers": {}; rush_tier_rec(id); flush_run records per-tier wins/best_time
+  (rs["rush_tier_best"]) + stats.synergies_max; check_achievements + ach_state handle the 3 new specials;
+  weekly_event() = D.WEVENTS[hash("sn-wevent:"+week_key()) % n]; mark_stage_cleared also stores
+  data["stages"]["unseen_unlock"]; take_unseen_unlock() consumes it; pet_unlocked() true for "mod" pets.
+- run.gd: rush_tier/rush_n/weekly_event fields; begin() reads rush_tier (diff from tier), weekly applies the
+  event mults; _check_boss_spawn/_boss_die/_finish use rush_n + tier reward; rs carries rush_tier(_id/_name),
+  synergies, weekly_event. _pet_ability: mod_ pets -> _pet_ability_mod(ability_kind).
+- main.gd: start_run merges tier "muts" into opts.mutators for rush; Sp preload; scenes: _maybe_intro
+  (fresh save, intro_done setting), intro_pages (3 pages), _maybe_unlock_scene (called from goto("stages"),
+  not in selftest), show_hero_unlock_scene, show_credits; _unhandled_input scene keys (Enter/Space next,
+  Esc skip).
+- overlays.gd: generic scene overlay - scene_box/_scene_pages/_scene_i/_cb_scene, show_scene(pages, cb),
+  _render_scene (title/img/text/NEXT-or-CONTINUE + SKIP + page counter), _on_scene_next/_on_scene_skip/
+  _finish_scene/hide_scene; state() "scene" (after ending); hide_all includes it.
+- screens.gd: Stages rush card shows tier name/desc/reward/record + cycle button (rush_tier_sel) and passes
+  rush_tier to start_run; weekly card shows the week's event; _buy_hero opens the hero unlock scene;
+  Settings > Data got a Credits button (_open_credits).
+- mods.gd v3: _merge_stats(target, src) helper (base + evo_stats reuse); _add_weapon reads evo_passive /
+  evo_name / evo_desc / evo_stats and evo2_* (evo icon = mod icon); _add_relic (RELIC_STAT_KEYS, "mods" alt
+  dict, "synergy" {with,name,desc,...} -> D.RELIC_SYNERGIES id "modsyn_<a>_<b>"); _add_pet (stat whitelist,
+  ability_kind whitelist, PET_ABILITY_TEXT default, register "pets" sheet, "mod": true); loaded/info counts
+  gain relics/pets; _load_file order now weapons, trinkets, relics, pets, heroes, enemies, bosses, stages.
+- Selftest: _t_features28 (39.1-39.12), _t_features29 (40.1-40.9); count asserts 65 -> 69 (22.13, 24.1,
+  27.26, 28.14, 31.1); total 427 checks. v0.36.0.
+
 ## v0.35.2 - Discord presence clears on exit (log 38.x)
 
 - Discord keeps the last activity for an app id after the socket closes; only an explicit

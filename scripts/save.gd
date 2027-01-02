@@ -73,7 +73,7 @@ func defaults() -> Dictionary:
         "dgauntlet": {"date": ""},
         "kill_chest": {"claimed": 0},
         "daily_gift": {"date": "", "streak": 0},
-        "rush": {"best_time": 0.0, "wins": 0},
+        "rush": {"best_time": 0.0, "wins": 0, "tiers": {}},
         "boards": {},
         "hero_boards": {},
         "history": [],
@@ -298,6 +298,7 @@ func mark_stage_cleared(id: String, t: float) -> void:
         if not data["stages"]["unlocked"].has(nid):
             data["stages"]["unlocked"].append(nid)
             pending_unlock = nid
+            data["stages"]["unseen_unlock"] = nid
     touch()
 
 # ------------------------------------------------------------ training / chaos / challenge / rebirth
@@ -424,6 +425,24 @@ func week_key() -> String:
     var cum := [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334]
     var doy := int(cum[clampi(mo - 1, 0, 11)]) + day
     return "%d-w%d" % [int(d["year"]), int((doy - 1) / 7)]
+
+## Best record for one Boss Rush tier: {"wins": int, "best_time": float}.
+func rush_tier_rec(tier_id: String) -> Dictionary:
+    var t: Dictionary = data["rush"].get("tiers", {})
+    return t.get(tier_id, {"wins": 0, "best_time": 0.0})
+
+## Weekly rotating event (deterministic per ISO-ish week, see D.WEVENTS).
+func weekly_event() -> Dictionary:
+    var h := absi(hash("sn-wevent:" + week_key()))
+    return D.WEVENTS[h % D.WEVENTS.size()]
+
+## Stage id whose "new stage unlocked" scene hasn't been shown yet (consumed on read).
+func take_unseen_unlock() -> String:
+    var u := str(data["stages"].get("unseen_unlock", ""))
+    if u != "":
+        data["stages"].erase("unseen_unlock")
+        touch()
+    return u
 
 func ensure_weekly() -> void:
     var wk := week_key()
@@ -1185,6 +1204,8 @@ func record_asc(id: String, tier: int) -> int:
 
 # ------------------------------------------------------------ pets / mutators
 func pet_unlocked(id: String) -> bool:
+    if bool(D.PETS.get(id, {}).get("mod", false)):
+        return true
     match id:
         "pup":
             return bool(data["stages"]["best"].get("clover_park", {}).get("cleared", false))
@@ -1568,6 +1589,16 @@ func check_achievements() -> Array:
             ok = data["weapon_wins"].size() >= 8
         elif a.get("special", "") == "crown_eq":
             ok = data["trinkets"]["equipped"].has("crown")
+        elif a.get("special", "") == "rush_silver":
+            ok = int(rush_tier_rec("silver").get("wins", 0)) >= 1
+        elif a.get("special", "") == "rush_gold":
+            ok = int(rush_tier_rec("gold").get("wins", 0)) >= 1
+        elif a.get("special", "") == "gold_medals_5":
+            var gmc := 0
+            for sid in data["stages"]["best"]:
+                if int(data["stages"]["best"][sid].get("medal", 0)) >= 3:
+                    gmc += 1
+            ok = gmc >= 5
         if ok:
             data["achievements"][id] = {"t": int(Time.get_unix_time_from_system())}
             add_coins(int(a["reward"]))
@@ -1597,6 +1628,16 @@ func ach_state(id: String) -> Vector2:
         return Vector2(minf(float(data["weapon_wins"].size()), 8.0), 8.0)
     if a.get("special", "") == "crown_eq":
         return Vector2(1.0 if data["trinkets"]["equipped"].has("crown") else 0.0, 1.0)
+    if a.get("special", "") == "rush_silver":
+        return Vector2(1.0 if int(rush_tier_rec("silver").get("wins", 0)) >= 1 else 0.0, 1.0)
+    if a.get("special", "") == "rush_gold":
+        return Vector2(1.0 if int(rush_tier_rec("gold").get("wins", 0)) >= 1 else 0.0, 1.0)
+    if a.get("special", "") == "gold_medals_5":
+        var gmc2 := 0
+        for sid in data["stages"]["best"]:
+            if int(data["stages"]["best"][sid].get("medal", 0)) >= 3:
+                gmc2 += 1
+        return Vector2(minf(float(gmc2), 5.0), 5.0)
     return Vector2(float(data["heroes"]["unlocked"].size()), float(D.HEROES.size()))
 
 
@@ -1617,6 +1658,8 @@ func flush_run(rs: Dictionary) -> Array:
         st["boss_kills"] = int(st["boss_kills"]) + 1
     if float(rs.get("od_time", 0.0)) > 0.0:
         st["best_od"] = maxi(int(st["best_od"]), int(rs.get("od_time", 0.0)))
+    if int(rs.get("synergies", 0)) > 0:
+        st["synergies_max"] = maxi(int(st.get("synergies_max", 0)), int(rs.get("synergies", 0)))
     if rs.get("chaos", false) and rs.get("win", false) and not pract:
         st["chaos_clears"] = int(st["chaos_clears"]) + 1
     var hid: String = str(rs.get("hero", "pip"))
@@ -1647,6 +1690,16 @@ func flush_run(rs: Dictionary) -> Array:
         var rt := float(rs.get("time", 0.0))
         if float(rb.get("best_time", 0.0)) <= 0.0 or rt < float(rb["best_time"]):
             rb["best_time"] = rt
+        var rt_id: String = str(rs.get("rush_tier_id", "bronze"))
+        var tmap: Dictionary = rb.get("tiers", {})
+        var trec: Dictionary = tmap.get(rt_id, {"wins": 0, "best_time": 0.0})
+        trec["wins"] = int(trec.get("wins", 0)) + 1
+        var tbest: bool = float(trec.get("best_time", 0.0)) <= 0.0 or rt < float(trec["best_time"])
+        if tbest:
+            trec["best_time"] = rt
+        tmap[rt_id] = trec
+        rb["tiers"] = tmap
+        rs["rush_tier_best"] = tbest
     var sid: String = str(rs.get("stage", "clover_park"))
     if not pract:
         var bd: Dictionary = data["boards"].get(sid, {})

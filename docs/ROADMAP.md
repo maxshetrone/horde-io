@@ -4,6 +4,9 @@ Planned batches for the game, newest first. Shipped versions are logged in `CHAN
 
 ## Shipped
 
+- **v0.36.0** - Boss Rush 2.0 (tiered rushes: Bronze/Silver/Gold, mutators, per-tier records) + weekly events
+  + 4 achievements (69 total); Modding v3 (weapon evolutions, relics + synergies, pets); scenes (new-save
+  intro, Credits, new-hero & new-stage unlock scenes); selftest 39.1-39.12 / 40.1-40.9 (427 checks).
 - **v0.35.2** - fix: Discord Rich Presence clears on exit (was lingering as "playing Horde!.io"); selftest 38.1
   (406 checks).
 - **v0.35.1** - fix: Settings tabs scroll inside the panel (Game tab / Colorblind button was cut off); Discord
@@ -36,12 +39,13 @@ Planned batches for the game, newest first. Shipped versions are logged in `CHAN
   Sugarpocalypse Crown, reset career/all, performance patch (HiDPI off, coalesced saves, adaptive FX),
   faster progression (coin income x2.5, ~20-25h to finish), 4th item star.
 
-## Idea pool for the next batch (v0.34.0+)
+## Idea pool for the next batch (v0.37.0+)
 
-- Localization (CSV string tables).
-- Boss Rush expansion (modded bosses, tiers), weekly events, more achievements for Asc 15 / medals.
-- Modded weapon evolutions (evo fields in mod.json) and modded relics.
-- Story/campaign mode and the v1.0.0 capstone.
+- Content pack #2: weapons 29-32 + fusions, relics 13-16 + synergies, biome 12 + stages 29-31 + boss 11,
+  pet #8, new enemies.
+- More weekly events / daily modifiers, endless-mode tiers.
+- iPad/browser polish: installable PWA, touch tuning, offline cache checks.
+- Final polish passes and the v1.0.0 capstone: **Localization (CSV string tables) is planned for v1.0.0**.
 
 ## v1.0.0 (further out)
 

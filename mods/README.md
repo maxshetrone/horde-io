@@ -29,10 +29,19 @@ mods/
     { "id": "sparkler", "name": "Sparkler", "kind": "proj", "color": "ffd23f", "icon": "sparkler.svg",
       "desc": "Fast bouncing sparks.", "up": "+damage every level",
       "base": { "dmg": 14, "cd": 0.45, "count": 1, "speed": 700, "range": 520, "pierce": 1, "size": 0.5, "cell": "gem_blue" },
-      "per": { "dmg": 3, "cd": -0.02 }, "mile": { "4": { "count": 1 } } }
+      "per": { "dmg": 3, "cd": -0.02 }, "mile": { "4": { "count": 1 } },
+      "evo_passive": "trigger", "evo_name": "Sparkler Burst", "evo_desc": "Twin piercing sparks.",
+      "evo_stats": { "dmg": 24, "count": 2, "pierce": 2 } }
   ],
   "trinkets": [
     { "id": "lucky_star", "name": "Lucky Star", "text": "+10% damage", "mods": { "dmg": 0.10 } }
+  ],
+  "relics": [
+    { "id": "sugar_charm", "name": "Sugar Charm", "desc": "+12% damage for the run", "dmg": 1.12,
+      "synergy": { "with": "crit_lens", "name": "Sugar Storm", "desc": "+15% attack speed", "aspd": 1.15 } }
+  ],
+  "pets": [
+    { "id": "blobpet", "name": "Blob Buddy", "stat": "dmg", "val": 0.05, "ability_kind": "zap" }
   ],
   "stages": [
     { "id": "test_meadow", "name": "Test Meadow", "biome": "grass", "diff": 1.5,
@@ -53,7 +62,7 @@ mods/
 
 Every section is optional; include only what you want. **All modded ids get a `mod_` prefix** internally
 (`sparkler` becomes `mod_sparkler`) so they never clash with built-in content. Sections load in this order:
-weapons, trinkets, heroes, enemies, bosses, stages - so a hero can start with a modded weapon and a stage can
+weapons, trinkets, relics, pets, heroes, enemies, bosses, stages - so a hero can start with a modded weapon and a stage can
 use a modded boss from the same file. `"author"` is your name/handle: it shows in Settings > Mods and in
 default credit lines ("Added by mod: My Mod by yourname"). Icons + packs: see below.
 
@@ -66,8 +75,13 @@ any keys you like (`dmg, cd, count, speed, range, pierce, size, radius, delay, s
 `per` is the per-level growth (default `+25%` of base damage), `mile` is extra stats at a level
 (`"4": {"count": 1}` = +1 shot at Lv 4). `base.cell` picks the projectile sprite from the built-in item art
 (`gum_pellet, gum_bomb, moon_orb, petal, spark, snowcone, gem_green, gem_blue, gem_rainbow, star, sparkle, ...`);
-`base.tint` is a hex colour for pools. **Modded weapons don't evolve** (they still level to 5 + overcharge) and
-join every stage's weapon pool. Modded heroes can start with them: `"weapon": "sparkler"`.
+`base.tint` is a hex colour for pools. Modded weapons join every stage's weapon pool; modded heroes can start
+with them: `"weapon": "sparkler"`.
+
+**Evolutions:** add `"evo_passive": "trigger"` (any id from `PASSIVE_ORDER`) plus `"evo_name"`, `"evo_desc"`
+and `"evo_stats"` (stat overrides merged over `base`) and the weapon gets a normal **EVOLVE** offer at Lv 5
+once that passive is maxed (it reuses your icon). Add `"evo2_passive"` + `"evo2_name"` / `"evo2_desc"` /
+`"evo2_stats"` for the alternate **MUTATE** evolution too.
 
 ### Trinkets
 `mods` is a dict of stat bonuses, **multiplied by the trinket's level** (dupes from chests upgrade it to
@@ -75,6 +89,19 @@ Lv 2 / 3): `dmg, aspd, speed, hp, crit, armor, regen, leech, gold, xp, pickup` (
 `rerolls, revives` (whole numbers). Optional `"passive": "cocoa"` grants a built-in passive at Lv 1 (any id
 from `PASSIVE_ORDER` in `scripts/data.gd`). Modded trinkets are unlocked from the start and appear in
 Upgrades > Loadout.
+
+### Relics
+Mini-boss rewards - they join the same 1-of-3 pick pool as the built-in relics. Keys use the built-in relic
+numbers: `dmg, spd, pickup, coin, xp, aspd` are **multipliers** (`1.12` = +12%) and `armor, regen, crit,
+leech, reroll` are flat values. Optional `"synergy": { "with": "crit_lens", "name": "...", "desc": "...",
+"aspd": 1.15 }` adds a combo bonus that fires when both relics are held (`with` = any built-in relic id or
+another relic from your mod; the synergy uses the same stat keys).
+
+### Pets
+Companions (Upgrades > Pets). `stat` is one of `pickup, gold, xp, aspd, dmg, hp, armor`; `val` is the bonus
+(like built-in pets: `0.05` = +5%). Optional `"ability_kind"` picks a generic periodic ability: `none`
+(default, passive only), `heal`, `zap`, `nova`, `shield`, `coin`, `gems`. Modded pets are unlocked from the
+start and level up like the built-in ones.
 
 ### Stages
 `biome` must be one of `grass, street, sand, snow, lava, marsh, toy, sky, castle, candy, moon` (it picks tiles,

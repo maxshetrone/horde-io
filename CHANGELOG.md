@@ -4,6 +4,31 @@ All notable changes to Horde!.io are documented here.
 The version format is **v[major].[minor].[patch]** (current version lives in `scripts/data.gd` → `VERSION`,
 `project.godot` → `config/version`, and is shown on the title screen and Settings ▸ Data).
 
+## v0.36.0 - Boss Rush 2.0 + endgame pack, Modding v3 (evolutions/relics/pets) and story scenes
+
+- **Boss Rush tiers**: Bronze (8 bosses, x2.2, 1000 coins) / Silver (x2.6 + Fury, 2500) / Gold (all 10
+  bosses, x3.1 + Fury + Swarm, 5000). Pick the tier with a cycle button on the Stages card; per-tier wins and
+  best times are tracked (`Save.rush_tier_rec`), modded bosses join the rotation automatically.
+- **Weekly events**: a deterministic event each week (Swarm / Bounty / Rush Hour / Tank) shown on the Weekly
+  Challenge card and applied to the Weekly Challenge run (+coins, +spawns, +speed or +HP).
+- **4 new achievements (65 -> 69)**: Silver Rush, Gold Rush (win those rush tiers), Medal Cabinet (5 gold
+  medals), Synergist (trigger a relic synergy in a run - new `synergies_max` stat).
+- **Modding v3**: weapons can now define evolutions (`evo_passive` + evo_name/evo_desc/evo_stats, plus
+  evo2_* for the alternate form - stats merge over `base`); new `relics` section (built-in stat keys +
+  optional `synergy` pairing with any relic, incl. built-ins); new `pets` section (stat bonus + generic
+  `ability_kind`: none/heal/zap/nova/shield/coin/gems; auto-unlocked, levels like built-in pets).
+  `RELICS`, `RELIC_ORDER`, `RELIC_SYNERGIES`, `PETS`, `PET_ORDER` became `static var` tables. Guide + example
+  mod updated.
+- **Scenes** (paged comic-style overlay, Enter/Space/Esc + buttons): new-save intro (3 pages, skippable, shown
+  once), a **Credits** scene (Settings > Data), a **new hero** celebration with portrait + bio when you buy a
+  hero, and a **new stage unlocked** scene (stage tile + blurb + final boss) the first time you visit Stages
+  after clearing a stage.
+- Selftest 39.1-39.12 + 40.1-40.9 (427 checks): rush tiers (diff/boss count/mutators/tier record +
+  achievement), weekly event on the weekly run, Medal Cabinet, scene overlay paging/callback, intro pages,
+  hero/stage unlock scenes, credits; modded relic + synergy, modded weapon evo + alt evo offers at Lv 5,
+  modded pet bonus + ability tick, cleanup. (Count assertions updated 65 -> 69.)
+- Localization is parked for v1.0.0.
+
 ## v0.35.2 - Fix: Discord presence stayed "in Horde!.io" after closing the game
 
 - Discord keeps showing the last Rich Presence after the IPC pipe closes - the client has to clear it

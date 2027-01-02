@@ -19,6 +19,7 @@ var items_focus := ""
 var seed_text := ""
 var _confirm_scrap := ""
 var boss_pick_idx := 0
+var rush_tier_sel := 0
 var rebinding := ""
 var _keys_msg := ""
 var _save_msg := ""
@@ -561,6 +562,7 @@ func _buy_hero(id: String) -> void:
     if Save.unlock_hero(id):
         Audio.play("purchase")
         show_screen("heroes")
+        app.show_hero_unlock_scene(id)
     else:
         Audio.play("deny")
         app.toast("Not enough coins!")
@@ -683,6 +685,10 @@ func _build_stages() -> void:
     var wsub := _dark("%s with %s - win for +%d coins (once per week)" % [str(D.stage(str(wc["stage"]))["name"]), str(D.hero(str(wc["hero"]))["name"]), D.WEEKLY_REWARD], 15, Color("5a4a7a"))
     wsub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     wv.add_child(wsub)
+    var wev: Dictionary = Save.weekly_event()
+    var wevl := _dark("THIS WEEK: %s - %s" % [str(wev["name"]), str(wev["desc"])], 14, Color("7a4a2a"))
+    wevl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    wv.add_child(wevl)
     var wbtn: Button
     if bool(wc["done"]):
         wbtn = Ui.button("DONE!", Color("4fb85a"), 140.0, 74.0, 22)
@@ -710,7 +716,8 @@ func _build_stages() -> void:
     ebtn.pressed.connect(_start_endless)
     erow.add_child(ebtn)
     list.add_child(ecard)
-    var grush: Dictionary = Save.data["rush"]
+    var rti: Dictionary = D.RUSH_TIERS[rush_tier_sel % D.RUSH_TIERS.size()]
+    var rtrec: Dictionary = Save.rush_tier_rec(str(rti["id"]))
     var gcard := Ui.panel(Color("ffd6d6"), 12.0)
     var grow := Ui.hbox(10)
     gcard.add_child(grow)
@@ -718,13 +725,17 @@ func _build_stages() -> void:
     var gv := Ui.vbox(1)
     gv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     grow.add_child(gv)
-    gv.add_child(_dark("BOSS RUSH GAUNTLET", 21, Color("c0304a")))
-    var gtxt := "All %d bosses back to back. Win for +%d coins." % [D.RUSH_N, D.RUSH_REWARD]
-    if int(grush.get("wins", 0)) > 0:
-        gtxt = "Wins: %d - Best: %s - +%d coins per win" % [int(grush["wins"]), D.fmt_time(float(grush.get("best_time", 0.0))), D.RUSH_REWARD]
+    gv.add_child(_dark("BOSS RUSH  -  %s TIER" % str(rti["name"]).to_upper(), 21, Color("c0304a")))
+    var gtxt := "%s  Win for +%d coins." % [str(rti["desc"]), int(rti["reward"])]
+    if int(rtrec.get("wins", 0)) > 0:
+        gtxt += "  |  Wins: %d - Best: %s" % [int(rtrec["wins"]), D.fmt_time(float(rtrec.get("best_time", 0.0)))]
     var gsub := _dark(gtxt, 15, Color("5a4a7a"))
     gsub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     gv.add_child(gsub)
+    var gtcyc := Ui.button(str(rti["name"]), rti["color"], 132.0, 64.0, 20)
+    gtcyc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    gtcyc.pressed.connect(_cycle_rush_tier)
+    grow.add_child(gtcyc)
     var gbtn := Ui.button("RUSH!", Color("ff5f6f"), 130.0, 74.0, 24)
     gbtn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
     gbtn.pressed.connect(_start_rush)
@@ -1072,7 +1083,16 @@ func _on_seed_changed(t: String) -> void:
 
 func _start_rush() -> void:
     Audio.play("card_pick")
-    app.start_run({"rush": true})
+    app.start_run({"rush": true, "rush_tier": rush_tier_sel})
+
+func _cycle_rush_tier() -> void:
+    Audio.play("click")
+    rush_tier_sel = (rush_tier_sel + 1) % D.RUSH_TIERS.size()
+    show_screen("stages")
+
+func _open_credits() -> void:
+    Audio.play("click")
+    app.show_credits()
 
 func _unlocked_stage_ids() -> Array:
     var out := []
@@ -2446,6 +2466,9 @@ func _build_settings() -> void:
         body.add_child(imb)
         if _save_msg != "":
             body.add_child(_dark(_save_msg, 18, Color("2e7a52")))
+        var crb := Ui.button("Credits", Color("9b5de5"), 300.0, 84.0, 24)
+        crb.pressed.connect(_open_credits)
+        body.add_child(crb)
         var profrow := Ui.hbox(10)
         for si in 3:
             var profb := Ui.button("Profile %d%s" % [si + 1, " *" if Save.slot == si else ""], Color("4fa3f7") if Save.slot == si else Color("8a9bb8"), 172.0, 70.0, 17)

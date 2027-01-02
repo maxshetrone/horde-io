@@ -127,6 +127,8 @@ func run_all() -> void:
     await _t_features25()
     await _t_features26()
     await _t_features27()
+    await _t_features28()
+    await _t_features29()
     await _t_corrupt()
     if soak:
         await _t_soak()
@@ -1603,7 +1605,7 @@ func _t_features11() -> void:
     var run2 = app.run
     run2.hazard_t = 9999.0
     check(str(run2.stage["biome"]) == "sky" and run2.hazard_kind == "bolt" and run2.weapon_pool.has("kite") and run2.weapon_pool.has("pinwheel") and run2.weapon_pool.has("tea") and int(run2.world.tile_names[0]) == 28, "22.12", "sky stage: bolt hazard, sky weapon pool, tile row 7 (first tile %d)" % int(run2.world.tile_names[0]))
-    check(D.ACH_ORDER.size() == 65 and D.ACHIEVEMENTS.has("clear_sky_citadel") and D.ACHIEVEMENTS.has("asc_10") and D.ACH_ORDER.has("asc_10") and D.ACHIEVEMENTS.has("clear_throne_shadows") and D.ACHIEVEMENTS.has("clear_sugar_spire"), "22.13", "65 achievements incl. sky + castle + candy + moon clears + Asc 10")
+    check(D.ACH_ORDER.size() == 69 and D.ACHIEVEMENTS.has("clear_sky_citadel") and D.ACHIEVEMENTS.has("asc_10") and D.ACH_ORDER.has("asc_10") and D.ACHIEVEMENTS.has("clear_throne_shadows") and D.ACHIEVEMENTS.has("clear_sugar_spire"), "22.13", "69 achievements incl. sky + castle + candy + moon clears + Asc 10")
     app.quit_to_title()
     await frames(2)
     Save.reset_progress()
@@ -1613,7 +1615,7 @@ func _t_features12() -> void:
     Save.reset_progress()
     app.quit_to_title()
     await frames(2)
-    check(D.VERSION == "0.35.2" and D.HEROES.size() == 14 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 10 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 28, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22 (v0.35.2)")
+    check(D.VERSION == "0.36.0" and D.HEROES.size() == 14 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 10 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 28, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22 (v0.36.0)")
     check(D.HAZARDS.has("castle") and D.BIOME_MUSIC.has("castle") and D.BIOME_WEAPONS.has("castle") and str(D.STAGES[21]["biome"]) == "castle" and int(D.STAGES[21]["tile_row"]) == 8 and str(D.STAGES[21]["bosses"][2]) == "phantom_king", "23.2", "castle biome: hazard, music, pool, tile row 8, Phantom King final boss")
     check(Save.stage_requirement("castle_crypt") == "Sky Citadel", "23.3", "Castle Crypt requires clearing Sky Citadel")
     Save.data["stages"]["best"]["mycelium_core"] = {"cleared": true, "best_time": 100.0}
@@ -1771,7 +1773,7 @@ func _t_features13() -> void:
     for wid in D.WEAPON_ORDER:
         if not fcov.has(wid):
             all_f = false
-    check(D.FUSION_ORDER.size() == 16 and all_f and D.ENEMY_ORDER.has("warden") and D.ACH_ORDER.size() == 65 and D.ACHIEVEMENTS.has("fusion_master") and D.ACHIEVEMENTS.has("pact_bearer") and D.ACHIEVEMENTS.has("asc_15") and D.ACHIEVEMENTS.has("sandbox"), "24.1", "16 fusions (every weapon in one), Warden enemy, 65 achievements incl. new-system ones")
+    check(D.FUSION_ORDER.size() == 16 and all_f and D.ENEMY_ORDER.has("warden") and D.ACH_ORDER.size() == 69 and D.ACHIEVEMENTS.has("fusion_master") and D.ACHIEVEMENTS.has("pact_bearer") and D.ACHIEVEMENTS.has("asc_15") and D.ACHIEVEMENTS.has("sandbox"), "24.1", "16 fusions (every weapon in one), Warden enemy, 69 achievements incl. new-system ones")
     check(Save.defaults()["stats"].has("fusions") and Save.defaults()["stats"].has("pacts_max") and Save.defaults()["stats"].has("sandbox_runs") and Save.defaults()["settings"].has("left_handed") and Save.defaults()["settings"].has("low_fx"), "24.2", "new save keys: fusions/pacts_max/sandbox_runs + left_handed/low_fx settings")
     app.start_run({"no_boon": true, "stage": "clover_park", "mutators": [], "asc": 0, "medal": 0})
     await frames(6)
@@ -2069,7 +2071,7 @@ func _t_features16() -> void:
     Save.reset_progress()
     check(D.STAGES.size() == 28 and D.BOSSES.size() == 10 and D.HAZARDS.has("candy") and D.BIOME_MUSIC.has("candy") and D.BIOME_WEAPONS.has("candy") and str(D.STAGES[24]["id"]) == "sugar_spire" and str(D.STAGES[24]["bosses"][2]) == "cupcake_colossus", "27.24", "candy biome: stages 23-25 + boss 9 Cupcake Colossus")
     check(Sp.cell_index("bosses", "cupcake") == 8 and Sp.cell_region("bosses", 8).size == Vector2(384.0, 384.0) and Sp.cell_index("tiles", "candy_a") == 36 and Sp.cell_region("tiles", 36).size == Vector2(256.0, 256.0) and Sp.cell_index("props", "lollipop") == 40, "27.25", "candy art: boss col 8, tile row 9, 4 candy props")
-    check(D.ACH_ORDER.size() == 65 and D.ACHIEVEMENTS.has("clear_sugar_spire") and D.ACHIEVEMENTS.has("clear_gumdrop_gulch"), "27.26", "65 achievements incl. 3 candy stage clears")
+    check(D.ACH_ORDER.size() == 69 and D.ACHIEVEMENTS.has("clear_sugar_spire") and D.ACHIEVEMENTS.has("clear_gumdrop_gulch"), "27.26", "69 achievements incl. 3 candy stage clears")
     var lock_ok: bool = Save.stage_requirement("gumdrop_gulch") == "Throne of Shadows" and not Save.stage_unlocked("gumdrop_gulch")
     Save.data["stages"]["best"]["throne_of_shadows"] = {"cleared": true, "best_time": 100.0}
     check(lock_ok and Save.stage_unlocked("gumdrop_gulch") and Save.stage_requirement("gumdrop_gulch") == "", "27.27", "Gumdrop Gulch needs Throne of Shadows, then unlocks")
@@ -2158,7 +2160,7 @@ func _t_features17() -> void:
     app.overlays._on_return_pressed()
     await frames(3)
     Save.reset_progress()
-    check(D.ACH_ORDER.size() == 65 and D.ACHIEVEMENTS.has("quest_master") and D.ACHIEVEMENTS.has("crown_jewel") and D.ACHIEVEMENTS.has("reliquary") and D.ACHIEVEMENTS.has("trinket_master") and D.ACHIEVEMENTS.has("rumble_regular") and D.ACHIEVEMENTS.has("starter_collector"), "28.14", "6 new system achievements (62 total)")
+    check(D.ACH_ORDER.size() == 69 and D.ACHIEVEMENTS.has("quest_master") and D.ACHIEVEMENTS.has("crown_jewel") and D.ACHIEVEMENTS.has("reliquary") and D.ACHIEVEMENTS.has("trinket_master") and D.ACHIEVEMENTS.has("rumble_regular") and D.ACHIEVEMENTS.has("starter_collector"), "28.14", "6 new system achievements (69 total)")
     Save.data["quests"] = D.QUEST_ORDER.duplicate()
     Save.data["stats"]["relics_max"] = 4
     Save.data["stats"]["trinket_lv_max"] = 3
@@ -2340,7 +2342,7 @@ func _t_features20() -> void:
     Save.reset_progress()
     app.quit_to_title()
     await frames(2)
-    check(D.WEAPONS.size() == 28 and D.HEROES.size() == 14 and D.STAGES.size() == 28 and D.ENEMIES.size() == 16 and D.BOSSES.size() == 10 and D.FUSION_ORDER.size() == 16 and D.ACH_ORDER.size() == 65 and D.BIOME_WEAPONS.size() == 11, "31.1", "content pack: 28 weapons, 14 heroes, 28 stages, 16 enemies, 10 bosses, 16 fusions, 65 achievements, 11 biomes")
+    check(D.WEAPONS.size() == 28 and D.HEROES.size() == 14 and D.STAGES.size() == 28 and D.ENEMIES.size() == 16 and D.BOSSES.size() == 10 and D.FUSION_ORDER.size() == 16 and D.ACH_ORDER.size() == 69 and D.BIOME_WEAPONS.size() == 11, "31.1", "content pack: 28 weapons, 14 heroes, 28 stages, 16 enemies, 10 bosses, 16 fusions, 69 achievements, 11 biomes")
     var wok := true
     for wid in ["boomer", "flail", "totem", "prism"]:
         if not D.WEAPONS.has(wid) or Sp.SHEETS["icons"]["names"].find(str(D.WEAPONS[wid]["icon"])) < 0:
@@ -2804,6 +2806,172 @@ func _t_features26() -> void:
 func _t_features27() -> void:
     var cp: String = Discord.clear_payload("n9")
     check(cp.contains("\"args\":{\"pid\":") and cp.contains("\"nonce\":\"n9\"") and not cp.contains("activity"), "38.1", "discord exit clears the activity (pid-only SET_ACTIVITY)")
+    Save.reset_progress()
+
+func _t_features28() -> void:
+    Save.reset_progress()
+    app.quit_to_title()
+    await frames(2)
+    check(D.RUSH_TIERS.size() == 3 and str(D.RUSH_TIERS[0]["id"]) == "bronze" and str(D.RUSH_TIERS[2]["id"]) == "gold" and int(D.RUSH_TIERS[2]["n"]) == 10 and D.WEVENTS.size() >= 3, "39.1", "boss rush tiers (bronze/silver/gold) + weekly events table")
+    app.start_run({"rush": true, "rush_tier": 1})
+    await frames(6)
+    var run = app.run
+    check(run.rush and run.rush_tier == 1 and absf(run.diff - 2.6) < 0.01 and run.rush_n == 8 and run.mut_list.has("fury"), "39.2", "silver rush: diff x2.6, 8 bosses, Fury mutator auto-applied")
+    app.quit_to_title()
+    await frames(2)
+    app.start_run({"rush": true, "rush_tier": 2, "mutators": []})
+    await frames(6)
+    var run2 = app.run
+    check(run2.rush_n == 10 and run2.mut_list.has("swarm") and run2.mut_list.has("fury") and absf(run2.diff - 3.1) < 0.02, "39.3", "gold rush: 10 bosses, Fury + Swarm, diff x3.1")
+    Save.set_cheat("god", true)
+    app.start_run({"rush": true, "rush_tier": 1})
+    await frames(6)
+    var run3 = app.run
+    for k in 8:
+        await frames(2)
+        run3.debug_damage_boss(run3.boss_hp + 10.0)
+        await frames(3)
+        run3.boss_delay = 0.0
+        await frames(4)
+    await _run_for(run3, 2.8)
+    check(app.overlays.state() == "results" and int(Save.rush_tier_rec("silver").get("wins", 0)) == 1 and float(Save.rush_tier_rec("silver").get("best_time", 0.0)) > 0.0 and Save.data["achievements"].has("rush_silver"), "39.4", "silver rush win: tier record + Silver Rush achievement")
+    Save.set_cheat("god", false)
+    app.overlays._on_return_pressed()
+    await frames(3)
+    var wev: Dictionary = Save.weekly_event()
+    check(D.WEVENTS.any(func(e): return str(e["id"]) == str(wev.get("id", ""))) and wev.has("name"), "39.5", "weekly event resolves (%s)" % str(wev.get("name", "")))
+    app.start_run({"weekly": true, "stage": "clover_park", "hero": "pip", "chaos": true})
+    await frames(6)
+    var run4 = app.run
+    check(str(run4.weekly_event.get("id", "")) == str(wev["id"]) and float(run4.coin_boost) >= D.CHAOS_COINS * float(wev.get("coins", 1.0)) - 0.0001, "39.6", "weekly challenge run carries the weekly event (%s)" % str(wev["id"]))
+    app.quit_to_title()
+    await frames(2)
+    Save.reset_progress()
+    for sid in ["clover_park", "brick_boulevard", "sunny_dunes", "frosty_fjord", "cinder_cone"]:
+        Save.data["stages"]["best"][sid] = {"cleared": true, "best_time": 60.0, "medal": 3}
+    Save.check_achievements()
+    check(Save.data["achievements"].has("gold_5"), "39.7", "Medal Cabinet: 5 gold medals unlocks the achievement")
+    Save.reset_progress()
+    var done := [false]
+    app.overlays.show_scene([
+        {"title": "TEST PAGE", "text": "Page one."},
+        {"title": "TEST PAGE 2", "text": "Page two.", "img": Sp.tex("icons", "w_gumdrop")},
+    ], func(): done[0] = true)
+    await frames(2)
+    var s1: bool = app.overlays.state() == "scene" and app.overlays._scene_pages.size() == 2
+    app.overlays._on_scene_next()
+    await frames(2)
+    var s2: bool = app.overlays.state() == "scene" and app.overlays._scene_i == 1
+    app.overlays._on_scene_next()
+    await frames(2)
+    check(s1 and s2 and done[0] and app.overlays.state() == "", "39.8", "scene overlay: pages advance, finish callback fires, state clears")
+    check(app.intro_pages().size() == 3, "39.9", "new-save intro has 3 pages")
+    app.show_hero_unlock_scene("pip")
+    await frames(2)
+    var hsc: bool = app.overlays.state() == "scene"
+    app.overlays._on_scene_skip()
+    await frames(2)
+    check(hsc and app.overlays.state() == "", "39.10", "hero unlock scene opens and skips")
+    Save.data["stages"]["unseen_unlock"] = "brick_boulevard"
+    app.goto("stages")
+    await frames(2)
+    app._maybe_unlock_scene()
+    await frames(3)
+    var ssc: bool = app.overlays.state() == "scene" and str(Save.data["stages"].get("unseen_unlock", "")) == ""
+    app.overlays._on_scene_skip()
+    await frames(2)
+    check(ssc and app.overlays.state() == "", "39.11", "stage unlock scene shows on Stages and is consumed once")
+    app.show_credits()
+    await frames(2)
+    var csc: bool = app.overlays.state() == "scene" and app.overlays._scene_pages.size() == 2
+    app.overlays._on_scene_skip()
+    await frames(2)
+    check(csc, "39.12", "credits scene (2 pages) opens and closes")
+    Save.reset_progress()
+
+func _t_features29() -> void:
+    Save.reset_progress()
+    app.quit_to_title()
+    await frames(2)
+    var Mods = preload("res://scripts/mods.gd")
+    var mdir := "user://mods/selftestv3mod"
+    DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(mdir))
+    var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><circle cx="32" cy="32" r="28" fill="#9b5de5"/></svg>'
+    var mj := '{"id":"selftest_v3","name":"Selftest V3","author":"vo1d",'
+    mj += '"weapons":[{"id":"evo_probe","name":"Evo Probe","kind":"proj","base":{"dmg":12},"per":{"dmg":2},'
+    mj += '"evo_passive":"trigger","evo_name":"Evo Probe X","evo_desc":"Bigger bolts","evo_stats":{"dmg":30,"count":2},'
+    mj += '"evo2_passive":"muscle","evo2_name":"Evo Probe Y","evo2_desc":"One huge bolt","evo2_stats":{"dmg":40}}],'
+    mj += '"relics":[{"id":"sugar_charm","name":"Sugar Charm","desc":"+12% damage for the run","dmg":1.12,'
+    mj += '"synergy":{"with":"crit_lens","name":"Sugar Storm","desc":"+15% attack speed","aspd":1.15}}],'
+    mj += '"pets":[{"id":"blobpet","name":"Blob Buddy","stat":"dmg","val":0.05,"ability_kind":"zap"}]}'
+    var f1 := FileAccess.open(mdir + "/mod.json", FileAccess.WRITE)
+    f1.store_string(mj)
+    f1.close()
+    var f2 := FileAccess.open(mdir + "/icon.svg", FileAccess.WRITE)
+    f2.store_string(svg)
+    f2.close()
+    var res: Dictionary = Mods.load_all()
+    check(int(res["relics"]) >= 1 and int(res["pets"]) >= 1 and D.RELICS.has("mod_sugar_charm") and D.RELIC_ORDER.has("mod_sugar_charm") and absf(float(D.RELICS["mod_sugar_charm"]["dmg"]) - 1.12) < 0.0001 and Sp.mod_tex.has("relics:mod_sugar_charm"), "40.1", "modded relic joins D.RELICS with stats + icon")
+    var syn_ok := false
+    for sy in D.RELIC_SYNERGIES:
+        if str(sy["a"]) == "mod_sugar_charm" and str(sy["b"]) == "crit_lens" and absf(float(sy.get("aspd", 0.0)) - 1.15) < 0.0001:
+            syn_ok = true
+    check(syn_ok, "40.2", "modded relic synergy registered (paired with a built-in relic)")
+    var wdef: Dictionary = D.WEAPONS.get("mod_evo_probe", {})
+    check(not wdef.is_empty() and str(wdef.get("evo_passive", "")) == "trigger" and str(wdef.get("evo_name", "")) == "Evo Probe X" and absf(float(wdef["evo_stats"]["dmg"]) - 30.0) < 0.001 and float(wdef["evo_stats"].get("cd", 0.0)) > 0.0 and str(wdef.get("evo2_passive", "")) == "muscle" and absf(float(wdef["evo2_stats"]["dmg"]) - 40.0) < 0.001, "40.3", "modded weapon evolutions: evo + alt fields, evo_stats merged over base")
+    check(D.PETS.has("mod_blobpet") and D.PET_ORDER.has("mod_blobpet") and Save.pet_unlocked("mod_blobpet") and Sp.mod_tex.has("pets:mod_blobpet"), "40.4", "modded pet joins D.PETS, auto-unlocked, icon registered")
+    Save.data["settings"]["pet"] = "mod_blobpet"
+    var pb: Dictionary = Save.pet_bonus()
+    check(absf(float(pb.get("dmg", 0.0)) - 0.05) < 0.0001, "40.5", "modded pet passive bonus applies (dmg +5%)")
+    app.start_run({"no_boon": true, "stage": "clover_park", "hero": "pip", "mutators": [], "asc": 0, "medal": 0})
+    await frames(6)
+    var run = app.run
+    run.debug_reset_weapons("mod_evo_probe", 0)
+    run.player.passives["trigger"] = 5
+    var ch1: Array = run._build_choices()
+    var evo1 := false
+    for c in ch1:
+        if str(c.get("type", "")) == "evolve" and str(c.get("id", "")) == "mod_evo_probe" and int(c.get("tier", 0)) == 1:
+            evo1 = true
+    run.player.passives.erase("trigger")
+    run.player.passives["muscle"] = 5
+    var ch2: Array = run._build_choices()
+    var evo2 := false
+    for c in ch2:
+        if str(c.get("type", "")) == "evolve" and str(c.get("id", "")) == "mod_evo_probe" and int(c.get("tier", 0)) == 2:
+            evo2 = true
+    check(evo1 and evo2 and run._evo_hint(D.WEAPONS["mod_evo_probe"]).contains("Evo Probe X"), "40.6", "modded weapon offers both evolutions at Lv 5 with the passive maxed")
+    var bd0 := float(run.boon_dmg)
+    run._apply_relic("mod_sugar_charm")
+    var bd1 := float(run.boon_dmg)
+    run._apply_relic("crit_lens")
+    check(absf(bd1 - bd0 * 1.12) < 0.0001 and run.relics_taken.has("mod_sugar_charm") and run.synergies_done.has("modsyn_mod_sugar_charm_crit_lens") and absf(float(run.relic_aspd) - 1.15) < 0.001, "40.7", "modded relic applies (+12%% dmg) and its synergy fires with Crit Lens (+15%% aspd)")
+    run._pet_ability()
+    check(absf(float(run.pet_ab_t) - 18.0) < 0.01, "40.8", "modded pet ability ticks (zap kind sets its 18s cooldown)")
+    app.quit_to_title()
+    await frames(2)
+    Save.data["settings"]["pet"] = ""
+    DirAccess.remove_absolute(ProjectSettings.globalize_path(mdir + "/mod.json"))
+    DirAccess.remove_absolute(ProjectSettings.globalize_path(mdir + "/icon.svg"))
+    D.WEAPONS.erase("mod_evo_probe")
+    D.WEAPON_ORDER.erase("mod_evo_probe")
+    D.MOD_WEAPON_POOL.erase("mod_evo_probe")
+    D.RELICS.erase("mod_sugar_charm")
+    D.RELIC_ORDER.erase("mod_sugar_charm")
+    var keep_sy := []
+    for sy2 in D.RELIC_SYNERGIES:
+        if not str(sy2.get("id", "")).begins_with("modsyn_"):
+            keep_sy.append(sy2)
+    D.RELIC_SYNERGIES.clear()
+    for sy3 in keep_sy:
+        D.RELIC_SYNERGIES.append(sy3)
+    D.PETS.erase("mod_blobpet")
+    D.PET_ORDER.erase("mod_blobpet")
+    Sp.mod_tex.erase("icons:mod_evo_probe")
+    Sp.mod_tex.erase("relics:mod_sugar_charm")
+    Sp.mod_tex.erase("pets:mod_blobpet")
+    var res2: Dictionary = Mods.load_all()
+    check(Mods.MOD_INFO.is_empty() and int(res2["mods"]) == 0 and D.RELICS.size() == 12 and D.PET_ORDER.size() == 7 and D.RELIC_SYNERGIES.size() == 4, "40.9", "modding v3 tables reset after cleanup")
     Save.reset_progress()
 
 func _t_corrupt() -> void:

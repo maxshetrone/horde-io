@@ -12,7 +12,7 @@ static var MOD_INFO: Array = []
 static var ERRORS: Array = []
 
 static func load_all() -> Dictionary:
-    var loaded := {"mods": 0, "heroes": 0, "enemies": 0, "bosses": 0, "weapons": 0, "trinkets": 0, "stages": 0}
+    var loaded := {"mods": 0, "heroes": 0, "enemies": 0, "bosses": 0, "weapons": 0, "trinkets": 0, "stages": 0, "relics": 0, "pets": 0}
     MOD_INFO.clear()
     ERRORS.clear()
     if OS.has_feature("web"):
@@ -114,7 +114,7 @@ static func _load_file(dir_path: String, fname: String, seen: Dictionary, loaded
     var credit := mod_name if author == "" else "%s by %s" % [mod_name, author]
     var icon_cache := {}
     var before := {}
-    for k in ["heroes", "enemies", "bosses", "weapons", "trinkets", "stages"]:
+    for k in ["heroes", "enemies", "bosses", "weapons", "trinkets", "stages", "relics", "pets"]:
         before[k] = int(loaded[k])
     # weapons + trinkets first so modded heroes can start with them; stages last so they can use modded bosses
     for w in mod.get("weapons", []):
@@ -123,6 +123,12 @@ static func _load_file(dir_path: String, fname: String, seen: Dictionary, loaded
     for t in mod.get("trinkets", []):
         if typeof(t) == TYPE_DICTIONARY:
             _add_trinket(t, credit, _icon_for(dir_path, t, icon_tex, icon_cache), loaded)
+    for r in mod.get("relics", []):
+        if typeof(r) == TYPE_DICTIONARY:
+            _add_relic(r, credit, _icon_for(dir_path, r, icon_tex, icon_cache), loaded)
+    for p in mod.get("pets", []):
+        if typeof(p) == TYPE_DICTIONARY:
+            _add_pet(p, credit, _icon_for(dir_path, p, icon_tex, icon_cache), loaded)
     for h in mod.get("heroes", []):
         if typeof(h) == TYPE_DICTIONARY:
             _add_hero(h, credit, _icon_for(dir_path, h, icon_tex, icon_cache), loaded)
@@ -136,7 +142,7 @@ static func _load_file(dir_path: String, fname: String, seen: Dictionary, loaded
         if typeof(s) == TYPE_DICTIONARY:
             _add_stage(s, credit, loaded)
     var info := {"id": mid, "name": mod_name, "author": author}
-    for k in ["heroes", "enemies", "bosses", "weapons", "trinkets", "stages"]:
+    for k in ["heroes", "enemies", "bosses", "weapons", "trinkets", "stages", "relics", "pets"]:
         info[k] = int(loaded[k]) - int(before[k])
     MOD_INFO.append(info)
 static func _add_hero(h: Dictionary, mod_name: String, icon_tex: Texture2D, loaded: Dictionary) -> void:
@@ -229,6 +235,21 @@ const WEAPON_BASE := {
     "orbit": {"dmg": 10.0, "cd": 0.1, "count": 3.0, "radius": 106.0, "speed": 150.0, "size": 0.5},
 }
 
+## Merge numeric stat overrides (and the special "cell"/"tint" strings) into a stat dict.
+static func _merge_stats(target: Dictionary, src) -> void:
+    if typeof(src) != TYPE_DICTIONARY:
+        return
+    for k in src:
+        var key := str(k)
+        var v = src[k]
+        if typeof(v) == TYPE_STRING:
+            if key == "tint":
+                target["tint"] = Color(str(v))
+            elif key == "cell" and Sp.SHEETS["items"]["names"].has(str(v)):
+                target["cell"] = str(v)
+        else:
+            target[key] = float(v)
+
 static func _add_weapon(w: Dictionary, mod_name: String, icon_tex: Texture2D, loaded: Dictionary) -> void:
     var id := "mod_" + str(w.get("id", "weapon_%d" % D.WEAPON_ORDER.size()))
     if D.WEAPONS.has(id):
@@ -237,18 +258,7 @@ static func _add_weapon(w: Dictionary, mod_name: String, icon_tex: Texture2D, lo
     if not WEAPON_KINDS.has(kind):
         kind = "proj"
     var base: Dictionary = WEAPON_BASE[kind].duplicate()
-    var bw = w.get("base", {})
-    if typeof(bw) == TYPE_DICTIONARY:
-        for k in bw:
-            var key := str(k)
-            var v = bw[k]
-            if typeof(v) == TYPE_STRING:
-                if key == "tint":
-                    base["tint"] = Color(str(v))
-                elif key == "cell" and Sp.SHEETS["items"]["names"].has(str(v)):
-                    base["cell"] = str(v)
-            else:
-                base[key] = float(v)
+    _merge_stats(base, w.get("base", {}))
     var per := {"dmg": maxf(1.0, roundf(float(base.get("dmg", 10.0)) * 0.25))}
     var pw = w.get("per", {})
     if typeof(pw) == TYPE_DICTIONARY and not pw.is_empty():
@@ -266,13 +276,32 @@ static func _add_weapon(w: Dictionary, mod_name: String, icon_tex: Texture2D, lo
                     entry[str(k)] = float(mw[mk][k])
             if lvl > 0 and not entry.is_empty():
                 mile[lvl] = entry
-    D.WEAPONS[id] = {
+    var wdef := {
         "name": str(w.get("name", "Mod Weapon")), "icon": id, "kind": kind,
         "color": Color(str(w.get("color", "ff6fae"))), "desc": str(w.get("desc", "Added by mod: " + mod_name)),
         "up": str(w.get("up", "+damage every level")),
         "base": base, "per": per, "mile": mile,
         "evo": "", "evo_passive": "", "evo_name": "", "evo_icon": id, "evo_desc": "", "evo_stats": base.duplicate(),
     }
+    # Optional evolutions: "evo_passive" (built-in passive id) + evo_name/evo_desc/evo_stats, and evo2_*.
+    var ep := str(w.get("evo_passive", ""))
+    if ep != "" and D.PASSIVES.has(ep):
+        wdef["evo_passive"] = ep
+        wdef["evo_name"] = str(w.get("evo_name", str(wdef["name"]) + " EX"))
+        wdef["evo_desc"] = str(w.get("evo_desc", "Evolved: stronger in every way."))
+        var es: Dictionary = base.duplicate()
+        _merge_stats(es, w.get("evo_stats", {}))
+        wdef["evo_stats"] = es
+    var ep2 := str(w.get("evo2_passive", ""))
+    if ep2 != "" and D.PASSIVES.has(ep2):
+        wdef["evo2_passive"] = ep2
+        wdef["evo2_name"] = str(w.get("evo2_name", str(wdef["name"]) + " ALT"))
+        wdef["evo2_icon"] = id
+        wdef["evo2_desc"] = str(w.get("evo2_desc", "Alternate evolution."))
+        var es2: Dictionary = base.duplicate()
+        _merge_stats(es2, w.get("evo2_stats", {}))
+        wdef["evo2_stats"] = es2
+    D.WEAPONS[id] = wdef
     D.WEAPON_ORDER.append(id)
     D.MOD_WEAPON_POOL.append(id)
     if icon_tex != null:
@@ -362,3 +391,66 @@ static func _add_stage(s: Dictionary, mod_name: String, loaded: Dictionary) -> v
         def["tint"] = Color(str(s["tint"]))
     D.STAGES.append(def)
     loaded["stages"] = int(loaded["stages"]) + 1
+
+# ---------------------------------------------------------------- relics + pets (modding v3)
+
+const RELIC_STAT_KEYS := ["dmg", "spd", "pickup", "coin", "xp", "armor", "regen", "crit", "leech", "reroll", "aspd"]
+const PET_ABILITY_KINDS := ["none", "heal", "zap", "nova", "shield", "coin", "gems"]
+const PET_ABILITY_TEXT := {"none": "No active ability (passive only)", "heal": "Heals you a little every 15s",
+    "zap": "Hurls an orb at the nearest foe every 18s", "nova": "Burns nearby foes every 9s",
+    "shield": "Pops a free shield bubble every 22s", "coin": "Drops a bonus coin every 12s", "gems": "Fetches nearby gems every 4s"}
+
+## Modded relic: stat keys use the built-in relic numbers (dmg/spd/pickup/coin/xp/aspd are multipliers,
+## e.g. 1.10 = +10%; armor/regen/crit/leech/reroll are flat). Optional "synergy":
+## {"with": "<relic id>", "name": "...", "desc": "...", <stat keys>} -> added to D.RELIC_SYNERGIES.
+static func _add_relic(r: Dictionary, mod_name: String, icon_tex: Texture2D, loaded: Dictionary) -> void:
+    var id := "mod_" + str(r.get("id", "relic_%d" % D.RELIC_ORDER.size()))
+    if D.RELICS.has(id):
+        return
+    var def := {"name": str(r.get("name", "Mod Relic")), "icon": "relic:" + id,
+        "desc": str(r.get("desc", "Added by mod: " + mod_name)), "mod": true}
+    for k in RELIC_STAT_KEYS:
+        if r.has(k):
+            def[k] = float(r[k])
+    var md = r.get("mods", {})
+    if typeof(md) == TYPE_DICTIONARY:
+        for k in md:
+            if RELIC_STAT_KEYS.has(str(k)):
+                def[str(k)] = float(md[k])
+    D.RELICS[id] = def
+    D.RELIC_ORDER.append(id)
+    if icon_tex != null:
+        Sp.register_mod("relics", id, icon_tex)
+    var sy = r.get("synergy", {})
+    if typeof(sy) == TYPE_DICTIONARY:
+        var wth := str(sy.get("with", ""))
+        if wth != "" and not D.RELICS.has(wth) and D.RELICS.has("mod_" + wth):
+            wth = "mod_" + wth
+        if wth != "" and wth != id and D.RELICS.has(wth):
+            var sdef := {"id": "modsyn_" + id + "_" + wth, "name": str(sy.get("name", "Mod Synergy")),
+                "a": id, "b": wth, "desc": str(sy.get("desc", "Synergy bonus"))}
+            for k in RELIC_STAT_KEYS:
+                if sy.has(k):
+                    sdef[k] = float(sy[k])
+            D.RELIC_SYNERGIES.append(sdef)
+    loaded["relics"] = int(loaded["relics"]) + 1
+
+## Modded pet: passive stat bonus (+ optional generic periodic ability via "ability_kind").
+static func _add_pet(p: Dictionary, mod_name: String, icon_tex: Texture2D, loaded: Dictionary) -> void:
+    var id := "mod_" + str(p.get("id", "pet_%d" % D.PET_ORDER.size()))
+    if D.PETS.has(id):
+        return
+    var stat := str(p.get("stat", "dmg"))
+    if not ["pickup", "gold", "xp", "aspd", "dmg", "hp", "armor"].has(stat):
+        stat = "dmg"
+    var ak := str(p.get("ability_kind", "none"))
+    if not PET_ABILITY_KINDS.has(ak):
+        ak = "none"
+    D.PETS[id] = {"name": str(p.get("name", "Mod Pet")), "cell": id, "tint": Color(1, 1, 1),
+        "stat": stat, "val": float(p.get("val", 0.05)), "desc": str(p.get("desc", "Added by mod: " + mod_name)),
+        "unlock": "Modded", "ability": str(p.get("ability_text", PET_ABILITY_TEXT[ak])),
+        "ability_kind": ak, "mod": true, "scale": float(p.get("scale", 0.5))}
+    D.PET_ORDER.append(id)
+    if icon_tex != null:
+        Sp.register_mod("pets", id, icon_tex)
+    loaded["pets"] = int(loaded["pets"]) + 1

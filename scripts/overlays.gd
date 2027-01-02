@@ -12,6 +12,10 @@ var revive_box: Control
 var results_box: Control
 var ending_box: Control
 var _cb_ending: Callable
+var scene_box: Control
+var _scene_pages: Array = []
+var _scene_i := 0
+var _cb_scene: Callable
 var cheat_box: Control
 var browser_box: Control
 var boon_box: Control
@@ -109,6 +113,8 @@ func state() -> String:
         return "rotate"
     if ending_box != null:
         return "ending"
+    if scene_box != null:
+        return "scene"
     if webstart_box != null:
         return "webstart"
     if levelup_box != null:
@@ -256,6 +262,7 @@ func hide_all() -> void:
     hide_revive()
     hide_results()
     hide_ending()
+    hide_scene()
     hide_cheat_panel()
     hide_browser()
     hide_boon()
@@ -833,6 +840,88 @@ func hide_ending() -> void:
     if ending_box != null:
         ending_box.queue_free()
         ending_box = null
+
+# ------------------------------------------------------------ story scenes (intro / unlocks / credits)
+
+## Paged comic-style scene. pages = [{"title", "text", "img": Texture2D (opt), "accent": Color (opt)}].
+func show_scene(pages: Array, on_done: Callable) -> void:
+    hide_all()
+    _scene_pages = pages
+    _scene_i = 0
+    _cb_scene = on_done
+    visible = true
+    _render_scene()
+
+func _render_scene() -> void:
+    if scene_box != null:
+        scene_box.queue_free()
+        scene_box = null
+    var vs := _vs()
+    var box := _dim_box()
+    var col := Control.new()
+    col.position = Vector2(vs.x * 0.5 - 310.0, maxf(70.0, vs.y * 0.5 - 380.0))
+    col.size = Vector2(620.0, 700.0)
+    box.add_child(col)
+    var pg: Dictionary = _scene_pages[_scene_i]
+    var accent: Color = pg.get("accent", Color("ffe066"))
+    var panel := Ui.panel(Color("fff6e0"), 22.0)
+    panel.position = Vector2.ZERO
+    panel.custom_minimum_size = Vector2(620.0, 0.0)
+    col.add_child(panel)
+    var v := Ui.vbox(14)
+    panel.add_child(v)
+    var t := Ui.label(str(pg.get("title", "")), 42, accent, 12)
+    t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    v.add_child(t)
+    var img = pg.get("img")
+    if img != null:
+        var tr := Ui.tex_rect(img, 200.0)
+        tr.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+        v.add_child(tr)
+    var txt := _dark(str(pg.get("text", "")), 25, Color("3a3050"))
+    txt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    txt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    v.add_child(txt)
+    var last: bool = _scene_i >= _scene_pages.size() - 1
+    var brow := Ui.hbox(12)
+    brow.alignment = BoxContainer.ALIGNMENT_CENTER
+    var next_btn := Ui.button("CONTINUE" if last else "NEXT", Color("4caf50"), 270.0, 92.0, 30)
+    next_btn.pressed.connect(_on_scene_next)
+    brow.add_child(next_btn)
+    if not last and _scene_pages.size() > 1:
+        var skip := Ui.button("SKIP", Color("8a9bb8"), 150.0, 92.0, 22)
+        skip.pressed.connect(_on_scene_skip)
+        brow.add_child(skip)
+    v.add_child(brow)
+    if _scene_pages.size() > 1:
+        var pl := _dark("%d / %d" % [_scene_i + 1, _scene_pages.size()], 16, Color("8a7aa8"))
+        pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        v.add_child(pl)
+    scene_box = box
+    _pop(col, box)
+
+func _on_scene_next() -> void:
+    if _scene_i < _scene_pages.size() - 1:
+        _scene_i += 1
+        Audio.play("card_pick")
+        _render_scene()
+    else:
+        _finish_scene()
+
+func _on_scene_skip() -> void:
+    Audio.play("back")
+    _finish_scene()
+
+func _finish_scene() -> void:
+    hide_scene()
+    if _cb_scene.is_valid():
+        _cb_scene.call()
+
+func hide_scene() -> void:
+    if scene_box != null:
+        scene_box.queue_free()
+        scene_box = null
 
 func show_results(stats: Dictionary, on_retry: Callable, on_return: Callable) -> void:
     hide_all()

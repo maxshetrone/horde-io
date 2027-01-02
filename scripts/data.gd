@@ -1,7 +1,7 @@
 extends RefCounted
 ## Horde!.io - all content tables (pure data + tiny helpers).
 
-const VERSION := "0.35.2"
+const VERSION := "0.36.0"
 const NG_DIFF := 1.8
 const NG_COINS := 1.5
 static var MOD_ENEMY_MIX: Array = []
@@ -50,6 +50,15 @@ const MEDAL_COLORS := [Color("cd7f32"), Color("c0c8d8"), Color("ffd23f")]
 const RUSH_N := 8
 const RUSH_DIFF := 2.2
 const RUSH_REWARD := 1000
+## Boss Rush tiers (v0.36): more bosses / harder / mutators / bigger payout. Index = ``rush_tier``.
+const RUSH_TIERS := [
+    {"id": "bronze", "name": "Bronze", "diff": 2.2, "n": 8, "reward": 1000, "muts": [], "color": Color("cd7f32"),
+        "desc": "All 8 bosses back to back."},
+    {"id": "silver", "name": "Silver", "diff": 2.6, "n": 8, "reward": 2500, "muts": ["fury"], "color": Color("c0c8d8"),
+        "desc": "8 bosses at x2.6 with the Fury mutator (+35% enemy damage)."},
+    {"id": "gold", "name": "Gold", "diff": 3.1, "n": 10, "reward": 5000, "muts": ["fury", "swarm"], "color": Color("ffd23f"),
+        "desc": "All 10 bosses at x3.1 with Fury + Swarm. The real gauntlet."},
+]
 const MASTERY_XP := [0, 600, 1500, 3000, 5000, 8000, 12000, 18000, 26000, 36000]
 const SKIN_NAMES := ["Default", "Gold", "Shadow", "Neon", "Trial"]
 const SKIN_COLORS := [Color(1, 1, 1), Color(1.18, 1.06, 0.52), Color(0.52, 0.55, 0.95), Color(0.62, 1.18, 1.34), Color(1.3, 0.8, 1.12)]
@@ -99,8 +108,8 @@ static func wm_level(kills: int) -> int:
             lv = i + 1
     return lv
 
-const PET_ORDER := ["pup", "cat", "owl", "bee", "ghost", "dragon", "turtle"]
-const PETS := {
+static var PET_ORDER := ["pup", "cat", "owl", "bee", "ghost", "dragon", "turtle"]
+static var PETS := {
     "pup": {"name": "Pip's Pup", "cell": "mini", "tint": Color(1.22, 0.95, 0.7), "stat": "pickup", "val": 0.08,
         "desc": "+8% pickup radius", "unlock": "Clear Clover Park", "ability": "Fetches nearby gems every 4s"},
     "cat": {"name": "Coin Cat", "cell": "mini", "tint": Color(1.3, 1.15, 0.55), "stat": "gold", "val": 0.05,
@@ -1270,7 +1279,7 @@ const ACH_ORDER := ["first_steps", "pop_100", "pop_1000", "pop_10000", "coins_10
     "fusion_master", "pact_bearer", "asc_15", "sandbox",
     "clear_gumdrop_gulch", "clear_licorice_labyrinth", "clear_sugar_spire",
     "quest_master", "reliquary", "trinket_master", "rumble_regular", "starter_collector", "crown_jewel",
-    "clear_crater_cove", "clear_starfield_ridge", "clear_eclipse_core"]
+    "clear_crater_cove", "clear_starfield_ridge", "clear_eclipse_core", "rush_silver", "rush_gold", "gold_5", "synergist"]
 
 const ACHIEVEMENTS := {
     "first_steps": {"name": "Hello, Horde", "text": "Finish your first run", "icon": "nav_play", "reward": 100, "stat": "runs", "need": 1.0},
@@ -1338,11 +1347,15 @@ const ACHIEVEMENTS := {
     "clear_crater_cove": {"name": "Moonwalker", "text": "Clear Crater Cove", "icon": "nav_stage", "reward": 2900, "stage": "crater_cove"},
     "clear_starfield_ridge": {"name": "Ridge Runner", "text": "Clear Starfield Ridge", "icon": "nav_stage", "reward": 3000, "stage": "starfield_ridge"},
     "clear_eclipse_core": {"name": "Eclipse Breaker", "text": "Clear Eclipse Core", "icon": "nav_stage", "reward": 3200, "stage": "eclipse_core"},
+    "rush_silver": {"name": "Silver Rush", "text": "Win the Silver Boss Rush", "icon": "ui_bomb", "reward": 900, "special": "rush_silver"},
+    "rush_gold": {"name": "Gold Rush", "text": "Win the Gold Boss Rush", "icon": "ui_bomb", "reward": 1600, "special": "rush_gold"},
+    "gold_5": {"name": "Medal Cabinet", "text": "Earn Gold medals on 5 stages", "icon": "ui_star", "reward": 700, "special": "gold_medals_5"},
+    "synergist": {"name": "Synergist", "text": "Trigger a relic synergy in a run", "icon": "relic:crit_lens", "reward": 450, "stat": "synergies_max", "need": 1.0},
 }
 
 # ---------------------------------------------------------------- relics (minor run-long rewards from mini-bosses)
-const RELIC_ORDER := ["whetstone", "wind_charm", "magnet_stone", "coin_charm", "scholar_eye", "bubble_plate", "regen_root", "crit_lens", "quick_clock", "static_coil", "vamp_fangs", "mystic_die"]
-const RELICS := {
+static var RELIC_ORDER := ["whetstone", "wind_charm", "magnet_stone", "coin_charm", "scholar_eye", "bubble_plate", "regen_root", "crit_lens", "quick_clock", "static_coil", "vamp_fangs", "mystic_die"]
+static var RELICS := {
     "whetstone": {"name": "Whetstone Shard", "icon": "relic:whetstone", "desc": "+10% damage for the rest of the run", "dmg": 1.10},
     "wind_charm": {"name": "Wind Charm", "icon": "relic:wind_charm", "desc": "+8% move speed for the rest of the run", "spd": 1.08},
     "magnet_stone": {"name": "Magnet Stone", "icon": "relic:magnet_stone", "desc": "+40% pickup range for the rest of the run", "pickup": 1.40},
@@ -1370,11 +1383,19 @@ const TITLES := [
 ]
 
 ## Relic synergies: owning both relics of a pair grants an extra run-long bonus.
-const RELIC_SYNERGIES := [
+static var RELIC_SYNERGIES := [
     {"id": "stormcrown", "name": "Storm Crown", "a": "static_coil", "b": "crit_lens", "desc": "+15% attack speed", "aspd": 1.15},
     {"id": "bloodstone", "name": "Bloodstone", "a": "vamp_fangs", "b": "regen_root", "desc": "+0.6 HP/s regen", "regen": 0.6},
     {"id": "gilded", "name": "Gilded Pact", "a": "coin_charm", "b": "scholar_eye", "desc": "+10% damage", "dmg": 1.10},
     {"id": "ironwill", "name": "Iron Will", "a": "bubble_plate", "b": "magnet_stone", "desc": "+15% pickup range", "pickup": 1.15},
+]
+
+## Weekly rotating event: applied to the Weekly Challenge run, deterministic per week.
+const WEVENTS := [
+    {"id": "swarm", "name": "SWARM WEEK", "desc": "+25% enemy density", "spawn": 1.25, "coins": 1.15},
+    {"id": "bounty", "name": "BOUNTY WEEK", "desc": "+35% coins from everything", "coins": 1.35},
+    {"id": "rushhour", "name": "RUSH HOUR WEEK", "desc": "Enemies 15% faster, +25% coins", "espd": 1.15, "coins": 1.25},
+    {"id": "tank", "name": "TANK WEEK", "desc": "Enemies +20% HP, +40% coins", "ehp": 1.20, "coins": 1.40},
 ]
 
 ## Overdrive bursts + end-of-run score tiers.

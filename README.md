@@ -82,6 +82,9 @@ With the offline cheats panel (~) you can see the ending in about an hour.
   mode**, **low-effects mode**, **key rebinding** (Settings ▸ Keys), text scaling, colorblind palette,
   reduce-flashing mode, hint toggle, fullscreen (F11 on desktop, FULLSCREEN button in the browser build), auto-pause on focus loss
   and clipboard **save export/import** (Settings ▸ Data).
+- **New in v0.36:** **Boss Rush 2.0** (Bronze/Silver/Gold tiers with mutators + per-tier records), **weekly
+  events**, 4 new achievements (69 total); **Modding v3** (modded weapon evolutions, relics + synergies,
+  pets); **scenes** (new-save intro, Credits, new-hero and new-stage unlock celebrations).
 - **New in v0.35:** bug-fix batch — stuck input on focus loss, `~` cheat toggle, centred results stats, new
   hero art for Lumen / Astra / Quartz, FPS hitch fixes (music/SFX synthesised off the main thread, cached
   weapon stats), and optional **Discord Rich Presence** (set `APP_ID` in `scripts/discord.gd`).

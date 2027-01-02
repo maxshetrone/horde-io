@@ -6,6 +6,7 @@ const ScreensScript = preload("res://scripts/screens.gd")
 const OverlaysScript = preload("res://scripts/overlays.gd")
 const RunScript = preload("res://scripts/run.gd")
 const SelftestScript = preload("res://scripts/selftest.gd")
+const Sp = preload("res://scripts/sprites.gd")
 
 var screens
 var overlays
@@ -46,6 +47,7 @@ func _ready() -> void:
         st.start(args.has("--shots"), args.has("--soak"))
     else:
         goto("title")
+        _maybe_intro()
         if OS.has_feature("web"):
             overlays.visible = true
             overlays.show_web_start(_on_web_start, Save.mobile)
@@ -110,6 +112,8 @@ func goto(name: String) -> void:
     screens.visible = true
     screens.show_screen(name)
     Discord.set_menu(name)
+    if name == "stages" and not selftest_mode:
+        _maybe_unlock_scene()
     if not selftest_mode:
         Audio.music("run" if name == "run" else "menu")
     if name == "title" and not selftest_mode:
@@ -256,6 +260,11 @@ func start_run(opts: Dictionary = {}) -> void:
             o["mutators"] = []
         else:
             o["mutators"] = Save.mutators().duplicate()
+    if o.get("rush", false):
+        var rt: Dictionary = D.RUSH_TIERS[clampi(int(o.get("rush_tier", 0)), 0, D.RUSH_TIERS.size() - 1)]
+        for tm in rt.get("muts", []):
+            if not o["mutators"].has(tm):
+                o["mutators"].append(str(tm))
     if not o.has("asc"):
         if o.get("rush", false) or o.get("daily", false) or o.get("weekly", false):
             o["asc"] = 0
@@ -361,6 +370,66 @@ func _on_results(stats: Dictionary) -> void:
         overlays.show_results(stats, restart_run, quit_to_title)
     if not selftest_mode:
         Audio.music("menu")
+
+# ------------------------------------------------------------ scenes (intro / unlocks / credits)
+
+## First launch on a fresh save: short skippable intro.
+func _maybe_intro() -> void:
+    if Save.selftest or bool(Save.setting("intro_done", false)):
+        return
+    if int(Save.data["stats"].get("runs", 0)) > 0:
+        Save.set_setting("intro_done", true)
+        return
+    overlays.show_scene(intro_pages(), func(): Save.set_setting("intro_done", true))
+
+func intro_pages() -> Array:
+    return [
+        {"title": "HORDE!.io", "accent": Color("ffe066"), "img": Sp.hero_tex("pip", 0),
+            "text": "Every year the candy comet cracks open and the town fills up with squishy little blobs.\n\nMostly they want snacks.\n\nMostly, you are the snack."},
+        {"title": "GRAB A BLENDER", "accent": Color("ff9f43"), "img": Sp.tex("icons", "w_gumdrop"),
+            "text": "Pick a hero and just move - your weapons fire on their own.\n\nLevel up, evolve and fuse weapons, and push deeper stage by stage."},
+        {"title": "BECOME THE SUGAR SLAYER", "accent": Color("ff6fae"), "img": Sp.tex("trinkets", "crown"),
+            "text": "Beat the bosses, chase medals, climb the Ascensions...\n\n...and maybe, one day, take down the Sugarpocalypse itself.\n\nGood luck out there!"},
+    ]
+
+## Visiting Stages after unlocking one: a little "new stage" celebration.
+func _maybe_unlock_scene() -> void:
+    if overlays == null or overlays.state() != "":
+        return
+    var uid := Save.take_unseen_unlock()
+    if uid == "":
+        return
+    var sd: Dictionary = {}
+    for s in D.STAGES:
+        if str(s["id"]) == uid:
+            sd = s
+            break
+    if sd.is_empty():
+        return
+    var roster: Array = sd["bosses"]
+    var final_boss: Dictionary = D.BOSSES[str(roster[roster.size() - 1])]
+    overlays.show_scene([{
+        "title": "NEW STAGE UNLOCKED!", "accent": Color("ffd23f"),
+        "img": Sp.tex("tiles", int(sd["tile_row"]) * 4),
+        "text": "%s\n\n%s\n\nFinal boss: %s" % [str(sd["name"]), str(sd["desc"]), str(final_boss["name"])],
+    }], Callable())
+
+## Bought a hero: quick "new hero" celebration with their portrait + bio.
+func show_hero_unlock_scene(hero_id: String) -> void:
+    var hd: Dictionary = D.hero(hero_id)
+    overlays.show_scene([{
+        "title": "NEW HERO: %s!" % str(hd["name"]).to_upper(), "accent": hd.get("color", Color("ffd23f")),
+        "img": Sp.hero_tex(hero_id, 0),
+        "text": "%s - %s\n\n%s" % [str(hd["trait_name"]), str(hd["trait"]), str(hd["bio"])],
+    }], Callable())
+
+func show_credits() -> void:
+    overlays.show_scene([
+        {"title": "HORDE!.io", "accent": Color("ffe066"), "img": Sp.hero_tex("pip", 0),
+            "text": "Tiny blobs, big hordes.\n\nA game by maxshetrone (vo1d)\nDesign - Code - Art - Balance - Everything"},
+        {"title": "CREDITS", "accent": Color("9b5de5"), "img": Sp.tex("trinkets", "crown"),
+            "text": "Music & sound: synthesized live in-engine\nEngine: Godot 4.8\nModding: drop a mod.json into mods/\nDiscord Rich Presence: built in\n\nThank you for playing!"},
+    ], Callable())
 
 func _on_ending_done(stats: Dictionary) -> void:
     overlays.hide_ending()
@@ -527,6 +596,13 @@ func _unhandled_input(event: InputEvent) -> void:
                 overlays._on_revive_yes()
             elif k == KEY_ESCAPE:
                 overlays._on_revive_no()
+            get_viewport().set_input_as_handled()
+            return
+        if odo == "scene":
+            if k == KEY_ENTER or k == KEY_KP_ENTER or k == KEY_SPACE:
+                overlays._on_scene_next()
+            elif k == KEY_ESCAPE:
+                overlays._on_scene_skip()
             get_viewport().set_input_as_handled()
             return
         if odo == "cheat" or odo == "browser":
