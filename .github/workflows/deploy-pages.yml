@@ -59,17 +59,9 @@ jobs:
 
       - name: Patch PWA manifest
         run: |
-          python3 - <<'EOF'
-          import json
-          p = "build/web/index.manifest.json"
-          d = json.load(open(p))
-          d["short_name"] = "Horde!.io"
-          d["theme_color"] = "#4FC3F7"
-          d["scope"] = "./"
-          d["id"] = "./"
-          json.dump(d, open(p, "w"), separators=(",", ":"))
-          print("patched manifest:", d)
-          EOF
+          MF=build/web/index.manifest.json
+          sed -i 's/"background_color":/"short_name":"Horde!.io","theme_color":"#4FC3F7","scope":".\/","id":".\/","background_color":/' "$MF"
+          head -c 400 "$MF"; echo
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
