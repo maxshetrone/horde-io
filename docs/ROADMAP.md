@@ -4,6 +4,10 @@ Planned batches for the game, newest first. Shipped versions are logged in `CHAN
 
 ## Shipped
 
+- **v0.35.0** - bug-fix batch: stuck input on focus loss, `~` cheat-panel toggle (+ level-up overlap),
+  results stats centred (value wrap), new hero art for Lumen/Astra/Quartz (Boo stays the ghost), audio
+  music/SFX synthesis on worker threads + cached weapon stats + cheaper barrier/pickup passes (FPS hitches),
+  Discord Rich Presence (optional, APP_ID in scripts/discord.gd); selftest 36.1-36.6 (404 checks).
 - **v0.34.0** - mod packs: per-entry SVG/PNG icons ("icon" file per weapon/hero/trinket/enemy/boss) + top-level
   "author" (shown in Settings > Mods + default credits); example mod is a pack; selftest 35.1-35.6 (397 checks).
 - **v0.33.0** - modding v2: weapons, trinkets and stages in mod.json (13 weapon kinds, trinket stat mods,

@@ -1,7 +1,7 @@
 extends RefCounted
 ## Horde!.io - all content tables (pure data + tiny helpers).
 
-const VERSION := "0.34.0"
+const VERSION := "0.35.0"
 const NG_DIFF := 1.8
 const NG_COINS := 1.5
 static var MOD_ENEMY_MIX: Array = []

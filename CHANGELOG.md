@@ -4,6 +4,33 @@ All notable changes to Horde!.io are documented here.
 The version format is **v[major].[minor].[patch]** (current version lives in `scripts/data.gd` → `VERSION`,
 `project.godot` → `config/version`, and is shown on the title screen and Settings ▸ Data).
 
+## v0.35.0 - Bug-fix batch (stuck movement, cheat toggle, results layout, hero art, FPS hitches) + Discord Rich Presence
+
+- **Stuck movement ("always walking up")**: if the window lost focus while a key/stick was held, the release
+  event never arrived and the action stayed pressed. main.gd now releases all game actions on
+  focus-out / app-pause (`release_inputs()`), before auto-pausing.
+- **`~` won't close the cheat panel**: pressing `~` while another overlay was open (e.g. a level-up popping
+  over the cheat panel - `overlays.state()` gives level-up priority) re-opened the cheat panel instead of
+  closing it. `_on_cheat_key` now checks the cheat/browser boxes directly, and a `_input` hook closes
+  cheat/browser on `~` before the GUI sees it (works even with a focused button, any layout).
+- **Results stats not centred**: long values (Final build, Item drop) forced the stats panel wider than the
+  620px column, pushing it off-centre. Stat values now expand, right-align and word-wrap inside the column.
+- **Hero art**: Lumen, Astra and Quartz were palette-swapped copies of Boo's ghost (and Quartz's zig-zag crown
+  was off-centre). They now have their own designs: Lumen is a lantern kid, Astra a star-beanie kid (centred
+  star antenna + planet emblem), Quartz a crystal kid with a symmetric crystal crown. Boo stays the ghost.
+- **FPS hitches**: music loops (~1M GDScript sample ops) and the SFX bank were synthesised on the main thread
+  the first time each track played (menu, each biome, boss, overdrive -> up to ~1s freezes). Both now build
+  on worker threads. Weapon stats are cached per weapon (rebuilt only on upgrades, not every frame), warden
+  barrier pass hoists its radii (O(n*wardens) with precomputed r^2), and idle pickups no longer update their
+  sprites every frame (~4x cheaper pickup tick in the heavy benchmark).
+- **Discord Rich Presence** (new, optional): pure-GDScript Discord IPC client over the local named pipe
+  (`\\?\pipe\discord-ipc-N`) - shows Main Menu / menu name, the stage + hero + kill count during a run (with
+  elapsed time), and Stage Clear/Defeated on the results screen. Set `APP_ID` in `scripts/discord.gd` to your
+  Discord application id to enable; stays silent without Discord / on web / Linux / selftests.
+- Selftest 36.1-36.6 (404 checks): release_inputs clears stuck actions, `~` toggles the cheat panel and wins
+  against an overlapping level-up, results stats wrap inside 620px, Discord frame codec, weapon stat cache
+  invalidation, audio threads idle in selftest. Dev tools: `--selftest --bench` prints per-subsystem timings.
+
 ## v0.34.0 - Mod packs: multiple SVG/PNG icons per mod + mod author
 
 - **Per-entry icon files (packs):** weapons, trinkets, heroes, enemies and bosses in mod.json can each set

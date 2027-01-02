@@ -109,6 +109,7 @@ func goto(name: String) -> void:
     overlays.visible = false
     screens.visible = true
     screens.show_screen(name)
+    Discord.set_menu(name)
     if not selftest_mode:
         Audio.music("run" if name == "run" else "menu")
     if name == "title" and not selftest_mode:
@@ -277,6 +278,7 @@ func start_run(opts: Dictionary = {}) -> void:
     run.begin(stage_data, hero_data, o)
     run.hud.pause_requested.connect(_on_pause_pressed)
     cur_screen = "run"
+    Discord.set_run(str(stage_data["name"]), str(hero_data["name"]))
     if not selftest_mode:
         Audio.music("run_" + str(stage_data.get("biome", "grass")))
     if run.state == "boon":
@@ -352,6 +354,7 @@ func _on_revive_no() -> void:
 
 func _on_results(stats: Dictionary) -> void:
     overlays.visible = true
+    Discord.set_result(bool(stats.get("win", false)), str(D.stage(str(stats.get("stage", "clover_park")))["name"]), str(D.hero(str(stats.get("hero", "pip")))["name"]))
     if bool(stats.get("ending", false)) and bool(stats.get("crown_unlocked", false)):
         overlays.show_ending(stats, _on_ending_done.bind(stats))
     else:
@@ -459,6 +462,22 @@ func _on_joy_button(jb: int) -> void:
             run.try_dash()
 
 # ------------------------------------------------------------ input routing
+## Runs before the GUI: ~ must close the cheat / upgrade-browser panel even when one of its
+## buttons has keyboard focus or another overlay (level-up...) sits on top.
+func _input(event: InputEvent) -> void:
+    if overlays == null:
+        return
+    if not (event is InputEventKey) or not event.pressed or event.echo:
+        return
+    if overlays.cheat_box == null and overlays.browser_box == null:
+        return
+    var k: int = int(event.physical_keycode)
+    if k == 0:
+        k = int(event.keycode)
+    if k == KEY_QUOTELEFT or k == KEY_ASCIITILDE or event.unicode == 96 or event.unicode == 126:
+        _on_cheat_key()
+        get_viewport().set_input_as_handled()
+
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventKey and event.pressed and not event.echo:
         var k: int = int(event.physical_keycode)
@@ -532,11 +551,10 @@ func _unhandled_input(event: InputEvent) -> void:
         get_viewport().set_input_as_handled()
 
 func _on_cheat_key() -> void:
-    var odo: String = overlays.state()
-    if odo == "cheat":
+    if overlays.cheat_box != null:
         overlays.hide_cheat_panel()
         return
-    if odo == "browser":
+    if overlays.browser_box != null:
         overlays.hide_browser()
         return
     if cur_screen == "run" and run != null:
@@ -546,7 +564,16 @@ func _on_cheat_key() -> void:
         goto("settings")
         screens.open_settings_tab("cheats")
 
+## Drop stuck input: if the window loses focus while a key/axis is held, the release event never
+## arrives and the action would stay "pressed" forever (e.g. walking up on your own).
+func release_inputs() -> void:
+    for a in ["move_left", "move_right", "move_up", "move_down", "ult", "dash", "pause"]:
+        if InputMap.has_action(a):
+            Input.action_release(a)
+
 func _notification(what: int) -> void:
+    if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
+        release_inputs()
     if what == NOTIFICATION_APPLICATION_FOCUS_OUT and not selftest_mode:
         if cur_screen == "run" and run != null and run.state == "play" and overlays != null and overlays.state() == "":
             _on_pause_pressed()

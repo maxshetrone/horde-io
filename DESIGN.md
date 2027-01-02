@@ -170,6 +170,35 @@ cloud_puff / sky_balloon / wind_vane / kite_stack and the THUNDER TROUBLE! bolt-
 boss is the new Kite Drake. Unlock is purely coin-gated. Once Mycelium Core is cleared, every stage's card gains an
 ASC picker (see below).
 
+## v0.35.0 - bug-fix batch + Discord Rich Presence (log 36.x)
+
+- INPUT STUCK: main.release_inputs() calls Input.action_release for move_*/ult/dash/pause; called from
+  _notification on NOTIFICATION_APPLICATION_FOCUS_OUT / NOTIFICATION_APPLICATION_PAUSED (a held key whose
+  release was missed while unfocused otherwise stays pressed -> "always walking up").
+- CHEAT TOGGLE: overlays.state() prefers levelup/results/etc over "cheat", so ~ while a level-up was up
+  re-opened the cheat panel. _on_cheat_key now checks overlays.cheat_box / browser_box directly; a main._input
+  hook closes cheat/browser on ~ before GUI dispatch (focused buttons can't swallow it).
+- RESULTS: overlays._stat_row now lets the value label expand/right-align/word-wrap (label no longer
+  expands) -> the panel can't exceed the 620px column; stats stay centred.
+- ART: heroes.svg columns 11-13 (lumen/astra/quartz) redrawn as distinct characters (lantern kid / star-beanie
+  kid with centred star antenna / crystal kid with symmetric crystal crown); boo (col 10) kept as the ghost.
+- PERF: audio.gd builds SFX + music loops on Thread workers (mutex-protected sfx dict; music_cache written on
+  main in _process; _noise uses a local RNG; stop_all/_exit_tree join threads; fast/selftest keeps sync sfx
+  only). player.gd caches weapon stats on the weapon dict ("_st", erased in _on_weapons_changed).
+  run.gd: barrier pass precomputes r^2 per warden (measured 1025us vs 1324us in a 300-enemy/150-warden
+  bench; a spatial-grid variant was slower - GDScript dict lookups ~12x a float check); idle pickups skip the
+  per-frame bob/transform writes (25us -> 2us at 30-200 pickups). Dev: `--selftest --bench` prints
+  per-subsystem timings (headless + real-windowed fps).
+- DISCORD RPC: scripts/discord.gd autoload ("Discord"). Pure-GDScript IPC: FileAccess.open("\\\\?\\pipe\\
+  discord-ipc-N", READ_WRITE) (the plain \\\\.\\pipe\\ form fails Godot's stat check; \\\\?\\ works),
+  frames = u32LE op + u32LE len + JSON. Handshake {v:1, client_id}, waits for READY / CLOSE; SET_ACTIVITY
+  with details/state/timestamps.start; throttled 4s via _process; replies drained synchronously (answers
+  PING with PONG, bail on CLOSE). API: set_menu(screen) / set_run(stage, hero) / set_run_kills(k) (called
+  every 5s from run) / set_result(win, stage, hero); hooks in main.goto/start_run/_on_results. Disabled when
+  APP_ID == "" / web / non-Windows / selftest. Verified against the real Discord client: pipe opens, handshake
+  written, Discord answered with a framed CLOSE {code 4000 Invalid Client ID} for the dummy id.
+- Selftest _t_features25 (36.1-36.6, total 404) + _t_bench (--bench, not a check). v0.35.0.
+
 ## v0.34.0 - mod packs: per-entry icons + author (log 35.x)
 
 - mods.gd: `_tex_from_file(p)` rasterizes .svg or decodes raster images (Image.load on the globalized path,

@@ -83,6 +83,10 @@ func _drain(run) -> void:
 
 func run_all() -> void:
     await get_tree().process_frame
+    if OS.get_cmdline_user_args().has("--bench"):
+        await _t_bench()
+        get_tree().quit(0)
+        return
     if shots and DisplayServer.get_name() != "headless":
         DisplayServer.window_set_size(Vector2i(720, 1280))
         DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(shot_dir))
@@ -120,6 +124,7 @@ func run_all() -> void:
     await _t_features22()
     await _t_features23()
     await _t_features24()
+    await _t_features25()
     await _t_corrupt()
     if soak:
         await _t_soak()
@@ -135,6 +140,87 @@ func run_all() -> void:
     await frames(4)
     await get_tree().process_frame
     get_tree().quit(0 if fails == 0 else 1)
+
+func _t_bench() -> void:
+    Save.reset_progress()
+    app.quit_to_title()
+    await frames(2)
+    app.start_run({"no_boon": true, "stage": "clover_park", "hero": "pip", "mutators": [], "asc": 0, "medal": 0})
+    await frames(6)
+    var run = app.run
+    run.hazard_t = 999999.0
+    run.boss_kill_targets = [9999990, 9999990, 9999990]
+    run.gust_t = 0.0
+    run.pick_kind = "bench"
+    run.debug_reset_weapons("gumdrop", 1)
+    for wid in ["zap", "petal", "snowcone", "boomer"]:
+        run.player.add_weapon(str(wid), 5)
+        run.player.evolve_weapon(str(wid), 1)
+    run.player.hp = run.player.max_hp
+    var fill := func():
+        var kk := 0
+        while run.ecount < 300 and kk < 80:
+            var a2 := randf() * TAU
+            var rr := 120.0 + randf() * 620.0
+            run.debug_spawn("chonk" if kk % 2 == 0 else "warden", cos(a2) * rr, sin(a2) * rr)
+            kk += 1
+    var dt := 1.0 / 60.0
+    for w in 40:
+        run.player.hp = run.player.max_hp
+        fill.call()
+        run._physics_process(dt)
+    var n := 90
+    var t0 := Time.get_ticks_usec()
+    for i in n:
+        run.player.hp = run.player.max_hp
+        fill.call()
+        run._physics_process(dt)
+    var full_us := float(Time.get_ticks_usec() - t0) / float(n)
+    print("[bench] enemies=%d bullets=%d pickups=%d  full_frame_us=%.0f" % [run.ecount, run.bcount, run.kcount, full_us])
+    var parts := {}
+    for nm in ["_update_enemies", "_update_bullets", "_update_pickups", "_update_zones", "_update_queues", "_update_turrets"]:
+        t0 = Time.get_ticks_usec()
+        for i in 30:
+            run.call(nm, dt)
+        parts[nm] = int(float(Time.get_ticks_usec() - t0) / 30.0)
+    t0 = Time.get_ticks_usec()
+    for i in 30:
+        run.fx.update(dt)
+    parts["fx"] = int(float(Time.get_ticks_usec() - t0) / 30.0)
+    t0 = Time.get_ticks_usec()
+    for i in 30:
+        run.world.update_view(Vector2(run.player.x, run.player.y), dt)
+    parts["world"] = int(float(Time.get_ticks_usec() - t0) / 30.0)
+    t0 = Time.get_ticks_usec()
+    for i in 30:
+        run.hud.tick()
+    parts["hud"] = int(float(Time.get_ticks_usec() - t0) / 30.0)
+    t0 = Time.get_ticks_usec()
+    for i in 30:
+        run.player._update_weapons(dt)
+    parts["weapons"] = int(float(Time.get_ticks_usec() - t0) / 30.0)
+    t0 = Time.get_ticks_usec()
+    for i in 30:
+        run.player.update(dt, Vector2.ZERO)
+    parts["player"] = int(float(Time.get_ticks_usec() - t0) / 30.0)
+    print("[bench] parts_us=", parts)
+    if DisplayServer.get_name() != "headless":
+        for w2 in 20:
+            run.player.hp = run.player.max_hp
+            fill.call()
+            await get_tree().process_frame
+        var t1 := Time.get_ticks_usec()
+        var nf := 0
+        while Time.get_ticks_usec() - t1 < 4000000:
+            run.player.hp = run.player.max_hp
+            fill.call()
+            await get_tree().process_frame
+            nf += 1
+        var avg := float(Time.get_ticks_usec() - t1) / float(maxi(nf, 1))
+        print("[bench] real windowed: %d frames in 4s, avg_frame_ms=%.1f  fps=%.1f  enemies=%d bullets=%d" % [nf, avg / 1000.0, 1000000.0 / avg, run.ecount, run.bcount])
+    app.quit_to_title()
+    await frames(2)
+    Save.reset_progress()
 
 func _t_boot() -> void:
     check(Save.selftest, "1.1", "selftest save isolation active")
@@ -1525,7 +1611,7 @@ func _t_features12() -> void:
     Save.reset_progress()
     app.quit_to_title()
     await frames(2)
-    check(D.VERSION == "0.34.0" and D.HEROES.size() == 14 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 10 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 28, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22 (v0.34.0)")
+    check(D.VERSION == "0.35.0" and D.HEROES.size() == 14 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 10 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 28, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22 (v0.35.0)")
     check(D.HAZARDS.has("castle") and D.BIOME_MUSIC.has("castle") and D.BIOME_WEAPONS.has("castle") and str(D.STAGES[21]["biome"]) == "castle" and int(D.STAGES[21]["tile_row"]) == 8 and str(D.STAGES[21]["bosses"][2]) == "phantom_king", "23.2", "castle biome: hazard, music, pool, tile row 8, Phantom King final boss")
     check(Save.stage_requirement("castle_crypt") == "Sky Citadel", "23.3", "Castle Crypt requires clearing Sky Citadel")
     Save.data["stages"]["best"]["mycelium_core"] = {"cleared": true, "best_time": 100.0}
@@ -2569,6 +2655,117 @@ func _t_features24() -> void:
     Sp.mod_tex.erase("monsters:mod_enemy2")
     var res2: Dictionary = Mods.load_all()
     check(Mods.MOD_INFO.is_empty() and Mods.ERRORS.is_empty() and int(res2["mods"]) == 0, "35.6", "mods list resets after the pack test")
+    Save.reset_progress()
+
+func _t_features25() -> void:
+    Save.reset_progress()
+    app.quit_to_title()
+    await frames(2)
+    app.start_run({"no_boon": true, "stage": "clover_park", "hero": "pip", "mutators": [], "asc": 0, "medal": 0})
+    await frames(6)
+    Input.action_press("move_up")
+    var stuck: Vector2 = Input.get_vector("move_left", "move_right", "move_up", "move_down")
+    app.release_inputs()
+    var cleared: Vector2 = Input.get_vector("move_left", "move_right", "move_up", "move_down")
+    check(stuck.y < -0.5 and cleared == Vector2.ZERO, "36.1", "release_inputs clears a stuck movement action (focus loss)")
+    var ev := InputEventKey.new()
+    ev.physical_keycode = KEY_QUOTELEFT
+    ev.keycode = KEY_QUOTELEFT
+    ev.pressed = true
+    Input.parse_input_event(ev)
+    await frames(2)
+    var opened: bool = app.overlays.state() == "cheat"
+    var ev2 := InputEventKey.new()
+    ev2.physical_keycode = KEY_QUOTELEFT
+    ev2.keycode = KEY_QUOTELEFT
+    ev2.pressed = false
+    Input.parse_input_event(ev2)
+    await frames(1)
+    var ev3 := InputEventKey.new()
+    ev3.physical_keycode = KEY_QUOTELEFT
+    ev3.keycode = KEY_QUOTELEFT
+    ev3.pressed = true
+    Input.parse_input_event(ev3)
+    await frames(2)
+    var closed: bool = app.overlays.state() == ""
+    var ev4 := InputEventKey.new()
+    ev4.physical_keycode = KEY_QUOTELEFT
+    ev4.keycode = KEY_QUOTELEFT
+    ev4.pressed = false
+    Input.parse_input_event(ev4)
+    await frames(1)
+    check(opened and closed, "36.2", "~ opens and closes the in-run cheat panel (toggle)")
+    # a level-up opening over the cheat panel must not swallow the ~ toggle
+    var evp := InputEventKey.new()
+    evp.physical_keycode = KEY_QUOTELEFT
+    evp.keycode = KEY_QUOTELEFT
+    evp.pressed = true
+    Input.parse_input_event(evp)
+    await frames(2)
+    var evu := InputEventKey.new()
+    evu.physical_keycode = KEY_QUOTELEFT
+    evu.keycode = KEY_QUOTELEFT
+    evu.pressed = false
+    Input.parse_input_event(evu)
+    await frames(1)
+    var reopened: bool = app.overlays.cheat_box != null
+    app.run.player.pending_picks = 1
+    await frames(2)
+    var lvl_over: bool = app.overlays.levelup_box != null
+    var evp2 := InputEventKey.new()
+    evp2.physical_keycode = KEY_QUOTELEFT
+    evp2.keycode = KEY_QUOTELEFT
+    evp2.pressed = true
+    Input.parse_input_event(evp2)
+    await frames(2)
+    var evu2 := InputEventKey.new()
+    evu2.physical_keycode = KEY_QUOTELEFT
+    evu2.keycode = KEY_QUOTELEFT
+    evu2.pressed = false
+    Input.parse_input_event(evu2)
+    await frames(1)
+    check(reopened and lvl_over and app.overlays.cheat_box == null, "36.2b", "~ closes the cheat panel even when a level-up opened over it")
+    if app.overlays.levelup_box != null:
+        app.overlays._pick(0)
+        await frames(2)
+    if app.overlays.cheat_box != null:
+        app.overlays.hide_cheat_panel()
+    app.quit_to_title()
+    await frames(2)
+    var st := {"win": true, "stage": "clover_park", "hero": "pip", "kills": 1234, "level": 12, "time": 123.0, "elites": 3,
+        "coins_run": 30, "coins_bonus": 1232, "coins_total": 1262, "wdmg": {"gumdrop": 9999.0},
+        "build": "Gumdrop Blaster, Petal Storm, Zap Coil, Snowcone Slinger, Boomerang Blade",
+        "item_drop": {"text": "New: Patch Vest (Lv 1)"}}
+    app.overlays.visible = true
+    app.overlays.show_results(st, Callable(), Callable())
+    await frames(4)
+    var sc = app.overlays._res_scroll
+    var body_w := 0.0
+    if sc != null:
+        for c in sc.get_children():
+            if c is VBoxContainer:
+                body_w = c.size.x
+    check(body_w > 0.0 and body_w <= 622.0, "36.3", "results stat rows wrap inside the 620px column - stats stay centred (body width %d)" % int(body_w))
+    app.overlays.hide_results()
+    app.overlays.visible = false
+    await frames(1)
+    var fr: PackedByteArray = Discord.make_frame(1, "hello")
+    var hd: Array = Discord.parse_header(fr.slice(0, 8))
+    check(fr.size() == 13 and int(hd[0]) == 1 and int(hd[1]) == 5 and not Discord.connected and Discord.parse_header(PackedByteArray()).is_empty(), "36.4", "discord IPC frame codec (op+len header) and disabled in selftest")
+    app.start_run({"no_boon": true, "stage": "clover_park", "hero": "pip", "mutators": [], "asc": 0, "medal": 0})
+    await frames(6)
+    var run = app.run
+    run.debug_reset_weapons("gumdrop", 0)
+    run.player.weapons[0]["lvl"] = 2
+    run.player._on_weapons_changed()
+    run.player._update_weapons(0.1)
+    var cached: bool = run.player.weapons[0].has("_st")
+    run.player.level_weapon("gumdrop")
+    var invalidated: bool = not run.player.weapons[0].has("_st")
+    check(cached and invalidated, "36.5", "weapon stats are cached per weapon and invalidated on upgrades")
+    check(Audio._sfx_thread == null and Audio._mus_thread == null and Audio.sfx.size() > 10, "36.6", "audio worker threads idle in selftest; sfx bank built")
+    app.quit_to_title()
+    await frames(2)
     Save.reset_progress()
 
 func _t_corrupt() -> void:

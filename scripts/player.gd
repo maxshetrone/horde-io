@@ -378,6 +378,8 @@ func _weapon_kind(w: Dictionary) -> String:
     return str(D.WEAPONS[w["id"]]["kind"])
 
 func _on_weapons_changed() -> void:
+    for w in weapons:
+        w.erase("_st")
     run.clear_orbit()
     for wi in weapons.size():
         var w: Dictionary = weapons[wi]
@@ -426,6 +428,15 @@ func _weapon_stats(w: Dictionary) -> Dictionary:
             st["dmg"] = float(st["dmg"]) * pow(1.10, float(n))
     return st
 
+## Stats are cached on the weapon dict ("_st") and invalidated in _on_weapons_changed(), so the
+## per-frame weapon loop doesn't rebuild the stat dictionary for every weapon every frame.
+func _cached_stats(w: Dictionary) -> Dictionary:
+    var st = w.get("_st")
+    if st == null:
+        st = _weapon_stats(w)
+        w["_st"] = st
+    return st
+
 # ------------------------------------------------------------ firing
 func _update_weapons(delta: float) -> void:
     for wi in weapons.size():
@@ -433,7 +444,7 @@ func _update_weapons(delta: float) -> void:
         run.cur_wid = wi
         var id: String = w["id"]
         var kind: String = _weapon_kind(w)
-        var st := _weapon_stats(w)
+        var st := _cached_stats(w)
         if kind == "orbit":
             if st.has("wave_cd"):
                 w["wave_t"] = float(w["wave_t"]) - delta

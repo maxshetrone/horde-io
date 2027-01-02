@@ -1037,12 +1037,16 @@ func show_results(stats: Dictionary, on_retry: Callable, on_return: Callable) ->
     _pop(col, box)
 
 func _stat_row(parent: Control, icon: String, label_txt: String, val: String) -> Label:
+    # The value column expands, right-aligns and word-wraps, so long values (Final build, Item drop...)
+    # never widen the panel past the 620px column (which pushed the stats off-centre).
     var h := Ui.hbox(12)
     h.add_child(Ui.icon_rect(icon, 42.0))
     var l := _dark(label_txt, 27)
-    l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     h.add_child(l)
     var vl := _dark(val, 29, Color("2b2140"))
+    vl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    vl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+    vl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     h.add_child(vl)
     parent.add_child(h)
     return vl

@@ -26,6 +26,7 @@ const PICKUP_SCALE := [0.42, 0.47, 0.58, 0.4, 0.5, 0.5, 0.5, 0.5, 0.64, 0.72, 0.
 
 var stage: Dictionary = {}
 var stage_idx := 0
+var disc_t := 3.0
 var diff := 1.0
 var hero: Dictionary = {}
 var player
@@ -787,6 +788,10 @@ func _physics_process(delta: float) -> void:
 	_update_music()
 	_update_pet(delta)
 	_update_relics(delta)
+	disc_t -= delta
+	if disc_t <= 0.0:
+		disc_t = 5.0
+		Discord.set_run_kills(kills)
 	if player.pending_picks > 0 and not choosing and pick_kind == "":
 		_open_levelup()
 
@@ -1607,14 +1612,20 @@ func _update_enemies(delta: float) -> void:
 		if t_ai[etype[i]] == 8:
 			shielders.append(i)
 	if not shielders.is_empty():
+		var srr2 := PackedFloat32Array()
+		for si in shielders:
+			var sr: float = t_shield_r[etype[si]]
+			srr2.append(sr * sr)
 		for i in ecount:
-			for si in shielders:
+			var eix: float = ex[i]
+			var eiy: float = ey[i]
+			for kk in shielders.size():
+				var si: int = shielders[kk]
 				if si == i:
 					continue
-				var sdx: float = ex[i] - ex[si]
-				var sdy: float = ey[i] - ey[si]
-				var srr: float = t_shield_r[etype[si]]
-				if sdx * sdx + sdy * sdy <= srr * srr:
+				var sdx: float = eix - ex[si]
+				var sdy: float = eiy - ey[si]
+				if sdx * sdx + sdy * sdy <= srr2[kk]:
 					eshield[i] = 1.0
 					break
 	var px: float = player.x
@@ -2713,11 +2724,8 @@ func _update_pickups(delta: float) -> void:
 				continue
 			kx[i] += dx / d * step
 			ky[i] += dy / d * step
-		var s := kspr[i]
-		var bob := 1.0 + 0.09 * sin(run_time * 6.0 + kx[i] * 0.02)
-		var sc: float = PICKUP_SCALE[ktype[i]] * bob
-		s.scale = Vector2(sc, sc)
-		s.position = Vector2(kx[i], ky[i])
+		if pulling:
+			kspr[i].position = Vector2(kx[i], ky[i])
 		i += 1
 
 func _collect_pickup(i: int) -> void:

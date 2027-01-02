@@ -11,13 +11,24 @@ var mus: AudioStreamPlayer
 var cur_track := ""
 var fast := false
 var music_cache := {}
+## SFX + music buffers are synthesised on worker threads (a music loop is ~1M GDScript sample ops,
+## which used to freeze the frame for a good while every time a new track started).
+var _sfx_mutex := Mutex.new()
+var _sfx_thread: Thread = null
+var _mus_thread: Thread = null
+var _mus_track := ""
+var _mus_want := ""
 
 func _ready() -> void:
     process_mode = Node.PROCESS_MODE_ALWAYS
     var args := OS.get_cmdline_user_args()
     fast = args.has("--selftest") or args.has("--fast-audio")
     _make_buses()
-    _build_sfx()
+    if fast:
+        _build_sfx()
+    else:
+        _sfx_thread = Thread.new()
+        _sfx_thread.start(_build_sfx)
     for i in 10:
         var p := AudioStreamPlayer.new()
         p.bus = "SFX"
@@ -48,11 +59,16 @@ func apply_volumes() -> void:
         AudioServer.set_bus_mute(si, sv <= 0.01)
 
 func play(name: String, vol_db: float = 0.0, pitch: float = 1.0) -> void:
-    if fast or not sfx.has(name) or players.is_empty():
+    if fast or players.is_empty():
+        return
+    _sfx_mutex.lock()
+    var st = sfx.get(name)
+    _sfx_mutex.unlock()
+    if st == null:
         return
     var p := players[next_p]
     next_p = (next_p + 1) % players.size()
-    p.stream = sfx[name]
+    p.stream = st
     # Subtle variation: no two pops/clicks sound exactly identical.
     p.volume_db = vol_db + randf_range(-1.2, 0.0)
     p.pitch_scale = maxf(0.05, pitch + randf_range(-0.045, 0.045))
@@ -62,16 +78,56 @@ func music(track: String) -> void:
     if track == cur_track:
         return
     cur_track = track
-    mus.stop()
+    if mus != null:
+        mus.stop()
+    _mus_want = track
     if track == "" or fast:
         return
-    var stream := _get_music(track)
-    if stream != null:
-        mus.stream = stream
-        mus.volume_db = 0.0
-        mus.play()
+    if music_cache.has(track):
+        _mus_want = ""
+        _play_music(music_cache[track])
+
+func _play_music(w: AudioStreamWAV) -> void:
+    if mus == null or w == null:
+        return
+    mus.stream = w
+    mus.volume_db = 0.0
+    mus.play()
+
+func _process(_delta: float) -> void:
+    if _sfx_thread != null and not _sfx_thread.is_alive():
+        _sfx_thread.wait_to_finish()
+        _sfx_thread = null
+    if _mus_thread != null and not _mus_thread.is_alive():
+        var res = _mus_thread.wait_to_finish()
+        _mus_thread = null
+        if res != null:
+            music_cache[_mus_track] = res
+            if cur_track == _mus_track:
+                _mus_want = ""
+                _play_music(res)
+    if _mus_thread == null and _mus_want != "" and not fast and not music_cache.has(_mus_want):
+        _mus_track = _mus_want
+        _mus_want = ""
+        _mus_thread = Thread.new()
+        _mus_thread.start(_get_music.bind(_mus_track))
+
+func _exit_tree() -> void:
+    if _sfx_thread != null:
+        _sfx_thread.wait_to_finish()
+        _sfx_thread = null
+    if _mus_thread != null:
+        _mus_thread.wait_to_finish()
+        _mus_thread = null
 
 func stop_all() -> void:
+    if _sfx_thread != null:
+        _sfx_thread.wait_to_finish()
+        _sfx_thread = null
+    if _mus_thread != null:
+        _mus_thread.wait_to_finish()
+        _mus_thread = null
+    _mus_want = ""
     for p in players:
         p.stop()
         p.stream = null
@@ -147,11 +203,13 @@ func _noise(buf: PackedFloat32Array, rate: int, t0: float, dur: float, vol: floa
     var lv := 0.0
     var inv := 1.0 / float(rate)
     var k := clampf(1.0 - lp, 0.02, 1.0)
+    var rng := RandomNumberGenerator.new()
+    rng.randomize()
     for i in n:
         var idx := sr + i
         if idx >= size:
             break
-        var w := randf() * 2.0 - 1.0
+        var w := rng.randf() * 2.0 - 1.0
         lv += (w - lv) * k
         buf[idx] += lv * vol * exp(-decay * float(i) * inv)
 
@@ -167,7 +225,10 @@ func _make_sfx(name: String, notes: Array, noises: Array = [], wave: int = 0, vo
         _tone(buf, RATE, float(n[0]), float(n[1]), float(n[2]), float(n[3]), wave, vol, decay)
     for nz in noises:
         _noise(buf, RATE, float(nz[0]), float(nz[1]), float(nz[2]), float(nz[3]), float(nz[4]))
-    sfx[name] = _wav(buf, RATE, false, gain)
+    var wv := _wav(buf, RATE, false, gain)
+    _sfx_mutex.lock()
+    sfx[name] = wv
+    _sfx_mutex.unlock()
 
 func _build_sfx() -> void:
     _make_sfx("click", [[0.0, 0.06, 900.0, 700.0]], [], 1, 0.5, 30.0)
@@ -223,8 +284,6 @@ const _MEL_OD := [88, 0, 88, 91, 0, 88, 0, 84, 86, 0, 88, 0, 91, 0, 93, 0, 88, 0
     93, 0, 91, 0, 88, 0, 86, 0, 88, 0, 91, 0, 93, 0, 96, 0, 98, 0, 96, 0, 93, 0, 91, 0, 88, 0, 86, 0, 84, 0, 0, 0]
 
 func _get_music(track: String) -> AudioStreamWAV:
-    if music_cache.has(track):
-        return music_cache[track]
     var rate := 16000
     var biome := ""
     if track.begins_with("run_"):
@@ -285,5 +344,4 @@ func _get_music(track: String) -> AudioStreamWAV:
             for sn in [1, 3]:
                 _noise(buf, rate, bar_t + float(sn) * beat, 0.09, 0.26 if track == "overdrive" else 0.2, 30.0, 0.5)
     var w := _wav(buf, rate, true, 0.72)
-    music_cache[track] = w
     return w
