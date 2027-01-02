@@ -56,7 +56,9 @@ var _cheat_run
 var _pause_run
 
 func _ready() -> void:
-    layer = 10
+    # Above the menu screens layer (20): scenes (intro/unlocks/credits) and toasts must draw on top
+    # of menus too. In a run `screens` is hidden, so this never affects in-run overlays.
+    layer = 30
     process_mode = Node.PROCESS_MODE_ALWAYS
     root = Control.new()
     root.mouse_filter = Control.MOUSE_FILTER_IGNORE

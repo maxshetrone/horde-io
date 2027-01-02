@@ -730,10 +730,13 @@ func _t_features() -> void:
     var shp: float = run.ehp[si]
     run.damage_enemy(si, 100.0, false, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, false)
     check(absf((shp - run.ehp[si]) - 55.0) < 0.5, "12.7", "shell armor absorbs 45%% (100 -> %.0f)" % (shp - run.ehp[si]))
-    run.debug_spawn("medic", 900.0, -160.0)
+    var mi: int = run.debug_spawn("medic", 900.0, -160.0)
     var wi: int = run.debug_spawn("wobble", 910.0, -160.0)
     await frames(1)
     run.ehp[wi] = 1.0
+    # Fire the medic's first heal right away: its random first cooldown (up to 1.6s) could let the
+    # wobble walk out of the 130px heal radius before the heal lands (flaky 12.8).
+    run.eshott[mi] = 0.05
     await _run_for(run, 2.2)
     await _drain(run)
     check(run.ecount > wi and run.ehp[wi] > 5.0, "12.8", "medic heals wounded allies (hp %.0f)" % run.ehp[wi])
@@ -1616,7 +1619,7 @@ func _t_features12() -> void:
     Save.reset_progress()
     app.quit_to_title()
     await frames(2)
-    check(D.VERSION == "0.36.1" and D.HEROES.size() == 14 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 10 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 28, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22 (v0.36.1)")
+    check(D.VERSION == "0.36.2" and D.HEROES.size() == 14 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 10 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 28, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22 (v0.36.2)")
     check(D.HAZARDS.has("castle") and D.BIOME_MUSIC.has("castle") and D.BIOME_WEAPONS.has("castle") and str(D.STAGES[21]["biome"]) == "castle" and int(D.STAGES[21]["tile_row"]) == 8 and str(D.STAGES[21]["bosses"][2]) == "phantom_king", "23.2", "castle biome: hazard, music, pool, tile row 8, Phantom King final boss")
     check(Save.stage_requirement("castle_crypt") == "Sky Citadel", "23.3", "Castle Crypt requires clearing Sky Citadel")
     Save.data["stages"]["best"]["mycelium_core"] = {"cleared": true, "best_time": 100.0}
@@ -2988,6 +2991,8 @@ func _t_features30() -> void:
     app._maybe_intro()
     await frames(2)
     var shown: bool = app.overlays.state() == "scene" and app.overlays._scene_pages.size() == 3
+    await shot("scene_intro")
+    check(app.overlays.layer > app.screens.layer, "41.5", "overlays layer (%d) is above the menu screens layer (%d) - scenes/toasts show over menus" % [int(app.overlays.layer), int(app.screens.layer)])
     app.overlays._on_scene_skip()
     await frames(2)
     check(shown and bool(Save.setting("intro_done", false)) and app.overlays.state() == "", "41.3", "intro replays after a full reset and marks itself seen")

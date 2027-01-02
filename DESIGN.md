@@ -170,6 +170,18 @@ cloud_puff / sky_balloon / wind_vane / kite_stack and the THUNDER TROUBLE! bolt-
 boss is the new Kite Drake. Unlock is purely coin-gated. Once Mycelium Core is cleared, every stage's card gains an
 ASC picker (see below).
 
+## v0.36.2 - overlays layer fix: scenes/toasts above menus (log 42.x)
+
+- BUG: overlays.gd `layer = 10` < screens.gd `layer = 20`. Overlays only ever showed in runs because
+  main.start_run sets screens.visible = false; on menus (title/heroes/stages/settings) every overlay box and
+  toast was painted behind the visible menu layer -> intro/hero-unlock/stage-unlock/credits scenes invisible,
+  daily-gift + updater toasts invisible. Fix: overlays.layer = 30 (screens 20, hud 5). Verified by rendering
+  the intro scene in a windowed --shots run (previously the shot showed only the title screen; now the scene
+  panel is on top - saved as docs/screenshots/intro.png).
+- Selftest 41.5: overlays.layer > screens.layer. Also de-flaked 12.8: medic first-heal cooldown is
+  rng.randf()*1.6 and the wounded test wobble walks ~95px/s out of the medic's 130px heal radius when the
+  roll is late -> test sets run.eshott[mi] = 0.05. Total 432 checks. v0.36.2.
+
 ## v0.36.1 - RESET ALL DATA replays the intro (log 41.x)
 
 - main._maybe_intro: dropped the Save.selftest early-return (main only calls it on the non-selftest boot

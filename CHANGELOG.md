@@ -4,6 +4,21 @@ All notable changes to Horde!.io are documented here.
 The version format is **v[major].[minor].[patch]** (current version lives in `scripts/data.gd` → `VERSION`,
 `project.godot` → `config/version`, and is shown on the title screen and Settings ▸ Data).
 
+## v0.36.2 - Fix: scenes and menu toasts drew BEHIND the menus (intro was invisible)
+
+- **Root cause of "the intro never shows"**: `overlays` (scenes, toasts - pause/levelup/results/cheat boxes)
+  is a CanvasLayer on **layer 10**, while `screens` (all menu screens) is **layer 20**. In a run overlays
+  work because `screens.visible` is false - but on any menu screen, overlays were drawn *underneath* the
+  menu UI. That hid the new-save intro, the new-hero scene on Heroes, the new-stage scene on Stages, the
+  Credits scene in Settings - and even menu toasts (daily gift, manual "Check for updates" feedback,
+  update-available toast).
+- **Fix**: `overlays.layer` 10 -> 30 (above `screens` 20, still above the HUD's layer 5).
+- Selftest 41.5 asserts `overlays.layer > screens.layer`; the intro scene is captured as a screenshot
+  (`docs/screenshots/intro.png`, page 1 of 3 rendered over the title screen).
+- De-flaked selftest 12.8 (medic heal): the medic's first-heal delay is random (up to 1.6s) and the wounded
+  wobble could walk out of the 130px heal radius before the heal landed - the test now sets
+  `run.eshott[mi] = 0.05` so the heal fires immediately.
+
 ## v0.36.1 - RESET ALL DATA replays the intro right away
 
 - "RESET ALL DATA" now behaves like a fresh install: `_reset_all_pressed()` calls `main._maybe_intro()`

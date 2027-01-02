@@ -4,6 +4,9 @@ Planned batches for the game, newest first. Shipped versions are logged in `CHAN
 
 ## Shipped
 
+- **v0.36.2** - fix: overlays layer 10 -> 30 so scenes (intro / hero / stage / credits) and menu toasts draw
+  ABOVE the menus (they were invisible before); selftest 41.5 + de-flaked medic 12.8 (432 checks);
+  docs/screenshots/intro.png added.
 - **v0.36.1** - fix: RESET ALL DATA replays the new-save intro immediately (Reset Career keeps it seen);
   selftest 41.1-41.4 (431 checks).
 - **v0.36.0** - Boss Rush 2.0 (tiered rushes: Bronze/Silver/Gold, mutators, per-tier records) + weekly events
