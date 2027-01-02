@@ -170,6 +170,18 @@ cloud_puff / sky_balloon / wind_vane / kite_stack and the THUNDER TROUBLE! bolt-
 boss is the new Kite Drake. Unlock is purely coin-gated. Once Mycelium Core is cleared, every stage's card gains an
 ASC picker (see below).
 
+## v0.39.3 - fix: relic pick ROLL froze the run (log 48.x)
+
+- BUG: main._on_pick_result() did `run.resolve_pick(idx)` then `overlays.hide_pick()` unconditionally. For
+  the relic pick's ROLL option resolve_pick -> _open_relic_pick -> _open_pick -> _open_pick_now emits
+  pick_opened -> main._on_pick_opened -> overlays.show_pick() (hide_pick + new pick_box), and then the
+  outer hide_pick() freed the new box: run paused + pick_kind "relic" + no overlay = frozen until ESC/resume
+  (pick lost). Same for pick_queue pops. FIX: only hide when `run.pick_kind == ""` after resolve_pick.
+  (Level-up already had this guard via `if not run.choosing`.)
+- Selftest _t_features37 (48.1-48.5: relic pick opens w/ ROLL at idx 3; ROLL keeps a pick open, reroll
+  spent, no second ROLL; take applies relic + unpauses; choosing=true queues a pick which opens after the
+  first resolves; last close unpauses). Total 495 checks. v0.39.3.
+
 ## v0.39.2 - Stages screen redesign: 2-col grid + pinned DAILY + MODES folder (log 47.x)
 
 - screens.gd: `_build_stages()` now renders a fixed toolbar (y 116, h 64: MODES 168w at x18, CHAOS 128w at

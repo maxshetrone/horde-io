@@ -4,6 +4,21 @@ All notable changes to Horde!.io are documented here.
 The version format is **v[major].[minor].[patch]** (current version lives in `scripts/data.gd` → `VERSION`,
 `project.godot` → `config/version`, and is shown on the title screen and Settings ▸ Data).
 
+## v0.39.3 - Fix: pressing ROLL on the boss relic pick froze the game
+
+- **Root cause**: the boss relic pick's ROLL option calls `run.resolve_pick(idx)` -> `_open_relic_pick()`
+  -> `pick_opened` -> `overlays.show_pick()` (which frees the old box and builds the fresh 1-of-3). But
+  `main._on_pick_result()` then unconditionally called `overlays.hide_pick()` AFTER `resolve_pick()`
+  returned - freeing the brand-new pick box. The run stayed `paused = true` with `pick_kind = "relic"` and
+  no overlay: a frozen game with no UI. Pressing ESC opened the pause menu, and Resume unpaused the run
+  (leaving the pick permanently lost).
+- **Fix**: `_on_pick_result()` only calls `overlays.hide_pick()` when no new pick is waiting
+  (`run.pick_kind == ""`). The same guard also fixes **queued picks** (a pick opened while the level-up
+  picker is up), which were being hidden the moment they appeared.
+- Selftest 48.1-48.5 (495 checks): relic pick opens with 3 relics + ROLL; ROLL keeps a fresh pick open
+  (overlay visible, run paused, reroll spent, no second ROLL); taking a relic applies it and unpauses; a
+  queued pick opens after the first resolves; closing the last pick unpauses.
+
 ## v0.39.2 - Stages screen redesign: 2-column stage grid + pinned DAILY + MODES folder
 
 - **Stages screen is now a grid**: stage cards are compact 2-column tiles grouped by biome (Clover Meadows

@@ -136,6 +136,7 @@ func run_all() -> void:
     await _t_features34()
     await _t_features35()
     await _t_features36()
+    await _t_features37()
     await _t_corrupt()
     if soak:
         await _t_soak()
@@ -1625,7 +1626,7 @@ func _t_features12() -> void:
     Save.reset_progress()
     app.quit_to_title()
     await frames(2)
-    check(D.VERSION == "0.39.2" and D.HEROES.size() == 14 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 11 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 31, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22 (v0.39.2)")
+    check(D.VERSION == "0.39.3" and D.HEROES.size() == 14 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 11 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 31, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22 (v0.39.3)")
     check(D.HAZARDS.has("castle") and D.BIOME_MUSIC.has("castle") and D.BIOME_WEAPONS.has("castle") and str(D.STAGES[21]["biome"]) == "castle" and int(D.STAGES[21]["tile_row"]) == 8 and str(D.STAGES[21]["bosses"][2]) == "phantom_king", "23.2", "castle biome: hazard, music, pool, tile row 8, Phantom King final boss")
     check(Save.stage_requirement("castle_crypt") == "Sky Citadel", "23.3", "Castle Crypt requires clearing Sky Citadel")
     Save.data["stages"]["best"]["mycelium_core"] = {"cleared": true, "best_time": 100.0}
@@ -3391,6 +3392,43 @@ func _t_features36() -> void:
     app.screens._go_back("stages")
     await frames(3)
     check(app.screens.cur == "stages", "47.5", "MODES back button returns to Stages (header back)")
+    Save.reset_progress()
+
+## Log 48.x: v0.39.3 - fix: pressing ROLL on the boss relic pick froze the run (next pick was hidden right after opening).
+func _t_features37() -> void:
+    Save.reset_progress()
+    app.quit_to_title()
+    await frames(2)
+    app.start_run({"no_boon": true, "stage": "clover_park", "mutators": [], "asc": 0, "medal": 0})
+    await frames(4)
+    var run = app.run
+    run.hazard_t = 9999.0
+    run.boss_kill_targets = [9999990, 9999990, 9999990]
+    run.relic_rerolls = 1
+    var relics0: int = run.relics_taken.size()
+    run._open_relic_pick()
+    await frames(2)
+    check(run.pick_kind == "relic" and run.paused and app.overlays.state() == "pick" and int(run.pick_ctx.get("reroll_idx", -1)) == 3, "48.1", "boss relic pick opens with 3 relics + a ROLL option")
+    app.overlays._on_pick2_pressed(3)
+    await frames(2)
+    check(run.pick_kind == "relic" and run.paused and app.overlays.state() == "pick" and run.relic_rerolls == 0 and int(run.pick_ctx.get("reroll_idx", -1)) == -1, "48.2", "ROLL keeps a fresh pick open (UI visible, run paused, reroll spent, no second ROLL)")
+    app.overlays._on_pick2_pressed(0)
+    await frames(2)
+    check(run.relics_taken.size() == relics0 + 1 and run.pick_kind == "" and not run.paused and app.overlays.state() == "", "48.3", "taking a relic after the reroll applies it, closes the pick and unpauses the run")
+    var gopts := [{"title": "Roll", "desc": "50% +120 coins / 50% -60", "icon": "ui_star", "color": Color("ffd23f"), "label": "ROLL"}, {"title": "Walk", "desc": "Leave", "icon": "ui_star", "color": Color("8a9bb8"), "label": "WALK"}]
+    run._open_pick("gamble", "GAMBLER'S DICE", "Double or nothing, friend", gopts, "WALK AWAY")
+    run.choosing = true
+    run._open_pick("gamble", "GAMBLER'S DICE", "Second pick queued", gopts, "WALK AWAY")
+    run.choosing = false
+    await frames(2)
+    app.overlays._on_pick2_pressed(-1)
+    await frames(2)
+    check(run.pick_kind == "gamble" and app.overlays.state() == "pick" and run.paused, "48.4", "a queued pick opens right after the first one resolves (still paused with UI)")
+    app.overlays._on_pick2_pressed(-1)
+    await frames(2)
+    check(run.pick_kind == "" and not run.paused and app.overlays.state() == "", "48.5", "closing the last pick unpauses the run")
+    app.quit_to_title()
+    await frames(2)
     Save.reset_progress()
 
 func _t_corrupt() -> void:

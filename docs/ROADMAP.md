@@ -4,6 +4,8 @@ Planned batches for the game, newest first. Shipped versions are logged in `CHAN
 
 ## Shipped
 
+- **v0.39.3** - fix: pressing ROLL on the boss relic pick froze the run (main._on_pick_result hid the fresh
+  pick box opened by the reroll; also fixed for queued picks); selftest 48.1-48.5 (495 checks).
 - **v0.39.2** - Stages screen redesign: 2-column stage grid grouped by biome, DAILY button pinned top-right
   (fixed toolbar), special modes moved into a MODES folder sub-screen (with back button); selftest 47.1-47.5
   (490 checks); docs/screenshots/modes.png added.

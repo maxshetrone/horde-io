@@ -443,6 +443,12 @@ func _on_pick_opened(title: String, sub: String, opts: Array, skip_label: String
 func _on_pick_result(idx: int) -> void:
     if run != null:
         run.resolve_pick(idx)
+        # A reroll (or a queued pick) immediately opens the next pick through pick_opened ->
+        # show_pick(), which already replaced pick_box. Only hide when no new pick is waiting,
+        # otherwise the fresh box was freed while the run stayed paused (frozen game, no UI).
+        if run.pick_kind == "":
+            overlays.hide_pick()
+        return
     overlays.hide_pick()
 
 func _on_boon_pick(idx: int) -> void:
