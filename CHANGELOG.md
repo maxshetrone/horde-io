@@ -4,6 +4,19 @@ All notable changes to Horde!.io are documented here.
 The version format is **v[major].[minor].[patch]** (current version lives in `scripts/data.gd` → `VERSION`,
 `project.godot` → `config/version`, and is shown on the title screen and Settings ▸ Data).
 
+## v0.35.1 - Settings tabs scroll (Game tab cut off) + Discord Rich Presence enabled
+
+- **Settings now scroll inside the panel**: the Game tab grew to ~18 rows and got clipped at the panel
+  bottom - the Colorblind Palette button was half off-screen and nothing could scroll. Every Settings tab
+  (Audio / Game / Keys / Mods / Cheats / Data) now lives in a bar-less ScrollContainer inside the white panel:
+  mouse wheel on desktop, swipe on touch. The menu swipe gesture now hit-tests the scroll's global rect so it
+  also works inside the panel.
+- **Discord Rich Presence enabled**: `scripts/discord.gd` ships with the Horde!.io Discord application's
+  APP_ID filled in. Verified against the live Discord client: handshake READY + SET_ACTIVITY accepted
+  ("Horde!.io" activity with details/state/timestamps).
+- Selftest 37.1 (405 checks): the Game tab is scrollable and the Colorblind Palette button is fully visible
+  after scrolling to the bottom.
+
 ## v0.35.0 - Bug-fix batch (stuck movement, cheat toggle, results layout, hero art, FPS hitches) + Discord Rich Presence
 
 - **Stuck movement ("always walking up")**: if the window lost focus while a key/stick was held, the release

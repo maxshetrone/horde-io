@@ -125,6 +125,7 @@ func run_all() -> void:
     await _t_features23()
     await _t_features24()
     await _t_features25()
+    await _t_features26()
     await _t_corrupt()
     if soak:
         await _t_soak()
@@ -1611,7 +1612,7 @@ func _t_features12() -> void:
     Save.reset_progress()
     app.quit_to_title()
     await frames(2)
-    check(D.VERSION == "0.35.0" and D.HEROES.size() == 14 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 10 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 28, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22 (v0.35.0)")
+    check(D.VERSION == "0.35.1" and D.HEROES.size() == 14 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 10 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 28, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22 (v0.35.1)")
     check(D.HAZARDS.has("castle") and D.BIOME_MUSIC.has("castle") and D.BIOME_WEAPONS.has("castle") and str(D.STAGES[21]["biome"]) == "castle" and int(D.STAGES[21]["tile_row"]) == 8 and str(D.STAGES[21]["bosses"][2]) == "phantom_king", "23.2", "castle biome: hazard, music, pool, tile row 8, Phantom King final boss")
     check(Save.stage_requirement("castle_crypt") == "Sky Citadel", "23.3", "Castle Crypt requires clearing Sky Citadel")
     Save.data["stages"]["best"]["mycelium_core"] = {"cleared": true, "best_time": 100.0}
@@ -2765,6 +2766,37 @@ func _t_features25() -> void:
     check(cached and invalidated, "36.5", "weapon stats are cached per weapon and invalidated on upgrades")
     check(Audio._sfx_thread == null and Audio._mus_thread == null and Audio.sfx.size() > 10, "36.6", "audio worker threads idle in selftest; sfx bank built")
     app.quit_to_title()
+    await frames(2)
+    Save.reset_progress()
+
+func _t_features26() -> void:
+    Save.reset_progress()
+    app.quit_to_title()
+    await frames(2)
+    app.screens.open_settings_tab("game")
+    app.goto("settings")
+    await frames(4)
+    var sc = app.screens._cur_scroll
+    var scrollable: bool = sc != null and sc.get_v_scroll_bar().max_value > sc.size.y
+    var cb_btn: Button = null
+    if sc != null:
+        var stack: Array = [sc]
+        while not stack.is_empty():
+            var nd: Node = stack.pop_back()
+            if nd is Button and str(nd.text).begins_with("Colorblind Palette:"):
+                cb_btn = nd
+            for c in nd.get_children():
+                stack.append(c)
+    if sc != null:
+        sc.scroll_vertical = int(sc.get_v_scroll_bar().max_value)
+    await frames(3)
+    var ok_vis := false
+    if cb_btn != null and sc != null:
+        var gr: Rect2 = cb_btn.get_global_rect()
+        var sr: Rect2 = sc.get_global_rect()
+        ok_vis = gr.position.y >= sr.position.y - 1.0 and gr.end.y <= sr.end.y + 1.0
+    check(scrollable and cb_btn != null and ok_vis, "37.1", "settings tab scrolls inside the panel: colorblind button reachable and fully visible")
+    app.goto("title")
     await frames(2)
     Save.reset_progress()
 

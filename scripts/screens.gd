@@ -221,7 +221,7 @@ func _scroll(y: float, bottom_pad: float = 24.0) -> ScrollContainer:
 func _input(event: InputEvent) -> void:
     if _swipe_synth or not visible or _cur_scroll == null or not is_instance_valid(_cur_scroll):
         return
-    var rect := Rect2(_cur_scroll.position, _cur_scroll.size)
+    var rect := _cur_scroll.get_global_rect()
     if event is InputEventScreenTouch:
         if event.pressed:
             if _swipe_state == 0 and rect.has_point(event.position):
@@ -2337,8 +2337,19 @@ func _build_settings() -> void:
     panel.position = Vector2(18, 204)
     panel.size = Vector2(vs.x - 36.0, vs.y - 224.0)
     content.add_child(panel)
+    # The tabs got tall (Game has ~18 rows) - scroll inside the panel (wheel + swipe, bar-less).
+    var sc := ScrollContainer.new()
+    sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+    sc.scroll_deadzone = 16
+    var sbv := sc.get_v_scroll_bar()
+    var sb_empty := StyleBoxEmpty.new()
+    for sname in ["scroll", "scroll_focus", "grabber", "grabber_highlight", "grabber_pressed"]:
+        sbv.add_theme_stylebox_override(sname, sb_empty)
+    panel.add_child(sc)
     var body := Ui.vbox(14)
-    panel.add_child(body)
+    body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    sc.add_child(body)
+    _cur_scroll = sc
     if settings_tab == "audio":
         _slider_row(body, "Music volume", float(Save.setting("music", 0.8)), _set_music)
         _slider_row(body, "SFX volume", float(Save.setting("sfx", 0.9)), _set_sfx)

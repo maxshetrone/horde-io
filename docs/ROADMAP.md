@@ -4,6 +4,8 @@ Planned batches for the game, newest first. Shipped versions are logged in `CHAN
 
 ## Shipped
 
+- **v0.35.1** - fix: Settings tabs scroll inside the panel (Game tab / Colorblind button was cut off); Discord
+  Rich Presence enabled (APP_ID filled in); selftest 37.1 (405 checks).
 - **v0.35.0** - bug-fix batch: stuck input on focus loss, `~` cheat-panel toggle (+ level-up overlap),
   results stats centred (value wrap), new hero art for Lumen/Astra/Quartz (Boo stays the ghost), audio
   music/SFX synthesis on worker threads + cached weapon stats + cheaper barrier/pickup passes (FPS hitches),

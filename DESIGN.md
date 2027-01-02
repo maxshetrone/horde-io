@@ -170,6 +170,19 @@ cloud_puff / sky_balloon / wind_vane / kite_stack and the THUNDER TROUBLE! bolt-
 boss is the new Kite Drake. Unlock is purely coin-gated. Once Mycelium Core is cleared, every stage's card gains an
 ASC picker (see below).
 
+## v0.35.1 - settings scroll + Discord APP_ID (log 37.x)
+
+- screens._build_settings: the white panel now hosts a bar-less ScrollContainer (scroll_deadzone 16, empty
+  scrollbar styleboxes, h-scroll disabled) with the body VBox inside; `_cur_scroll = sc` so the swipe
+  gesture + wheel work. screens._input now hit-tests `_cur_scroll.get_global_rect()` (the old local-rect
+  test assumed the scroll was a direct child of the full-rect content; inside the panel local != global).
+  Fixes the clipped Game tab (Colorblind Palette button half off-screen, nothing scrollable).
+- scripts/discord.gd APP_ID filled in (user's Discord application): verified live - handshake REPLY op=1
+  DISPATCH READY, SET_ACTIVITY reply echoes name "Horde!.io", application_id, details/state/timestamps;
+  clearing with {"pid":..} returns data null. Replies include "nonce" so _drain's nonce match works.
+- Selftest _t_features26 (37.1, total 405): Game tab max_value > page + Colorblind button inside the scroll
+  rect after scrolling to bottom. v0.35.1.
+
 ## v0.35.0 - bug-fix batch + Discord Rich Presence (log 36.x)
 
 - INPUT STUCK: main.release_inputs() calls Input.action_release for move_*/ult/dash/pause; called from

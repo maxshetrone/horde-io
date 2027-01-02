@@ -6,7 +6,7 @@ extends Node
 ## Linux / selftests, everything stays a no-op.
 
 const D = preload("res://scripts/data.gd")
-const APP_ID := ""
+const APP_ID := "1588718676519948379"
 const PIPE_FMT := "\\\\?\\pipe\\discord-ipc-%d"
 const OP_HANDSHAKE := 0
 const OP_FRAME := 1
