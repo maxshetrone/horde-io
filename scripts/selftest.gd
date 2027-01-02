@@ -1624,7 +1624,7 @@ func _t_features12() -> void:
     Save.reset_progress()
     app.quit_to_title()
     await frames(2)
-    check(D.VERSION == "0.39.0" and D.HEROES.size() == 14 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 11 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 31, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22 (v0.39.0)")
+    check(D.VERSION == "0.39.1" and D.HEROES.size() == 14 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 11 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 31, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22 (v0.39.1)")
     check(D.HAZARDS.has("castle") and D.BIOME_MUSIC.has("castle") and D.BIOME_WEAPONS.has("castle") and str(D.STAGES[21]["biome"]) == "castle" and int(D.STAGES[21]["tile_row"]) == 8 and str(D.STAGES[21]["bosses"][2]) == "phantom_king", "23.2", "castle biome: hazard, music, pool, tile row 8, Phantom King final boss")
     check(Save.stage_requirement("castle_crypt") == "Sky Citadel", "23.3", "Castle Crypt requires clearing Sky Citadel")
     Save.data["stages"]["best"]["mycelium_core"] = {"cleared": true, "best_time": 100.0}
@@ -3328,7 +3328,7 @@ func _t_features35() -> void:
     check(str(Save.setting("joy_scale", "normal")) == "small", "46.5", "joystick size cycles large -> small")
     Save.set_setting("joy_scale", "normal")
     var ep: String = FileAccess.get_file_as_string("res://export_presets.cfg")
-    check(ep.contains("progressive_web_app/orientation=1") and ep.contains("apple-mobile-web-app-capable") and ep.contains("wakeLock"), "46.6", "web export: PWA portrait orientation + iOS standalone meta + wake-lock script")
+    check(ep.contains("progressive_web_app/orientation=2") and ep.contains("apple-mobile-web-app-capable") and ep.contains("wakeLock"), "46.6", "web export: PWA portrait orientation (2) + iOS standalone meta + wake-lock script")
     var dp: String = FileAccess.get_file_as_string("res://.github/workflows/deploy-pages.yml")
     check(dp.contains("Patch PWA manifest") and dp.contains("short_name"), "46.7", "Pages workflow patches the generated manifest (short_name / theme_color / scope)")
     Save.reset_progress()

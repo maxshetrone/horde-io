@@ -4,6 +4,8 @@ Planned batches for the game, newest first. Shipped versions are logged in `CHAN
 
 ## Shipped
 
+- **v0.39.1** - fix: PWA manifest orientation 1 (landscape) -> 2 (portrait); Pages manifest patch uses sed
+  (no python3 in the runner image); selftest 46.6 (485 checks).
 - **v0.39.0** - Odyssey (preview): 12 checkpointed legs (one per biome), carry-over of weapons/passives/relics
   between legs, coin payouts + 3000 clear bonus, records/history tags; balance fix: ascension now multiplies
   stage difficulty and Overdrive ramps from the cleared stage (base_diff); iPad/browser polish: PWA portrait

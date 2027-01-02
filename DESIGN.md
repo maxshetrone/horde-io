@@ -170,6 +170,12 @@ cloud_puff / sky_balloon / wind_vane / kite_stack and the THUNDER TROUBLE! bolt-
 boss is the new Kite Drake. Unlock is purely coin-gated. Once Mycelium Core is cleared, every stage's card gains an
 ASC picker (see below).
 
+## v0.39.1 - PWA orientation fix (log 46.6)
+
+- Godot web export `progressive_web_app/orientation`: 0 any / 1 landscape / 2 portrait -> set 2 (v0.39.0 set 1
+  and the manifest came out landscape). deploy-pages.yml manifest patch switched from python3 (missing in
+  the runner image) to sed. Selftest 46.6 checks orientation=2.
+
 ## v0.39.0 - Odyssey (preview) + iPad/browser polish + asc/Overdrive fix (log 45.x / 46.x)
 
 - D: ODYSSEY_BIOMES (12), ODYSSEY_PAY 180, ODYSSEY_PAY_STEP 60, ODYSSEY_CLEAR_PAY 3000; odyssey_legs();

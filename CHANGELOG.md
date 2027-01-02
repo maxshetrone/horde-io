@@ -4,6 +4,15 @@ All notable changes to Horde!.io are documented here.
 The version format is **v[major].[minor].[patch]** (current version lives in `scripts/data.gd` → `VERSION`,
 `project.godot` → `config/version`, and is shown on the title screen and Settings ▸ Data).
 
+## v0.39.1 - Fix: PWA manifest orientation was landscape (now portrait)
+
+- Godot's `progressive_web_app/orientation` enum is 0 = any, **1 = landscape, 2 = portrait** - v0.39.0 set 1,
+  so the installed PWA locked to landscape. Now `2` (portrait), matching the 720x1280 game.
+- The Pages workflow's manifest patch uses `sed` (the runner image has no python3, which failed the first
+  deploy run).
+
+Selftest 46.6 updated (485 checks).
+
 ## v0.39.0 - Odyssey (preview) + iPad/browser polish + ascension/Overdrive fix
 
 **Odyssey (preview)** - the v1.0 headline mode, playable early:
