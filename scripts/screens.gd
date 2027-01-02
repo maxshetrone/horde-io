@@ -610,6 +610,10 @@ func _build_stages() -> void:
     var dsub := _dark("%s with %s - win for +%d coins (once per day)" % [str(D.stage(str(dc["stage"]))["name"]), str(D.hero(str(dc["hero"]))["name"]), D.DAILY_CHALLENGE_REWARD], 15, Color("5a4a7a"))
     dsub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     dv.add_child(dsub)
+    var dmod: Dictionary = Save.daily_modifier()
+    var dml := _dark("TODAY'S EVENT: %s - %s" % [str(dmod["name"]), str(dmod["desc"])], 14, Color("7a4a2a"))
+    dml.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    dv.add_child(dml)
     var dbtn: Button
     if bool(dc["done"]):
         dbtn = Ui.button("DONE!", Color("4fb85a"), 140.0, 74.0, 22)
@@ -741,6 +745,39 @@ func _build_stages() -> void:
     gbtn.pressed.connect(_start_rush)
     grow.add_child(gbtn)
     list.add_child(gcard)
+    var bz := Ui.panel(Color("ffd9c2"), 12.0)
+    var bzrow := Ui.hbox(10)
+    bz.add_child(bzrow)
+    bzrow.add_child(Ui.icon_rect("ui_bomb", 56.0))
+    var bzv := Ui.vbox(1)
+    bzv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    bzrow.add_child(bzv)
+    bzv.add_child(_dark("BOSS BLITZ  -  BACK-TO-BACK BOSSES", 21, Color("b0452a")))
+    var bzbest: int = int(Save.data.get("blitz", {}).get("best", 0))
+    var bzsub := _dark("Boss after boss - a relic after every win, +%d coins per boss. Your record: %d bosses." % [D.BLITZ_PAY, bzbest], 15, Color("5a4a7a"))
+    bzsub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    bzv.add_child(bzsub)
+    var bzbtn := Ui.button("BLITZ!", Color("ff7a45"), 132.0, 74.0, 22)
+    bzbtn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    bzbtn.pressed.connect(_start_blitz)
+    bzrow.add_child(bzbtn)
+    list.add_child(bz)
+    var rrc := Ui.panel(Color("d6ecfb"), 12.0)
+    var rrrow := Ui.hbox(10)
+    rrc.add_child(rrrow)
+    rrrow.add_child(Ui.icon_rect("relic:taffy_core", 56.0))
+    var rrv := Ui.vbox(1)
+    rrv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    rrrow.add_child(rrv)
+    rrv.add_child(_dark("RELIC RUSH  -  START WITH 2 RELICS", 21, Color("2e5ab0")))
+    var rrsub := _dark("Your selected stage (%s), starting with 2 random relics and +25%% coins." % str(D.stage(Save.stage_selected())["name"]), 15, Color("5a4a7a"))
+    rrsub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    rrv.add_child(rrsub)
+    var rrbtn := Ui.button("GO!", Color("4fa3f7"), 132.0, 74.0, 24)
+    rrbtn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    rrbtn.pressed.connect(_start_relic_rush)
+    rrrow.add_child(rrbtn)
+    list.add_child(rrc)
     var bcard2 := Ui.panel(Color("e6e0f8"), 12.0)
     var brow2 := Ui.hbox(10)
     bcard2.add_child(brow2)
@@ -1084,6 +1121,14 @@ func _on_seed_changed(t: String) -> void:
 func _start_rush() -> void:
     Audio.play("card_pick")
     app.start_run({"rush": true, "rush_tier": rush_tier_sel})
+
+func _start_blitz() -> void:
+    Audio.play("card_pick")
+    app.start_run({"blitz": true, "medal": 0, "asc": 0, "mutators": []})
+
+func _start_relic_rush() -> void:
+    Audio.play("card_pick")
+    app.start_run({"relic_rush": true})
 
 func _cycle_rush_tier() -> void:
     Audio.play("click")
@@ -2477,6 +2522,7 @@ func _build_records() -> void:
     list.add_child(_dark("MODES & ENDLESS", 26, Color("7a4ee0")))
     var rb: Dictionary = Save.data["rush"]
     list.add_child(_dark("Boss Rush Gauntlet: %d wins, best time %s" % [int(rb.get("wins", 0)), D.fmt_time(float(rb.get("best_time", 0.0)))], 17, Color("2b2140")))
+    list.add_child(_dark("Boss Blitz best: %d bosses  |  Relic Rush: start with %d relics" % [int(Save.data.get("blitz", {}).get("best", 0)), D.RELIC_RUSH_N], 17, Color("2b2140")))
     var we: Dictionary = Save.weekly_endless()
     list.add_child(_dark("Weekly Endless best (%s): %d kills" % [str(we["seed"]), int(we["best"])], 17, Color("2b2140")))
     list.add_child(_dark("Best Overdrive survival: %s" % D.fmt_time(float(Save.data["stats"].get("best_od", 0))), 17, Color("2b2140")))

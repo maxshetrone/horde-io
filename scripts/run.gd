@@ -184,6 +184,12 @@ var rush_i := 0
 var rush_tier := 0
 var rush_n := 8
 var weekly_event: Dictionary = {}
+var blitz := false
+var blitz_i := 0
+var blitz_n := 0
+var relic_rush := false
+var daily_mod: Dictionary = {}
+var endless_tier := 0
 var medal_tier := 0
 var medal_reward := 0
 var hazard_kind := "eruption"
@@ -298,12 +304,17 @@ func begin(stage_data: Dictionary, hero_data: Dictionary, opts: Dictionary = {})
 	daily = bool(opts.get("daily", false))
 	rush = bool(opts.get("rush", false))
 	rush_tier = clampi(int(opts.get("rush_tier", 0)), 0, D.RUSH_TIERS.size() - 1) if rush else 0
+	blitz = bool(opts.get("blitz", false))
+	relic_rush = bool(opts.get("relic_rush", false))
 	rush_n = int(D.RUSH_TIERS[rush_tier]["n"]) if rush else D.RUSH_N
 	weekly = bool(opts.get("weekly", false))
 	medal_tier = int(opts.get("medal", 0))
 	coin_boost = D.CHAOS_COINS if chaos else 1.0
 	xp_boost = D.CHAOS_XP if chaos else 1.0
-	if rush:
+	if blitz:
+		diff = D.BLITZ_DIFF * (D.CHAOS_DIFF if chaos else 1.0)
+		base_diff = diff
+	elif rush:
 		diff = float(D.RUSH_TIERS[rush_tier]["diff"]) * (D.CHAOS_DIFF if chaos else 1.0)
 	else:
 		diff = float(stage["diff"]) * (float(D.MEDAL_DIFF[medal_tier - 1]) if medal_tier > 0 and medal_tier <= 3 else 1.0) * (D.CHAOS_DIFF if chaos else 1.0)
@@ -339,6 +350,14 @@ func begin(stage_data: Dictionary, hero_data: Dictionary, opts: Dictionary = {})
 		spawn_mul *= float(weekly_event.get("spawn", 1.0))
 		espd_mul *= float(weekly_event.get("espd", 1.0))
 		ehp_mul *= float(weekly_event.get("ehp", 1.0))
+	if daily:
+		daily_mod = Save.daily_modifier()
+		coin_boost *= float(daily_mod.get("coins", 1.0))
+		spawn_mul *= float(daily_mod.get("spawn", 1.0))
+		espd_mul *= float(daily_mod.get("espd", 1.0))
+		ehp_mul *= float(daily_mod.get("ehp", 1.0))
+		dmg_taken_mul *= float(daily_mod.get("dmg_taken", 1.0))
+		xp_boost *= float(daily_mod.get("xp", 1.0))
 	boss_awakened = medal_tier >= 3
 	boon_hp = 1.0
 	boon_spd = 1.0
@@ -361,7 +380,7 @@ func begin(stage_data: Dictionary, hero_data: Dictionary, opts: Dictionary = {})
 	daily_plus = bool(opts.get("daily_plus", false))
 	if practice != "":
 		diff = 1.35
-	if rush or endless or daily_plus or practice != "":
+	if rush or blitz or endless or daily_plus or practice != "":
 		weapon_pool = D.WEAPON_ORDER.duplicate()
 	else:
 		weapon_pool = D.BIOME_WEAPONS.get(str(stage.get("biome", "grass")), D.WEAPON_ORDER).duplicate()
@@ -450,6 +469,9 @@ func begin(stage_data: Dictionary, hero_data: Dictionary, opts: Dictionary = {})
 	boss_splits = []
 	relic_rerolls = 1
 	synergies_done = []
+	blitz_i = 0
+	blitz_n = 0
+	endless_tier = 0
 	od_ev_t = 30.0
 	coin_rush_t = 0.0
 	pb_time = 0.0
@@ -462,6 +484,8 @@ func begin(stage_data: Dictionary, hero_data: Dictionary, opts: Dictionary = {})
 	speed_mode = bool(opts.get("speed", false))
 	if rumble:
 		coin_boost *= 1.25
+	if relic_rush:
+		coin_boost *= D.RELIC_RUSH_COINS
 	if ng:
 		coin_boost *= D.NG_COINS
 	_init_bounties()
@@ -501,6 +525,16 @@ func begin(stage_data: Dictionary, hero_data: Dictionary, opts: Dictionary = {})
 			pool.remove_at(bi)
 		state = "boon"
 		paused = true
+	if blitz:
+		boss_delay = 1.2
+	if relic_rush:
+		var rr_pool := D.RELIC_ORDER.duplicate()
+		for rr_k in D.RELIC_RUSH_N:
+			if rr_pool.is_empty():
+				break
+			var rr_i: int = rng.randi_range(0, rr_pool.size() - 1)
+			_apply_relic(str(rr_pool[rr_i]))
+			rr_pool.remove_at(rr_i)
 	if practice != "":
 		boss_roster = [practice]
 		boss_kill_targets = [9999990, 9999990, 9999990]
@@ -764,6 +798,12 @@ func _physics_process(delta: float) -> void:
 		var odm := od_time / 60.0
 		od_mul = 1.0 + D.OVERDRIVE_RAMP * odm + D.OVERDRIVE_RAMP2 * odm * odm
 		diff = base_diff * od_mul
+		while endless_tier < D.OD_TIERS.size() and kills >= int(D.OD_TIERS[endless_tier]):
+			endless_tier += 1
+			player.rerolls = int(player.rerolls) + 1
+			announce("ENDLESS TIER %d!  +1 REROLL" % endless_tier, Color("ffd23f"))
+			fx.ring(player.x, player.y - 10.0, 130.0, Color("ffd23f"), 0.45)
+			Audio.play("purchase", -4.0, 1.1)
 		od_ev_t -= delta
 		if od_ev_t <= 0.0:
 			od_ev_t = 45.0
@@ -824,6 +864,17 @@ func _check_boss_spawn() -> void:
 			boss_max = boss_hp
 			boss_dmg *= 1.0 + 0.08 * float(rush_i)
 			announce("BOSS RUSH  %d / %d" % [rush_i + 1, rush_n], Color("ff5f6f"))
+		return
+	if blitz:
+		var bid: String = D.BOSS_ORDER[blitz_i % D.BOSS_ORDER.size()]
+		boss_roster = [bid]
+		boss_kill_targets = [1]
+		boss_index = 0
+		spawn_boss()
+		boss_hp *= 1.0 + D.BLITZ_HP * float(blitz_i)
+		boss_max = boss_hp
+		boss_dmg *= 1.0 + D.BLITZ_DMG * float(blitz_i)
+		announce("BOSS BLITZ  %d" % (blitz_i + 1), Color("ff5f6f"))
 		return
 	if overdrive:
 		if kills >= od_kills_next:
@@ -3120,8 +3171,8 @@ func _boss_die() -> void:
 	pull_v = Vector2.ZERO
 	boss_spr.visible = false
 	(boss_spr.get_child(0) as Sprite2D).visible = false
-	var fin := boss_is_final and not overdrive and (not rush or rush_i >= rush_n - 1)
-	var big: bool = fin or overdrive or rush
+	var fin := boss_is_final and not overdrive and not blitz and (not rush or rush_i >= rush_n - 1)
+	var big: bool = fin or overdrive or rush or blitz
 	var fs := 1.0 if big else 0.7
 	fx.burst(boss_x, boss_y - 90.0, Color("ffe066"), int(24.0 * fs), 420.0, 0.6, "sparkle")
 	fx.burst(boss_x, boss_y - 90.0, Color("ff9fd0"), int(16.0 * fs), 320.0, 0.5)
@@ -3144,7 +3195,12 @@ func _boss_die() -> void:
 	hit_stop(0.14)
 	if not fin:
 		Audio.play("purchase")
-		if rush:
+		if blitz:
+			blitz_i += 1
+			blitz_n += 1
+			diff += D.BLITZ_RAMP
+			boss_delay = 2.6
+		elif rush:
 			rush_i += 1
 			boss_delay = 1.6
 		else:
@@ -3599,6 +3655,7 @@ func _finish(win: bool) -> void:
 		"fusions": fusions_count, "pacts": curses_taken.size(),
 		"new_record_time": rec_time, "pb_time": pb_time, "start_weapon": player.start_weapon,
 		"rumble": rumble, "relics": relics_taken.size(), "build": _build_recap(),
+		"blitz": blitz, "blitz_kills": blitz_n, "relic_rush": relic_rush, "daily": daily, "daily_mod": str(daily_mod.get("id", "")),
 		"ng": ng, "speed_mode": speed_mode, "splits": boss_splits.duplicate(),
 		"synergies": synergies_done.size(), "weekly_event": str(weekly_event.get("id", "")),
 	}

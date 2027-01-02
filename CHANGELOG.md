@@ -4,6 +4,24 @@ All notable changes to Horde!.io are documented here.
 The version format is **v[major].[minor].[patch]** (current version lives in `scripts/data.gd` → `VERSION`,
 `project.godot` → `config/version`, and is shown on the title screen and Settings ▸ Data).
 
+## v0.38.0 - Modes pack: Boss Blitz, Relic Rush, daily events + endless tiers
+
+- **Boss Blitz** (new mode card on Stages): bosses back to back with no stage to clear - every win drops a
+  relic pick and ramps difficulty (x1.15 start, +0.10 diff per boss, boss HP +14%/boss, boss dmg +8%/boss).
+  Ends when you fall; pays 70 coins per boss and keeps your record ("Boss Blitz best: N bosses" on Records).
+- **Relic Rush** (new mode card): your selected stage, starting with 2 random relics and +25% coins.
+- **Daily events**: the Daily Challenge (and Daily Gauntlet) now carry a deterministic daily modifier from
+  the new `D.DAILY_MODS` table (Treasure / Horde / Speed / Tank / Glass / Scholar Day), shown on the daily
+  card and in the results (`Save.daily_modifier()`).
+- **Weekly events 4 -> 6**: Golden Week (+60% coins, +10% enemy HP) and Endless Tide Week (+45% density,
+  -10% HP, +20% coins).
+- **Endless tiers**: `OD_TIERS` extended to 6 (4000 / 12000 / 28000 / 60000 / 110000 / 190000). Crossing a
+  tier in an Overdrive / endless run announces "ENDLESS TIER N!" and grants +1 level-up reroll.
+- History mode tags for the new modes ("Blitz N", "Relic Rush", "Daily"); results show BOSS BLITZ / RELIC
+  RUSH / DAILY EVENT rows and a "BOSS BLITZ - N bosses down!" banner.
+
+Selftest 44.1-44.11 (465 checks). Refreshed docs/screenshots/stages.png.
+
 ## v0.37.0 - Content pack #2 (Crystal Caverns) + QoL pack
 
 **Content pack #2**

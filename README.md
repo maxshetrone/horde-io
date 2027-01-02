@@ -65,11 +65,12 @@ With the offline cheats panel (~) you can see the ending in about an hour.
   **chapter progression** — clear a stage to unlock the next one. Per-biome hazards, breakable props, tinted
   remix variants, **medals** (Bronze / Silver / Gold), and **Ascension 0–15** (11–15 change the rules:
   no hearts, armoured hordes, no revives, cursed starts, a rising speed ramp).
-- **Game modes:** Overdrive endless (quadratic difficulty ramp + extra bosses), Chaos mode (unlocks after
-  Sunny Dunes), Daily Challenge, Daily Gauntlet, Weekly Challenge, Weekly Endless, Boss Rush Gauntlet
-  (8 bosses), Boss Practice, Hero Trials, **SANDBOX** custom runs, **CHAOS LOADOUT** (random evolved
-  starter + mutators), shareable run seeds and **local leaderboards** (Awards ▸ Records). Mutators unlock
-  after Brick Boulevard.
+- **Game modes:** Overdrive endless (quadratic difficulty ramp + extra bosses + tier-up rewards), Chaos mode
+  (unlocks after Sunny Dunes), **Boss Blitz** (bosses back-to-back, a relic after every win), **Relic Rush**
+  (start your stage with 2 random relics), Daily Challenge + **daily events**, Daily Gauntlet, Weekly
+  Challenge + weekly events, Weekly Endless, Boss Rush Gauntlet (Bronze/Silver/Gold tiers), Boss Practice,
+  Hero Trials, **SANDBOX** custom runs, **CHAOS LOADOUT** (random evolved starter + mutators), shareable
+  run seeds and **local leaderboards** (Awards ▸ Records). Mutators unlock after Brick Boulevard.
 - **Meta progression:** coins, permanent gear upgrades, hero training, **Rebirth** + Sanctum perks,
   **42 items** across 6 slots (merge, awaken to ★★★, reforge, scrap) with **6 named item sets** that add
   real procs at 4 pieces, **11 trinkets** (10 from chests/achievements + the ending Crown; duplicates upgrade
@@ -85,6 +86,10 @@ With the offline cheats panel (~) you can see the ending in about an hour.
   mode**, **low-effects mode**, **key rebinding** (Settings ▸ Keys), text scaling, colorblind palette,
   reduce-flashing mode, hint toggle, fullscreen (F11 on desktop, FULLSCREEN button in the browser build), auto-pause on focus loss
   and clipboard **save export/import** (Settings ▸ Data).
+- **New in v0.38:** **modes pack** — **Boss Blitz** (bosses back-to-back, a relic after every win, 70 coins
+  per boss + a saved record), **Relic Rush** (selected stage + 2 random relics), **daily events** (6 rotating
+  rules on the Daily Challenge), 2 more weekly events (6 total) and **endless tiers** (6 tiers, each tier-up
+  grants +1 reroll).
 - **New in v0.37:** **content pack #2 — Crystal Caverns** (biome #12, stages 29-31, boss #11 the Crystal Queen,
   4 new weapons + 4 fusions, 4 relics + 4 synergies, pet #8 Gem Moth, 2 enemies, 3 achievements = 72 total)
   plus a **QoL pack**: compendium search + relics/pets sections, run history with mode tags, trinket presets.

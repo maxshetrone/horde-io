@@ -170,6 +170,26 @@ cloud_puff / sky_balloon / wind_vane / kite_stack and the THUNDER TROUBLE! bolt-
 boss is the new Kite Drake. Unlock is purely coin-gated. Once Mycelium Core is cleared, every stage's card gains an
 ASC picker (see below).
 
+## v0.38.0 - modes pack: Boss Blitz, Relic Rush, daily events, endless tiers (log 44.x)
+
+- D: BLITZ_DIFF 1.15 / BLITZ_RAMP 0.10 / BLITZ_HP 0.14 / BLITZ_DMG 0.08 / BLITZ_PAY 70 / RELIC_RUSH_N 2 /
+  RELIC_RUSH_COINS 1.25; WEVENTS 4 -> 6 (golden, tide); new DAILY_MODS (6: treasure, horde, speedy, tank,
+  glass, scholar); OD_TIERS 4 -> 6 (append 110000, 190000).
+- run.gd: opts blitz / relic_rush (vars blitz, blitz_i, blitz_n, relic_rush, daily_mod, endless_tier);
+  blitz diff = BLITZ_DIFF (x1.5 chaos) and base_diff = diff; full weapon pool; _ready sets boss_delay 1.2
+  and (relic rush) applies 2 random relics via _apply_relic over a shuffled pool; _check_boss_spawn blitz
+  branch cycles BOSS_ORDER[blitz_i] and scales hp/dmg per index; _boss_die: fin excludes blitz, blitz_i/n
+  += 1, diff += BLITZ_RAMP, boss_delay 2.6, relic pick after each boss (existing _open_relic_pick path,
+  skipped in selftest); _finish adds blitz / blitz_kills / relic_rush / daily / daily_mod to rs; daily runs
+  apply the daily event multipliers (coins/spawn/espd/ehp/dmg_taken/xp); overdrive loop: endless tier-ups
+  (while kills >= OD_TIERS[endless_tier]: tier += 1, player.rerolls += 1, announce + fx ring).
+- save.gd: defaults blitz {"best": 0}; daily_modifier() = hash("sn-dmod:" + today); flush_run: blitz record +
+  BLITZ_PAY per boss + rs blitz_bonus / blitz_best; history mode tags Blitz N / Relic Rush / Daily.
+- screens.gd: daily card shows "TODAY'S EVENT: ..."; new Boss Blitz + Relic Rush cards after Boss Rush;
+  _start_blitz / _start_relic_rush; Records line "Boss Blitz best: N bosses | Relic Rush: ...".
+- overlays.gd: results rows BOSS BLITZ / RELIC RUSH / DAILY EVENT + "BOSS BLITZ - N bosses down!" banner.
+- Selftest _t_features33 (44.1-44.11); total 465 checks. v0.38.0.
+
 ## v0.37.0 - content pack #2 (Crystal Caverns) + QoL pack (log 42.x / 43.x)
 
 - BIOME #12 "crystal": HAZARDS (eruption CRYSTAL SPURS!), BIOME_MUSIC [134,-1], BIOME_WEAPONS pool (10),

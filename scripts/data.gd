@@ -1,7 +1,7 @@
 extends RefCounted
 ## Horde!.io - all content tables (pure data + tiny helpers).
 
-const VERSION := "0.37.0"
+const VERSION := "0.38.0"
 const NG_DIFF := 1.8
 const NG_COINS := 1.5
 static var MOD_ENEMY_MIX: Array = []
@@ -50,6 +50,14 @@ const MEDAL_COLORS := [Color("cd7f32"), Color("c0c8d8"), Color("ffd23f")]
 const RUSH_N := 8
 const RUSH_DIFF := 2.2
 const RUSH_REWARD := 1000
+## Modes pack (v0.38): Boss Blitz + Relic Rush.
+const BLITZ_DIFF := 1.15
+const BLITZ_RAMP := 0.10
+const BLITZ_HP := 0.14
+const BLITZ_DMG := 0.08
+const BLITZ_PAY := 70
+const RELIC_RUSH_N := 2
+const RELIC_RUSH_COINS := 1.25
 ## Boss Rush tiers (v0.36): more bosses / harder / mutators / bigger payout. Index = ``rush_tier``.
 const RUSH_TIERS := [
     {"id": "bronze", "name": "Bronze", "diff": 2.2, "n": 8, "reward": 1000, "muts": [], "color": Color("cd7f32"),
@@ -1502,6 +1510,18 @@ const WEVENTS := [
     {"id": "bounty", "name": "BOUNTY WEEK", "desc": "+35% coins from everything", "coins": 1.35},
     {"id": "rushhour", "name": "RUSH HOUR WEEK", "desc": "Enemies 15% faster, +25% coins", "espd": 1.15, "coins": 1.25},
     {"id": "tank", "name": "TANK WEEK", "desc": "Enemies +20% HP, +40% coins", "ehp": 1.20, "coins": 1.40},
+    {"id": "golden", "name": "GOLDEN WEEK", "desc": "+60% coins, enemies +10% HP", "coins": 1.60, "ehp": 1.10},
+    {"id": "tide", "name": "ENDLESS TIDE WEEK", "desc": "+45% enemy density, enemies -10% HP, +20% coins", "spawn": 1.45, "ehp": 0.90, "coins": 1.20},
+]
+
+## Daily event rotation (v0.38): one deterministic modifier applied to the Daily Challenge / Daily Gauntlet.
+const DAILY_MODS := [
+    {"id": "treasure", "name": "TREASURE DAY", "desc": "+50% coins", "coins": 1.50},
+    {"id": "horde", "name": "HORDE DAY", "desc": "+30% enemy density", "spawn": 1.30},
+    {"id": "speedy", "name": "SPEED DAY", "desc": "enemies 15% faster", "espd": 1.15},
+    {"id": "tank", "name": "TANK DAY", "desc": "enemies +20% HP", "ehp": 1.20},
+    {"id": "glass", "name": "GLASS DAY", "desc": "you take double damage, +25% coins", "dmg_taken": 2.0, "coins": 1.25},
+    {"id": "scholar", "name": "SCHOLAR DAY", "desc": "+30% XP, enemies +10% HP", "xp": 1.30, "ehp": 1.10},
 ]
 
 ## Overdrive bursts + end-of-run score tiers.
@@ -1510,7 +1530,7 @@ const OD_EVENTS := [
     {"id": "meteors", "name": "METEOR SHOWER!"},
     {"id": "elites", "name": "ELITE RUSH!"},
 ]
-const OD_TIERS := [4000, 12000, 28000, 60000]
+const OD_TIERS := [4000, 12000, 28000, 60000, 110000, 190000]
 const OD_TIER_PAY := 150
 
 ## Weekly Quest Board.

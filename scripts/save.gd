@@ -74,6 +74,7 @@ func defaults() -> Dictionary:
         "kill_chest": {"claimed": 0},
         "daily_gift": {"date": "", "streak": 0},
         "rush": {"best_time": 0.0, "wins": 0, "tiers": {}},
+        "blitz": {"best": 0},
         "boards": {},
         "hero_boards": {},
         "history": [],
@@ -435,6 +436,11 @@ func rush_tier_rec(tier_id: String) -> Dictionary:
 func weekly_event() -> Dictionary:
     var h := absi(hash("sn-wevent:" + week_key()))
     return D.WEVENTS[h % D.WEVENTS.size()]
+
+## Today's daily event (deterministic per day, see D.DAILY_MODS).
+func daily_modifier() -> Dictionary:
+    var h := absi(hash("sn-dmod:" + today_str()))
+    return D.DAILY_MODS[h % D.DAILY_MODS.size()]
 
 ## Stage id whose "new stage unlocked" scene hasn't been shown yet (consumed on read).
 func take_unseen_unlock() -> String:
@@ -1745,12 +1751,18 @@ func flush_run(rs: Dictionary) -> Array:
     var mode_tag := ""
     if rs.get("rush", false):
         mode_tag = "Rush " + str(rs.get("rush_tier_name", ""))
+    elif rs.get("blitz", false):
+        mode_tag = "Blitz %d" % int(rs.get("blitz_kills", 0))
+    elif rs.get("relic_rush", false):
+        mode_tag = "Relic Rush"
     elif rs.get("sandbox", false):
         mode_tag = "Sandbox"
     elif rs.get("practice", false):
         mode_tag = "Practice"
     elif str(rs.get("weekly_event", "")) != "":
         mode_tag = "Weekly"
+    elif rs.get("daily", false):
+        mode_tag = "Daily"
     elif rs.get("chaos", false):
         mode_tag = "Chaos"
     hist.push_front({"stage": sid, "hero": hid, "win": bool(rs.get("win", false)), "time": float(rs.get("time", 0.0)), "kills": int(rs.get("kills", 0)), "coins": int(rs.get("coins_total", 0)), "mode": mode_tag, "asc": int(rs.get("asc", 0))})
@@ -1818,6 +1830,19 @@ func flush_run(rs: Dictionary) -> Array:
         rs["od_tier"] = od_tier
         add_coins(od_tier * D.OD_TIER_PAY)
         rs["coins_total"] = int(rs.get("coins_total", 0)) + od_tier * D.OD_TIER_PAY
+    if rs.get("blitz", false):
+        var bl_n := int(rs.get("blitz_kills", 0))
+        var blb: Dictionary = data.get("blitz", {"best": 0})
+        var bl_best: bool = bl_n > int(blb.get("best", 0))
+        if bl_best:
+            blb["best"] = bl_n
+        data["blitz"] = blb
+        if bl_n > 0:
+            var bl_pay := bl_n * D.BLITZ_PAY
+            add_coins(bl_pay)
+            rs["coins_total"] = int(rs.get("coins_total", 0)) + bl_pay
+            rs["blitz_bonus"] = bl_pay
+        rs["blitz_best"] = bl_best
     if rs.get("ending", false) and not pract:
         if not bool(data["ending"]):
             data["ending"] = true

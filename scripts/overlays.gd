@@ -991,6 +991,17 @@ func show_results(stats: Dictionary, on_retry: Callable, on_return: Callable) ->
         _stat_row(grid, "ui_skull", "Endless score", "%d%s" % [int(stats["endless_score"]), "  NEW BEST!" if bool(stats.get("endless_best", false)) else ""])
     if bool(stats.get("rush", false)):
         _stat_row(grid, "ui_bomb", "BOSS RUSH GAUNTLET", "WIN!" if bool(stats.get("win", false)) else "defeated")
+    if bool(stats.get("blitz", false)):
+        _stat_row(grid, "ui_bomb", "BOSS BLITZ", "%d bosses  (+%d coins)" % [int(stats.get("blitz_kills", 0)), int(stats.get("blitz_bonus", 0))])
+    if bool(stats.get("relic_rush", false)):
+        _stat_row(grid, "ui_star", "RELIC RUSH", "started with %d relics" % D.RELIC_RUSH_N)
+    var dm_id: String = str(stats.get("daily_mod", ""))
+    if dm_id != "":
+        var dm_name := dm_id
+        for dme in D.DAILY_MODS:
+            if str(dme["id"]) == dm_id:
+                dm_name = str(dme["name"])
+        _stat_row(grid, "ui_clock", "DAILY EVENT", dm_name)
     if int(stats.get("medal_reward", 0)) > 0:
         _stat_row(grid, "ui_star", "%s MEDAL!" % str(D.MEDAL_NAMES[int(stats.get("medal_tier", 1)) - 1]), "+%d coins" % int(stats["medal_reward"]))
     if stats.has("item_drop"):
@@ -1106,6 +1117,10 @@ func show_results(stats: Dictionary, on_retry: Callable, on_return: Callable) ->
         var otl := Ui.label("OVERDRIVE TIER %d!  +%d coins" % [int(stats["od_tier"]), int(stats["od_tier"]) * D.OD_TIER_PAY], 24, Color("ffd23f"), 8)
         otl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
         body.add_child(otl)
+    if bool(stats.get("blitz", false)):
+        var bll := Ui.label("BOSS BLITZ  -  %d bosses down!%s" % [int(stats.get("blitz_kills", 0)), "  NEW BEST!" if bool(stats.get("blitz_best", false)) else ""], 24, Color("ffd23f"), 8)
+        bll.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        body.add_child(bll)
     _last_stats = stats
     var cprow := Ui.hbox(10)
     cprow.alignment = BoxContainer.ALIGNMENT_CENTER

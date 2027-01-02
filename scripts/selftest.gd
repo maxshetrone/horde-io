@@ -132,6 +132,7 @@ func run_all() -> void:
     await _t_features30()
     await _t_features31()
     await _t_features32()
+    await _t_features33()
     await _t_corrupt()
     if soak:
         await _t_soak()
@@ -1621,7 +1622,7 @@ func _t_features12() -> void:
     Save.reset_progress()
     app.quit_to_title()
     await frames(2)
-    check(D.VERSION == "0.37.0" and D.HEROES.size() == 14 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 11 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 31, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22 (v0.37.0)")
+    check(D.VERSION == "0.38.0" and D.HEROES.size() == 14 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 11 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 31, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22 (v0.38.0)")
     check(D.HAZARDS.has("castle") and D.BIOME_MUSIC.has("castle") and D.BIOME_WEAPONS.has("castle") and str(D.STAGES[21]["biome"]) == "castle" and int(D.STAGES[21]["tile_row"]) == 8 and str(D.STAGES[21]["bosses"][2]) == "phantom_king", "23.2", "castle biome: hazard, music, pool, tile row 8, Phantom King final boss")
     check(Save.stage_requirement("castle_crypt") == "Sky Citadel", "23.3", "Castle Crypt requires clearing Sky Citadel")
     Save.data["stages"]["best"]["mycelium_core"] = {"cleared": true, "best_time": 100.0}
@@ -3122,6 +3123,73 @@ func _t_features32() -> void:
     app.goto("achievements")
     await frames(3)
     check(_gather_text(app.screens.content).contains("RUN HISTORY (last 40)") and _gather_text(app.screens.content).contains("[Rush Gold Rush]"), "43.8", "Records tab shows the run history section with mode tags")
+    app.screens.ach_tab = "awards"
+    app.quit_to_title()
+    await frames(2)
+    Save.reset_progress()
+
+## Log 44.x: v0.38.0 - modes pack (Boss Blitz, Relic Rush, daily events, weekly events, endless tiers).
+func _t_features33() -> void:
+    Save.reset_progress()
+    app.quit_to_title()
+    await frames(2)
+    check(D.DAILY_MODS.size() == 6 and D.WEVENTS.size() == 6 and D.OD_TIERS.size() == 6 and int(D.OD_TIERS[5]) == 190000 and D.BLITZ_PAY > 0 and D.RELIC_RUSH_N == 2, "44.1", "modes pack data: 6 daily events, 6 weekly events, 6 endless tiers, blitz pay + relic rush constants")
+    var dm: Dictionary = Save.daily_modifier()
+    var dm2: Dictionary = Save.daily_modifier()
+    check(dm.has("id") and dm.has("name") and dm.has("desc") and str(dm["id"]) == str(dm2["id"]) and D.DAILY_MODS.any(func(e): return str(e["id"]) == str(dm["id"])), "44.2", "daily event resolves deterministically (%s)" % str(dm.get("name", "")))
+    app.start_run({"stage": "clover_park", "hero": "pip", "chaos": true, "daily": true, "no_boon": true, "mutators": []})
+    await frames(4)
+    var run = app.run
+    check(str(run.daily_mod.get("id", "")) == str(dm["id"]) and absf(run.coin_boost - D.CHAOS_COINS * float(dm.get("coins", 1.0))) < 0.001, "44.3", "daily challenge run carries today's event (%s)" % str(dm["id"]))
+    app.quit_to_title()
+    await frames(2)
+    Save.reset_progress()
+    app.start_run({"blitz": true, "medal": 0, "asc": 0, "mutators": []})
+    await frames(4)
+    var run2 = app.run
+    check(run2.blitz and absf(run2.diff - D.BLITZ_DIFF) < 0.01 and run2.weapon_pool.has("prism") and run2.weapon_pool.has("gumdrop"), "44.4", "Boss Blitz starts at x%.2f diff with the full weapon pool" % float(D.BLITZ_DIFF))
+    Save.set_cheat("god", true)
+    run2.boss_delay = 0.0
+    await frames(3)
+    var b1_on: bool = run2.boss_on and run2.blitz_i == 0
+    run2.debug_damage_boss(run2.boss_hp + 10.0)
+    await frames(3)
+    check(b1_on and run2.blitz_n == 1 and run2.blitz_i == 1 and absf(run2.diff - (D.BLITZ_DIFF + D.BLITZ_RAMP)) < 0.001, "44.5", "blitz boss 1 spawns; killing it counts (+1) and ramps difficulty")
+    run2.boss_delay = 0.0
+    await frames(3)
+    check(run2.boss_on and run2.blitz_i == 1, "44.6", "next blitz boss spawns right after")
+    var c0: int = Save.coins()
+    run2._finish(false)
+    await frames(3)
+    check(int(Save.data.get("blitz", {}).get("best", 0)) == 1 and Save.coins() >= c0 + D.BLITZ_PAY and str(Save.data["history"][0].get("mode", "")) == "Blitz 1", "44.7", "blitz finish: record saved, +%d coins paid, history tagged Blitz 1" % D.BLITZ_PAY)
+    app.overlays._on_return_pressed()
+    Save.set_cheat("god", false)
+    await frames(3)
+    Save.reset_progress()
+    app.start_run({"endless": true, "seed": "t44", "stage": "clover_park", "no_boon": true, "mutators": [], "medal": 0, "asc": 0})
+    await frames(6)
+    var run3 = app.run
+    var rr0: int = int(run3.player.rerolls)
+    run3.kills = int(D.OD_TIERS[0]) + 1
+    await frames(3)
+    check(run3.overdrive and run3.endless_tier == 1 and int(run3.player.rerolls) == rr0 + 1, "44.8", "endless tier-up at %d kills grants +1 reroll" % int(D.OD_TIERS[0]))
+    app.quit_to_title()
+    await frames(2)
+    Save.reset_progress()
+    app.start_run({"relic_rush": true, "no_boon": true, "stage": "clover_park", "mutators": [], "medal": 0, "asc": 0, "chaos": false})
+    await frames(4)
+    var run4 = app.run
+    check(run4.relic_rush and run4.relics_taken.size() == 2 and run4.coin_boost >= D.RELIC_RUSH_COINS - 0.001, "44.9", "Relic Rush starts with 2 random relics at +25%% coins")
+    app.quit_to_title()
+    await frames(2)
+    app.goto("stages")
+    await frames(3)
+    var stxt: String = _gather_text(app.screens.content)
+    check(stxt.contains("BOSS BLITZ") and stxt.contains("RELIC RUSH") and stxt.contains("TODAY'S EVENT") and stxt.contains(str(dm["name"])), "44.10", "Stages screen shows the Boss Blitz + Relic Rush cards and today's event")
+    app.screens.ach_tab = "records"
+    app.goto("achievements")
+    await frames(3)
+    check(_gather_text(app.screens.content).contains("Boss Blitz best"), "44.11", "Records tab lists the Boss Blitz record")
     app.screens.ach_tab = "awards"
     app.quit_to_title()
     await frames(2)
