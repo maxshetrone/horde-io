@@ -129,6 +129,7 @@ func run_all() -> void:
     await _t_features27()
     await _t_features28()
     await _t_features29()
+    await _t_features30()
     await _t_corrupt()
     if soak:
         await _t_soak()
@@ -1615,7 +1616,7 @@ func _t_features12() -> void:
     Save.reset_progress()
     app.quit_to_title()
     await frames(2)
-    check(D.VERSION == "0.36.0" and D.HEROES.size() == 14 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 10 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 28, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22 (v0.36.0)")
+    check(D.VERSION == "0.36.1" and D.HEROES.size() == 14 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 10 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 28, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22 (v0.36.1)")
     check(D.HAZARDS.has("castle") and D.BIOME_MUSIC.has("castle") and D.BIOME_WEAPONS.has("castle") and str(D.STAGES[21]["biome"]) == "castle" and int(D.STAGES[21]["tile_row"]) == 8 and str(D.STAGES[21]["bosses"][2]) == "phantom_king", "23.2", "castle biome: hazard, music, pool, tile row 8, Phantom King final boss")
     check(Save.stage_requirement("castle_crypt") == "Sky Citadel", "23.3", "Castle Crypt requires clearing Sky Citadel")
     Save.data["stages"]["best"]["mycelium_core"] = {"cleared": true, "best_time": 100.0}
@@ -2972,6 +2973,27 @@ func _t_features29() -> void:
     Sp.mod_tex.erase("pets:mod_blobpet")
     var res2: Dictionary = Mods.load_all()
     check(Mods.MOD_INFO.is_empty() and int(res2["mods"]) == 0 and D.RELICS.size() == 12 and D.PET_ORDER.size() == 7 and D.RELIC_SYNERGIES.size() == 4, "40.9", "modding v3 tables reset after cleanup")
+    Save.reset_progress()
+
+func _t_features30() -> void:
+    Save.reset_progress()
+    app.quit_to_title()
+    await frames(2)
+    Save.set_setting("intro_done", true)
+    Save.data["stats"]["runs"] = 3
+    Save.reset_career()
+    check(bool(Save.setting("intro_done", false)), "41.1", "Reset Career keeps settings (intro stays seen)")
+    Save.reset_progress()
+    check(not bool(Save.setting("intro_done", false)) and int(Save.data["stats"]["runs"]) == 0, "41.2", "Reset ALL clears intro_done (fresh save)")
+    app._maybe_intro()
+    await frames(2)
+    var shown: bool = app.overlays.state() == "scene" and app.overlays._scene_pages.size() == 3
+    app.overlays._on_scene_skip()
+    await frames(2)
+    check(shown and bool(Save.setting("intro_done", false)) and app.overlays.state() == "", "41.3", "intro replays after a full reset and marks itself seen")
+    app._maybe_intro()
+    await frames(2)
+    check(app.overlays.state() == "", "41.4", "intro does not replay once seen")
     Save.reset_progress()
 
 func _t_corrupt() -> void:

@@ -4,6 +4,16 @@ All notable changes to Horde!.io are documented here.
 The version format is **v[major].[minor].[patch]** (current version lives in `scripts/data.gd` → `VERSION`,
 `project.godot` → `config/version`, and is shown on the title screen and Settings ▸ Data).
 
+## v0.36.1 - RESET ALL DATA replays the intro right away
+
+- "RESET ALL DATA" now behaves like a fresh install: `_reset_all_pressed()` calls `main._maybe_intro()`
+  after the reset, so the new-save intro plays immediately (it used to only reappear after restarting the
+  game - `intro_done` lives in settings and was already cleared by the reset). "Reset Career" still keeps
+  settings, so it never replays the intro. `_maybe_intro()`'s selftest guard was dropped (the boot path
+  already skips selftest) so this is testable.
+- Selftest 41.1-41.4 (431 checks): Reset Career keeps `intro_done`, RESET ALL clears it, intro overlay shows
+  with 3 pages on a fresh save and marks itself seen, does not replay once seen.
+
 ## v0.36.0 - Boss Rush 2.0 + endgame pack, Modding v3 (evolutions/relics/pets) and story scenes
 
 - **Boss Rush tiers**: Bronze (8 bosses, x2.2, 1000 coins) / Silver (x2.6 + Fury, 2500) / Gold (all 10

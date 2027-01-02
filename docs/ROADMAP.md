@@ -4,6 +4,8 @@ Planned batches for the game, newest first. Shipped versions are logged in `CHAN
 
 ## Shipped
 
+- **v0.36.1** - fix: RESET ALL DATA replays the new-save intro immediately (Reset Career keeps it seen);
+  selftest 41.1-41.4 (431 checks).
 - **v0.36.0** - Boss Rush 2.0 (tiered rushes: Bronze/Silver/Gold, mutators, per-tier records) + weekly events
   + 4 achievements (69 total); Modding v3 (weapon evolutions, relics + synergies, pets); scenes (new-save
   intro, Credits, new-hero & new-stage unlock scenes); selftest 39.1-39.12 / 40.1-40.9 (427 checks).

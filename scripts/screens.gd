@@ -2757,6 +2757,7 @@ func _reset_all_pressed() -> void:
     app.toast("ALL data reset!")
     _clear()
     _build_settings()
+    app._maybe_intro()
 
 func _rebirth_pressed() -> void:
     if not _confirm_rebirth:

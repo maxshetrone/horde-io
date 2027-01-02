@@ -170,6 +170,15 @@ cloud_puff / sky_balloon / wind_vane / kite_stack and the THUNDER TROUBLE! bolt-
 boss is the new Kite Drake. Unlock is purely coin-gated. Once Mycelium Core is cleared, every stage's card gains an
 ASC picker (see below).
 
+## v0.36.1 - RESET ALL DATA replays the intro (log 41.x)
+
+- main._maybe_intro: dropped the Save.selftest early-return (main only calls it on the non-selftest boot
+  path; screens only on the real reset button) so tests can drive it.
+- screens._reset_all_pressed: calls app._maybe_intro() after Save.reset_progress() -> the fresh-save intro
+  scene shows right after "ALL data reset!" (intro_done is stored in data["settings"], so a full reset
+  clears it; Reset Career keeps settings and never replays the intro).
+- Selftest _t_features30 (41.1-41.4, total 431). v0.36.1.
+
 ## v0.36.0 - Boss Rush 2.0 + endgame, Modding v3, scenes (log 39.x / 40.x)
 
 - data.gd: RUSH_TIERS [{bronze 2.2/8/1000/[], silver 2.6/8/2500/[fury], gold 3.1/10/5000/[fury,swarm]}];

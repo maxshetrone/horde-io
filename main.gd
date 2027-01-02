@@ -375,7 +375,7 @@ func _on_results(stats: Dictionary) -> void:
 
 ## First launch on a fresh save: short skippable intro.
 func _maybe_intro() -> void:
-    if Save.selftest or bool(Save.setting("intro_done", false)):
+    if bool(Save.setting("intro_done", false)):
         return
     if int(Save.data["stats"].get("runs", 0)) > 0:
         Save.set_setting("intro_done", true)
