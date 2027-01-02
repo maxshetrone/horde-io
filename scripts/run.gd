@@ -190,6 +190,8 @@ var blitz_n := 0
 var relic_rush := false
 var daily_mod: Dictionary = {}
 var endless_tier := 0
+var odyssey := -1
+var carry: Dictionary = {}
 var medal_tier := 0
 var medal_reward := 0
 var hazard_kind := "eruption"
@@ -305,6 +307,8 @@ func begin(stage_data: Dictionary, hero_data: Dictionary, opts: Dictionary = {})
 	rush = bool(opts.get("rush", false))
 	rush_tier = clampi(int(opts.get("rush_tier", 0)), 0, D.RUSH_TIERS.size() - 1) if rush else 0
 	blitz = bool(opts.get("blitz", false))
+	odyssey = int(opts.get("odyssey", -1))
+	carry = opts.get("carry", {})
 	relic_rush = bool(opts.get("relic_rush", false))
 	rush_n = int(D.RUSH_TIERS[rush_tier]["n"]) if rush else D.RUSH_N
 	weekly = bool(opts.get("weekly", false))
@@ -321,7 +325,7 @@ func begin(stage_data: Dictionary, hero_data: Dictionary, opts: Dictionary = {})
 	ng = bool(opts.get("ng", false))
 	if ng:
 		diff *= D.NG_DIFF
-		base_diff = diff
+	base_diff = diff
 	mut_list = []
 	for mid in opts.get("mutators", []):
 		var mid_s: String = str(mid)
@@ -380,7 +384,7 @@ func begin(stage_data: Dictionary, hero_data: Dictionary, opts: Dictionary = {})
 	daily_plus = bool(opts.get("daily_plus", false))
 	if practice != "":
 		diff = 1.35
-	if rush or blitz or endless or daily_plus or practice != "":
+	if rush or blitz or odyssey >= 0 or endless or daily_plus or practice != "":
 		weapon_pool = D.WEAPON_ORDER.duplicate()
 	else:
 		weapon_pool = D.BIOME_WEAPONS.get(str(stage.get("biome", "grass")), D.WEAPON_ORDER).duplicate()
@@ -501,6 +505,8 @@ func begin(stage_data: Dictionary, hero_data: Dictionary, opts: Dictionary = {})
 	player = PlayerScript.new()
 	world.ysort.add_child(player)
 	player.setup(self, hero)
+	if odyssey >= 0 and not carry.is_empty():
+		_apply_carry()
 	var pet_id: String = Save.pet_selected()
 	if pet_id != "" and Save.pet_unlocked(pet_id) and D.PETS.has(pet_id):
 		var pd: Dictionary = D.PETS[pet_id]
@@ -771,7 +777,7 @@ func _physics_process(delta: float) -> void:
 		world.update_view(Vector2(player.x, player.y), delta)
 		hud.tick()
 		if end_timer <= 0.0:
-			if rush or practice != "":
+			if rush or practice != "" or odyssey >= 0:
 				_finish(true)
 			else:
 				_start_overdrive()
@@ -3224,7 +3230,7 @@ func _boss_die() -> void:
 	announce("STAGE CLEAR!", Color("ffd23f"))
 
 func _note_stage_clear() -> void:
-	if rush or practice != "" or sandbox:
+	if rush or practice != "" or sandbox or odyssey >= 0:
 		return
 	var pb: Dictionary = Save.stage_best(str(stage["id"]))
 	rec_time = (not bool(pb.get("cleared", false))) or float(pb.get("best_time", 0.0)) <= 0.0 or clear_time < float(pb.get("best_time", 0.0))
@@ -3620,6 +3626,52 @@ func give_up() -> void:
 		return
 	_finish(false)
 
+## Odyssey: restore the carried build (weapons with level + evolution tier, passives, relics).
+func _apply_carry() -> void:
+	var cw: Array = carry.get("weapons", [])
+	for entry in cw:
+		if typeof(entry) != TYPE_ARRAY or entry.size() < 2:
+			continue
+		var wid: String = str(entry[0])
+		if not D.WEAPONS.has(wid):
+			continue
+		var wlvl: int = clampi(int(entry[1]), 1, 5)
+		var wevo: int = clampi(int(entry[2]) if entry.size() > 2 else 0, 0, 2)
+		var w = null
+		for ww in player.weapons:
+			if ww["id"] == wid:
+				w = ww
+		if w == null:
+			if not player.add_weapon(wid, wlvl):
+				continue
+			for ww2 in player.weapons:
+				if ww2["id"] == wid:
+					w = ww2
+		if w == null:
+			continue
+		w["lvl"] = maxi(int(w["lvl"]), wlvl)
+		if wevo > 0:
+			w["evo"] = maxi(int(w["evo"]), wevo)
+	var cp: Dictionary = carry.get("passives", {})
+	for pid in cp:
+		var ps: String = str(pid)
+		if D.PASSIVES.has(ps):
+			player.passives[ps] = clampi(int(cp[pid]), 1, int(D.PASSIVES[ps]["max"]))
+	player.recompute()
+	player._on_weapons_changed()
+	for rid in carry.get("relics", []):
+		_apply_relic(str(rid))
+
+## Odyssey: snapshot the current build to carry into the next leg.
+func _carry_snapshot() -> Dictionary:
+	var ws := []
+	for w in player.weapons:
+		ws.append([str(w["id"]), int(w["lvl"]), int(w["evo"])])
+	var ps := {}
+	for pid in player.passives:
+		ps[str(pid)] = int(player.passives[pid])
+	return {"starter": str(player.start_weapon), "weapons": ws, "passives": ps, "relics": relics_taken.duplicate()}
+
 func _finish(win: bool) -> void:
 	if state == "done":
 		return
@@ -3656,9 +3708,12 @@ func _finish(win: bool) -> void:
 		"new_record_time": rec_time, "pb_time": pb_time, "start_weapon": player.start_weapon,
 		"rumble": rumble, "relics": relics_taken.size(), "build": _build_recap(),
 		"blitz": blitz, "blitz_kills": blitz_n, "relic_rush": relic_rush, "daily": daily, "daily_mod": str(daily_mod.get("id", "")),
+		"odyssey": odyssey,
 		"ng": ng, "speed_mode": speed_mode, "splits": boss_splits.duplicate(),
 		"synergies": synergies_done.size(), "weekly_event": str(weekly_event.get("id", "")),
 	}
+	if odyssey >= 0 and win:
+		rs["carry_out"] = _carry_snapshot()
 	if win and not rush and not endless and practice == "" and str(stage["id"]) == "sugar_spire":
 		rs["ending"] = true
 	if daily and win:

@@ -4,6 +4,11 @@ Planned batches for the game, newest first. Shipped versions are logged in `CHAN
 
 ## Shipped
 
+- **v0.39.0** - Odyssey (preview): 12 checkpointed legs (one per biome), carry-over of weapons/passives/relics
+  between legs, coin payouts + 3000 clear bonus, records/history tags; balance fix: ascension now multiplies
+  stage difficulty and Overdrive ramps from the cleared stage (base_diff); iPad/browser polish: PWA portrait
+  manifest patch, iOS standalone meta + Screen Wake Lock, Joystick Size setting; selftest 45.1-45.13 /
+  46.1-46.7 (485 checks).
 - **v0.38.0** - modes pack: Boss Blitz (bosses back-to-back, relic after each, 70 coins per boss, best record),
   Relic Rush (selected stage + 2 random relics + 25% coins), daily events (6 rotating DAILY_MODS), weekly
   events 6, endless tiers 6 (tier-ups grant +1 reroll); selftest 44.1-44.11 (465 checks).
@@ -51,23 +56,21 @@ Planned batches for the game, newest first. Shipped versions are logged in `CHAN
   Sugarpocalypse Crown, reset career/all, performance patch (HiDPI off, coalesced saves, adaptive FX),
   faster progression (coin income x2.5, ~20-25h to finish), 4th item star.
 
-## Idea pool for the next batch (v0.39.0+)
+## Idea pool for the next batch (v0.40.0)
 
-- **iPad/browser polish**: installable PWA (manifest + icon + service worker/offline check), touch tuning,
-  low-fx presets tuned for mobile browsers, save-export ergonomics on iPad.
-- **Balance pass**: ascension curve, item economy, drop rates, Boss Blitz / Relic Rush payout tuning.
-- **v1.0.0 groundwork**: save/checkpoint plumbing for **Odyssey mode**, a token currency sink design for
-  the **Sugarpocalypse Talent Tree**, and the localization pass (CSV string tables).
+- **Sugarpocalypse Talent Tree groundwork**: token currency + a first pass of the tree itself (rebirth
+  tokens / crowns spent on nodes for weapons, relics, pets, economy; respec).
+- **Odyssey polish**: intermission camp between legs (spend coins on a boon/upgrade/heal), a unique Odyssey
+  reward (trinket/title), achievements, balance tuning of the leg ramp + payouts.
+- **Feature freeze**: bug bash, save-migration + profile/share-code compatibility checks, docs.
 
 ## Run-up plan to v1.0.0 (hold 1.0 until roughly v0.40-0.42)
 
 - ~~**v0.37**: content pack #2 + QoL pack~~ (shipped).
 - ~~**v0.38**: modes pack (Boss Blitz, Relic Rush, daily events, endless tiers)~~ (shipped).
-- **v0.39**: iPad/browser polish + balance pass (ascension, item economy, drop rates) + Odyssey preparation
-  (saved-run checkpoints, intermission shops).
-- **v0.40**: talent tree groundwork (token economy) + feature freeze - bug bash, save-migration + profile/
-  share-code compatibility checks, docs.
-- **v1.0.0**: Odyssey mode + Sugarpocalypse Talent Tree + localization + finale + packaging (below).
+- ~~**v0.39**: iPad/browser polish + balance fix + Odyssey (preview: legs, carry-over, checkpoint)~~ (shipped).
+- **v0.40**: Sugarpocalypse Talent Tree (build it) + Odyssey camp intermission + feature freeze checks.
+- **v1.0.0**: Talent Tree polish + Odyssey camp/rewards + localization + finale + music box + packaging.
 
 ## v1.0.0 scope (LOCKED)
 
@@ -75,9 +78,9 @@ Picked by the player: **Odyssey mode** + **Sugarpocalypse Talent Tree** + Locali
 Music box + Packaging + Final QA (the two other big-feature candidates - local co-op and the branching
 adventure map - are parked).
 
-- **Odyssey mode** (THE big one #1): one marathon run through all 12 biomes back-to-back - weapons/relics
-  carry over, a shop/boon stop between biomes, every biome ends on a boss, a resumable checkpoint, its own
-  records and a unique reward. Reuses the whole game (stages, bosses, shop logic).
+- **Odyssey mode** (THE big one #1) - **preview shipped in v0.39**: 12 checkpointed legs, carry-over, payouts.
+  Remaining for 1.0: intermission **camp** between legs (spend coins on boon / weapon upgrade / heal /
+  reroll), a unique reward + achievements, polish.
 - **Sugarpocalypse Talent Tree** (THE big one #2): a big meta skill tree spent with Rebirth tokens / crowns
   - nodes for every system (weapons, relics, pets, economy), respec option; a whole new progression layer.
 - **Localization** (planned): CSV string tables + `tr()` pass over all UI strings, language picker in

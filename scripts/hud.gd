@@ -67,9 +67,11 @@ var _hurt_t := 0.0
 var _W := 720.0
 var _H := 1280.0
 var _left := false
+var _js := 1.0
 
 func _fixed_center() -> Vector2:
-    return Vector2((_W - 24.0 - 95.0) if _left else (24.0 + 95.0), _H - 238.0 + 95.0)
+    var hb := 95.0 * _js
+    return Vector2((_W - 24.0 - hb) if _left else (24.0 + hb), _H - 238.0 + hb)
 
 ## Left-handed mode mirrors the touch zones: joystick on the right, buttons on the left.
 func _in_move_zone(x: float) -> bool:
@@ -80,6 +82,12 @@ func _in_move_zone(x: float) -> bool:
 func setup(run_ref) -> void:
     run = run_ref
     layer = 5
+    _js = 1.0
+    var jsv: String = str(Save.setting("joy_scale", "normal"))
+    if jsv == "small":
+        _js = 0.85
+    elif jsv == "large":
+        _js = 1.2
     _build()
 
 func rebuild() -> void:
@@ -289,10 +297,10 @@ func _build() -> void:
     hp_bar.position = Vector2(_W * 0.5 - 56.0, _H * 0.5 - 160.0)
     hp_bar.size = Vector2(112.0, 22.0)
     root.add_child(hp_bar)
-    joy_base = Ui.tex_rect(Sp.kit("joystick_base"), 190.0)
+    joy_base = Ui.tex_rect(Sp.kit("joystick_base"), 190.0 * _js)
     joy_base.modulate = Color(1, 1, 1, 0.8)
     root.add_child(joy_base)
-    joy_knob = Ui.tex_rect(Sp.kit("joystick_knob"), 78.0)
+    joy_knob = Ui.tex_rect(Sp.kit("joystick_knob"), 78.0 * _js)
     root.add_child(joy_knob)
     _reset_stick_ui()
     if not Save.mobile:
@@ -319,23 +327,28 @@ func _on_dash() -> void:
         run.try_dash()
 
 func _reset_stick_ui() -> void:
-    var base_pos := Vector2((_W - 24.0 - 190.0) if _left else 24.0, _H - 238.0)
+    var bs := 190.0 * _js
+    var ks := 78.0 * _js
+    var base_pos := Vector2((_W - 24.0 - bs) if _left else 24.0, _H - 238.0)
     joy_base.position = base_pos
-    joy_base.size = Vector2(190.0, 190.0)
-    joy_knob.position = base_pos + Vector2(95.0 - 39.0, 95.0 - 39.0)
-    joy_knob.size = Vector2(78.0, 78.0)
+    joy_base.size = Vector2(bs, bs)
+    joy_knob.position = base_pos + Vector2(bs * 0.5 - ks * 0.5, bs * 0.5 - ks * 0.5)
+    joy_knob.size = Vector2(ks, ks)
 
 func _show_stick() -> void:
-    joy_base.position = _stick_center - Vector2(95.0, 95.0)
-    joy_knob.position = _stick_center - Vector2(39.0, 39.0)
+    var hb := 95.0 * _js
+    var hk := 39.0 * _js
+    joy_base.position = _stick_center - Vector2(hb, hb)
+    joy_knob.position = _stick_center - Vector2(hk, hk)
 
 func _drag_to(pos: Vector2) -> void:
+    var rad := 86.0 * _js
     var d := pos - _stick_center
     var m := d.length()
-    if m > 86.0:
-        d = d / m * 86.0
-    _stick = d / 86.0
-    joy_knob.position = _stick_center + d - Vector2(39.0, 39.0)
+    if m > rad:
+        d = d / m * rad
+    _stick = d / rad
+    joy_knob.position = _stick_center + d - Vector2(39.0 * _js, 39.0 * _js)
 
 func _unhandled_input(event: InputEvent) -> void:
     if run == null or run.paused or run.state != "play":

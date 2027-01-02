@@ -995,6 +995,8 @@ func show_results(stats: Dictionary, on_retry: Callable, on_return: Callable) ->
         _stat_row(grid, "ui_bomb", "BOSS BLITZ", "%d bosses  (+%d coins)" % [int(stats.get("blitz_kills", 0)), int(stats.get("blitz_bonus", 0))])
     if bool(stats.get("relic_rush", false)):
         _stat_row(grid, "ui_star", "RELIC RUSH", "started with %d relics" % D.RELIC_RUSH_N)
+    if int(stats.get("odyssey", -1)) >= 0:
+        _stat_row(grid, "ui_star", "ODYSSEY LEG %d" % (int(stats["odyssey"]) + 1), "CLEARED!" if bool(stats.get("win", false)) else "failed - checkpoint kept")
     var dm_id: String = str(stats.get("daily_mod", ""))
     if dm_id != "":
         var dm_name := dm_id
@@ -1121,6 +1123,13 @@ func show_results(stats: Dictionary, on_retry: Callable, on_return: Callable) ->
         var bll := Ui.label("BOSS BLITZ  -  %d bosses down!%s" % [int(stats.get("blitz_kills", 0)), "  NEW BEST!" if bool(stats.get("blitz_best", false)) else ""], 24, Color("ffd23f"), 8)
         bll.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
         body.add_child(bll)
+    if int(stats.get("odyssey", -1)) >= 0 and bool(stats.get("win", false)):
+        var odl_txt := "ODYSSEY COMPLETE!" if bool(stats.get("odyssey_done", false)) else "ODYSSEY LEG %d CLEARED!" % (int(stats["odyssey"]) + 1)
+        if int(stats.get("odyssey_bonus", 0)) > 0:
+            odl_txt += "  +%d coins" % int(stats["odyssey_bonus"])
+        var odl := Ui.label(odl_txt, 24, Color("ffd23f"), 8)
+        odl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        body.add_child(odl)
     _last_stats = stats
     var cprow := Ui.hbox(10)
     cprow.alignment = BoxContainer.ALIGNMENT_CENTER

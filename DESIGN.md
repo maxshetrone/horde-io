@@ -170,6 +170,34 @@ cloud_puff / sky_balloon / wind_vane / kite_stack and the THUNDER TROUBLE! bolt-
 boss is the new Kite Drake. Unlock is purely coin-gated. Once Mycelium Core is cleared, every stage's card gains an
 ASC picker (see below).
 
+## v0.39.0 - Odyssey (preview) + iPad/browser polish + asc/Overdrive fix (log 45.x / 46.x)
+
+- D: ODYSSEY_BIOMES (12), ODYSSEY_PAY 180, ODYSSEY_PAY_STEP 60, ODYSSEY_CLEAR_PAY 3000; odyssey_legs();
+  odyssey_leg_stage(leg) = last STAGES entry of that biome (leg 0 = last grass stage, leg 11 = last crystal).
+- save.gd: defaults odyssey {"active": false, "leg": 0, "carry": {}, "best_leg": 0, "clears": 0, "runs": 0};
+  odyssey_unlocked() (eclipse_core cleared), odyssey_state(), odyssey_start(), odyssey_abandon();
+  flush_run: odyssey block (win -> leg+1, carry = rs.carry_out, best_leg, pay 180+60*leg, leg 12 -> +3000,
+  clears+1, back to idle; loss keeps checkpoint; runs+1); stage-best update excluded for odyssey runs;
+  history tag "Odyssey N". settings default joy_scale "normal".
+- run.gd: vars odyssey (-1) / carry; opts odyssey + carry; full weapon pool; _ready -> _apply_carry() when
+  carry present (weapons: match starter or add_weapon then set lvl/evo, passives clamps, recompute,
+  _on_weapons_changed, relics via _apply_relic); cleared branch -> _finish(true) for odyssey legs;
+  _note_stage_clear excluded; rs gets "odyssey" + "carry_out" (_carry_snapshot: starter/weapons [id,lvl,evo]/
+  passives/relics).
+- BALANCE FIX: base_diff was only set inside the ng branch -> asc runs used ASC_DIFF as an absolute diff and
+  Overdrive restarted from x1.0. Now base_diff = diff for every run (before asc), so asc multiplies stage
+  diff and _start_overdrive ramps from the cleared stage's difficulty.
+- screens.gd: Odyssey card on Stages (locked / idle START / active "LEG n / 12 (CHECKPOINT SAVED)" + CONTINUE
+  + ABANDON) -> _start_odyssey / _continue_odyssey / _abandon_odyssey; Records "Odyssey: best leg ...";
+  Settings > Game "Joystick Size" button -> _cycle_joy_scale (small/normal/large).
+- hud.gd: _js scale (0.85 / 1.0 / 1.2 from joy_scale) applied to joystick base 190, knob 78, throw 86,
+  _fixed_center / _reset_stick_ui / _show_stick / _drag_to.
+- overlays.gd: results ODYSSEY LEG row + "ODYSSEY LEG n CLEARED! +coins" / "ODYSSEY COMPLETE!" banner.
+- Web: export_presets progressive_web_app/orientation 0 -> 1 (portrait); head_include gains apple-mobile-
+  web-app meta + Screen Wake Lock script; deploy-pages.yml step "Patch PWA manifest" (short_name, theme_color,
+  scope, id via python3).
+- Selftest _t_features34 (45.1-45.13) + _t_features35 (46.1-46.7); total 485 checks. v0.39.0.
+
 ## v0.38.0 - modes pack: Boss Blitz, Relic Rush, daily events, endless tiers (log 44.x)
 
 - D: BLITZ_DIFF 1.15 / BLITZ_RAMP 0.10 / BLITZ_HP 0.14 / BLITZ_DMG 0.08 / BLITZ_PAY 70 / RELIC_RUSH_N 2 /

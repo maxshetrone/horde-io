@@ -778,6 +778,47 @@ func _build_stages() -> void:
     rrbtn.pressed.connect(_start_relic_rush)
     rrrow.add_child(rrbtn)
     list.add_child(rrc)
+    var od: Dictionary = Save.odyssey_state()
+    var ocard := Ui.panel(Color("fff0c8") if Save.odyssey_unlocked() else Color("e4e4ee"), 12.0)
+    var orow := Ui.hbox(10)
+    ocard.add_child(orow)
+    orow.add_child(Ui.icon_rect("ui_star", 56.0))
+    var ov := Ui.vbox(1)
+    ov.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    orow.add_child(ov)
+    if not Save.odyssey_unlocked():
+        ov.add_child(_dark("ODYSSEY  -  LOCKED", 21, Color("6a6a8a")))
+        var olsub := _dark("Clear Eclipse Core to unlock the Odyssey: one checkpointed run through all 12 biomes.", 15, Color("6a6a8a"))
+        olsub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        ov.add_child(olsub)
+        var olbtn := Ui.button("LOCKED", Color("8a9bb8"), 132.0, 74.0, 20)
+        olbtn.disabled = true
+        olbtn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+        orow.add_child(olbtn)
+    elif bool(od.get("active", false)):
+        var oleg := int(od.get("leg", 0))
+        ov.add_child(_dark("ODYSSEY  -  LEG %d / %d  (CHECKPOINT SAVED)" % [oleg + 1, D.odyssey_legs()], 21, Color("b06e10")))
+        var osub := _dark("Next: %s. Your build carries over. Best leg %d, clears %d." % [str(D.stage(D.odyssey_leg_stage(oleg))["name"]), int(od.get("best_leg", 0)), int(od.get("clears", 0))], 15, Color("5a4a7a"))
+        osub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        ov.add_child(osub)
+        var oab := Ui.button("ABANDON", Color("8a9bb8"), 118.0, 60.0, 15)
+        oab.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+        oab.pressed.connect(_abandon_odyssey)
+        orow.add_child(oab)
+        var ocont := Ui.button("CONTINUE", Color("ff9f43"), 150.0, 74.0, 20)
+        ocont.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+        ocont.pressed.connect(_continue_odyssey)
+        orow.add_child(ocont)
+    else:
+        ov.add_child(_dark("ODYSSEY  -  12 BIOMES, ONE BUILD", 21, Color("b06e10")))
+        var osub2 := _dark("One checkpointed run through all 12 biomes - every leg keeps your weapons, passives and relics. Best leg %d/%d, clears %d." % [int(od.get("best_leg", 0)), D.odyssey_legs(), int(od.get("clears", 0))], 15, Color("5a4a7a"))
+        osub2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        ov.add_child(osub2)
+        var ost := Ui.button("START", Color("ff9f43"), 132.0, 74.0, 22)
+        ost.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+        ost.pressed.connect(_start_odyssey)
+        orow.add_child(ost)
+    list.add_child(ocard)
     var bcard2 := Ui.panel(Color("e6e0f8"), 12.0)
     var brow2 := Ui.hbox(10)
     bcard2.add_child(brow2)
@@ -1121,6 +1162,21 @@ func _on_seed_changed(t: String) -> void:
 func _start_rush() -> void:
     Audio.play("card_pick")
     app.start_run({"rush": true, "rush_tier": rush_tier_sel})
+
+func _start_odyssey() -> void:
+    Audio.play("card_pick")
+    Save.odyssey_start()
+    _continue_odyssey()
+
+func _continue_odyssey() -> void:
+    var od: Dictionary = Save.odyssey_state()
+    var oleg := clampi(int(od.get("leg", 0)), 0, D.odyssey_legs() - 1)
+    app.start_run({"odyssey": oleg, "carry": od.get("carry", {}), "stage": D.odyssey_leg_stage(oleg), "hero": Save.hero_selected(), "chaos": false, "medal": 0, "asc": 0, "mutators": []})
+
+func _abandon_odyssey() -> void:
+    Audio.play("click")
+    Save.odyssey_abandon()
+    show_screen("stages")
 
 func _start_blitz() -> void:
     Audio.play("card_pick")
@@ -2523,6 +2579,7 @@ func _build_records() -> void:
     var rb: Dictionary = Save.data["rush"]
     list.add_child(_dark("Boss Rush Gauntlet: %d wins, best time %s" % [int(rb.get("wins", 0)), D.fmt_time(float(rb.get("best_time", 0.0)))], 17, Color("2b2140")))
     list.add_child(_dark("Boss Blitz best: %d bosses  |  Relic Rush: start with %d relics" % [int(Save.data.get("blitz", {}).get("best", 0)), D.RELIC_RUSH_N], 17, Color("2b2140")))
+    list.add_child(_dark("Odyssey: best leg %d / %d  |  clears %d" % [int(Save.odyssey_state().get("best_leg", 0)), D.odyssey_legs(), int(Save.odyssey_state().get("clears", 0))], 17, Color("2b2140")))
     var we: Dictionary = Save.weekly_endless()
     list.add_child(_dark("Weekly Endless best (%s): %d kills" % [str(we["seed"]), int(we["best"])], 17, Color("2b2140")))
     list.add_child(_dark("Best Overdrive survival: %s" % D.fmt_time(float(Save.data["stats"].get("best_od", 0))), 17, Color("2b2140")))
@@ -2598,6 +2655,10 @@ func _build_settings() -> void:
         var jmb := Ui.button("Joystick: %s" % jm, Color("4fa3f7"), 420.0, 86.0, 26)
         jmb.pressed.connect(_toggle_joystick)
         body.add_child(jmb)
+        var jsz: String = str(Save.setting("joy_scale", "normal"))
+        var jszb := Ui.button("Joystick Size: %s" % jsz.capitalize(), Color("4fa3f7"), 420.0, 86.0, 26)
+        jszb.pressed.connect(_cycle_joy_scale)
+        body.add_child(jszb)
         var rtb := Ui.button("Replay Tutorial", Color("4fa3f7"), 420.0, 86.0, 26)
         rtb.pressed.connect(_replay_tutorial)
         body.add_child(rtb)
@@ -2867,6 +2928,14 @@ func _toggle_fullscreen() -> void:
 func _toggle_joystick() -> void:
     var cur_j: String = str(Save.setting("joystick", "dynamic"))
     Save.set_setting("joystick", "fixed" if cur_j == "dynamic" else "dynamic")
+    Audio.play("click")
+    show_screen("settings")
+
+func _cycle_joy_scale() -> void:
+    var order := ["small", "normal", "large"]
+    var cur_j: String = str(Save.setting("joy_scale", "normal"))
+    var nxt: String = order[(order.find(cur_j) + 1) % order.size()]
+    Save.set_setting("joy_scale", nxt)
     Audio.play("click")
     show_screen("settings")
 

@@ -1,7 +1,7 @@
 extends RefCounted
 ## Horde!.io - all content tables (pure data + tiny helpers).
 
-const VERSION := "0.38.0"
+const VERSION := "0.39.0"
 const NG_DIFF := 1.8
 const NG_COINS := 1.5
 static var MOD_ENEMY_MIX: Array = []
@@ -58,6 +58,11 @@ const BLITZ_DMG := 0.08
 const BLITZ_PAY := 70
 const RELIC_RUSH_N := 2
 const RELIC_RUSH_COINS := 1.25
+## Odyssey (v0.39): one checkpointed run through every biome, carrying the build leg to leg.
+const ODYSSEY_BIOMES := ["grass", "street", "sand", "snow", "lava", "marsh", "toy", "sky", "castle", "candy", "moon", "crystal"]
+const ODYSSEY_PAY := 180
+const ODYSSEY_PAY_STEP := 60
+const ODYSSEY_CLEAR_PAY := 3000
 ## Boss Rush tiers (v0.36): more bosses / harder / mutators / bigger payout. Index = ``rush_tier``.
 const RUSH_TIERS := [
     {"id": "bronze", "name": "Bronze", "diff": 2.2, "n": 8, "reward": 1000, "muts": [], "color": Color("cd7f32"),
@@ -1294,6 +1299,18 @@ static func stage_index(id: String) -> int:
         if STAGES[i]["id"] == id:
             return i
     return 0
+
+## Odyssey legs: one stage per biome (the biome's last stage, i.e. its hardest).
+static func odyssey_legs() -> int:
+    return ODYSSEY_BIOMES.size()
+
+static func odyssey_leg_stage(leg: int) -> String:
+    var bio: String = str(ODYSSEY_BIOMES[posmod(leg, ODYSSEY_BIOMES.size())])
+    var out: String = str(STAGES[0]["id"])
+    for st in STAGES:
+        if str(st.get("biome", "grass")) == bio:
+            out = str(st["id"])
+    return out
 
 # ---------------------------------------------------------------- gear
 const GEAR_ORDER := ["blaster", "reload", "sneakers", "vitamins", "lucky", "coinjar", "magnetrig", "angel"]

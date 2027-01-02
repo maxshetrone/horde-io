@@ -75,6 +75,7 @@ func defaults() -> Dictionary:
         "daily_gift": {"date": "", "streak": 0},
         "rush": {"best_time": 0.0, "wins": 0, "tiers": {}},
         "blitz": {"best": 0},
+        "odyssey": {"active": false, "leg": 0, "carry": {}, "best_leg": 0, "clears": 0, "runs": 0},
         "boards": {},
         "hero_boards": {},
         "history": [],
@@ -102,7 +103,7 @@ func defaults() -> Dictionary:
             "best_od": 0, "daily_runs": 0, "chaos_clears": 0, "training_max": 0, "mastery_max": 0, "rush_wins": 0,
             "items_owned": 0, "item_max_level": 0, "wm_max": 0, "asc_best": 0,
             "fusions": 0, "pacts_max": 0, "sandbox_runs": 0, "rumble_wins": 0, "relics_max": 0, "trinket_lv_max": 1},
-        "settings": {"music": 0.8, "sfx": 0.9, "shake": true, "damage_numbers": true, "joystick": "dynamic", "chaos": false, "fullscreen": false, "vibration": true, "pet": "", "mutators": [], "tutorial_done": false, "hints": true, "text_scale": 1.0, "recent_seeds": [], "colorblind": false, "reduce_flash": false, "auto_pick": false, "keys": {}, "left_handed": false, "low_fx": false, "speedrun": false, "ng": false, "render_scale": 1.0, "trinket_presets": [[], []]},
+        "settings": {"music": 0.8, "sfx": 0.9, "shake": true, "damage_numbers": true, "joystick": "dynamic", "chaos": false, "fullscreen": false, "vibration": true, "pet": "", "mutators": [], "tutorial_done": false, "hints": true, "text_scale": 1.0, "recent_seeds": [], "colorblind": false, "reduce_flash": false, "auto_pick": false, "keys": {}, "left_handed": false, "low_fx": false, "speedrun": false, "ng": false, "render_scale": 1.0, "trinket_presets": [[], []], "joy_scale": "normal"},
         "cheats": {"god": false, "one_hit": false, "xp_mult": 1, "gold_mult": 1, "game_speed": 1.0, "unlock_all": false},
     }
 
@@ -441,6 +442,25 @@ func weekly_event() -> Dictionary:
 func daily_modifier() -> Dictionary:
     var h := absi(hash("sn-dmod:" + today_str()))
     return D.DAILY_MODS[h % D.DAILY_MODS.size()]
+
+## Odyssey: unlocked by clearing Eclipse Core; progress + carried build live in the save (checkpoint).
+func odyssey_unlocked() -> bool:
+    return bool(data["stages"]["best"].get("eclipse_core", {}).get("cleared", false))
+
+func odyssey_state() -> Dictionary:
+    return data["odyssey"]
+
+func odyssey_start() -> void:
+    data["odyssey"]["active"] = true
+    data["odyssey"]["leg"] = 0
+    data["odyssey"]["carry"] = {}
+    touch()
+
+func odyssey_abandon() -> void:
+    data["odyssey"]["active"] = false
+    data["odyssey"]["leg"] = 0
+    data["odyssey"]["carry"] = {}
+    touch()
 
 ## Stage id whose "new stage unlocked" scene hasn't been shown yet (consumed on read).
 func take_unseen_unlock() -> String:
@@ -1751,6 +1771,8 @@ func flush_run(rs: Dictionary) -> Array:
     var mode_tag := ""
     if rs.get("rush", false):
         mode_tag = "Rush " + str(rs.get("rush_tier_name", ""))
+    elif int(rs.get("odyssey", -1)) >= 0:
+        mode_tag = "Odyssey %d" % (int(rs["odyssey"]) + 1)
     elif rs.get("blitz", false):
         mode_tag = "Blitz %d" % int(rs.get("blitz_kills", 0))
     elif rs.get("relic_rush", false):
@@ -1770,7 +1792,7 @@ func flush_run(rs: Dictionary) -> Array:
         hist.pop_back()
     var bests: Dictionary = data["stages"]["best"]
     var b: Dictionary = bests.get(sid, {"cleared": false, "best_time": 0.0})
-    if rs.get("win", false) and not rs.get("rush", false) and not pract:
+    if rs.get("win", false) and not rs.get("rush", false) and not pract and int(rs.get("odyssey", -1)) < 0:
         var t := float(rs.get("clear_time", rs.get("time", 0.0)))
         if not bool(b.get("cleared", false)) or float(b.get("best_time", 0.0)) <= 0.0 or t < float(b.get("best_time", 0.0)):
             b["best_time"] = t
@@ -1843,6 +1865,29 @@ func flush_run(rs: Dictionary) -> Array:
             rs["coins_total"] = int(rs.get("coins_total", 0)) + bl_pay
             rs["blitz_bonus"] = bl_pay
         rs["blitz_best"] = bl_best
+    if int(rs.get("odyssey", -1)) >= 0:
+        var od: Dictionary = data["odyssey"]
+        var oleg := int(rs["odyssey"])
+        od["runs"] = int(od.get("runs", 0)) + 1
+        if rs.get("win", false):
+            od["active"] = true
+            od["leg"] = oleg + 1
+            od["carry"] = rs.get("carry_out", {})
+            od["best_leg"] = maxi(int(od.get("best_leg", 0)), oleg + 1)
+            var opay: int = D.ODYSSEY_PAY + D.ODYSSEY_PAY_STEP * oleg
+            var odone: bool = oleg + 1 >= D.odyssey_legs()
+            if odone:
+                opay += D.ODYSSEY_CLEAR_PAY
+                od["clears"] = int(od.get("clears", 0)) + 1
+                od["active"] = false
+                od["leg"] = 0
+                od["carry"] = {}
+                od["best_leg"] = D.odyssey_legs()
+            add_coins(opay)
+            rs["coins_total"] = int(rs.get("coins_total", 0)) + opay
+            rs["odyssey_bonus"] = opay
+            rs["odyssey_done"] = odone
+        data["odyssey"] = od
     if rs.get("ending", false) and not pract:
         if not bool(data["ending"]):
             data["ending"] = true

@@ -4,6 +4,37 @@ All notable changes to Horde!.io are documented here.
 The version format is **v[major].[minor].[patch]** (current version lives in `scripts/data.gd` → `VERSION`,
 `project.godot` → `config/version`, and is shown on the title screen and Settings ▸ Data).
 
+## v0.39.0 - Odyssey (preview) + iPad/browser polish + ascension/Overdrive fix
+
+**Odyssey (preview)** - the v1.0 headline mode, playable early:
+
+- **12 legs, one build**: one checkpointed run through all 12 biomes (grass -> crystal, the biome's hardest
+  stage per leg). Unlocks after clearing Eclipse Core. New **Odyssey card** on Stages: START / CONTINUE with
+  "LEG n / 12 (CHECKPOINT SAVED)" + ABANDON.
+- **Carry-over**: every leg keeps your weapons (level + evolution tier), passives and relics. Cleared legs
+  pay 180 + 60/leg coins; finishing leg 12 pays a 3000-coin bonus and counts an Odyssey clear. Dying keeps
+  the checkpoint at the current leg. Legs don't mark stages cleared and don't touch stage records.
+- Records tab: "Odyssey: best leg N / 12 | clears N"; history tags legs "Odyssey N"; results show ODYSSEY
+  LEG rows + a "LEG CLEARED! +coins" / "ODYSSEY COMPLETE!" banner.
+
+**Balance fix (ascension + Overdrive scaling)**:
+
+- `base_diff` was only set for NG+ runs, so an Ascension run on any stage used `ASC_DIFF[asc]` as an
+  absolute difficulty (Asc 1 on Prism Palace set the run to x1.12!), and Overdrive after a stage clear
+  always restarted from x1.0 instead of the stage's difficulty. `base_diff` is now set for every run:
+  Ascension multiplies the stage difficulty properly and Overdrive ramps from what you just cleared.
+
+**iPad / browser polish**:
+
+- **PWA**: manifest orientation is now portrait; the Pages workflow patches the generated manifest with
+  `short_name` ("Horde!.io"), `theme_color` (#4FC3F7), `scope` and `id`.
+- **iOS standalone meta** in the web head: `apple-mobile-web-app-capable`, status bar style, title; plus a
+  **Screen Wake Lock** script (the screen stays on while you play on iPadOS / Android).
+- **Joystick Size** setting (Settings > Game): Small / Normal / Large scales the on-screen stick (base,
+  knob and throw radius).
+
+Selftest 45.1-45.13 + 46.1-46.7 (485 checks).
+
 ## v0.38.0 - Modes pack: Boss Blitz, Relic Rush, daily events + endless tiers
 
 - **Boss Blitz** (new mode card on Stages): bosses back to back with no stage to clear - every win drops a

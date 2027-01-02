@@ -133,6 +133,8 @@ func run_all() -> void:
     await _t_features31()
     await _t_features32()
     await _t_features33()
+    await _t_features34()
+    await _t_features35()
     await _t_corrupt()
     if soak:
         await _t_soak()
@@ -1622,7 +1624,7 @@ func _t_features12() -> void:
     Save.reset_progress()
     app.quit_to_title()
     await frames(2)
-    check(D.VERSION == "0.38.0" and D.HEROES.size() == 14 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 11 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 31, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22 (v0.38.0)")
+    check(D.VERSION == "0.39.0" and D.HEROES.size() == 14 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 11 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 31, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22 (v0.39.0)")
     check(D.HAZARDS.has("castle") and D.BIOME_MUSIC.has("castle") and D.BIOME_WEAPONS.has("castle") and str(D.STAGES[21]["biome"]) == "castle" and int(D.STAGES[21]["tile_row"]) == 8 and str(D.STAGES[21]["bosses"][2]) == "phantom_king", "23.2", "castle biome: hazard, music, pool, tile row 8, Phantom King final boss")
     check(Save.stage_requirement("castle_crypt") == "Sky Citadel", "23.3", "Castle Crypt requires clearing Sky Citadel")
     Save.data["stages"]["best"]["mycelium_core"] = {"cleared": true, "best_time": 100.0}
@@ -3193,6 +3195,142 @@ func _t_features33() -> void:
     app.screens.ach_tab = "awards"
     app.quit_to_title()
     await frames(2)
+    Save.reset_progress()
+
+## Log 45.x / 46.x: v0.39.0 - Odyssey (legs, carry-over, checkpoint) + iPad/browser polish + asc/overdrive fix.
+func _t_features34() -> void:
+    Save.reset_progress()
+    app.quit_to_title()
+    await frames(2)
+    check(not Save.odyssey_unlocked() and not bool(Save.odyssey_state().get("active", false)) and D.odyssey_legs() == 12, "45.1", "Odyssey locked on a fresh save (12 legs defined)")
+    Save.data["stages"]["best"]["eclipse_core"] = {"cleared": true, "best_time": 200.0}
+    var legs_ok := true
+    for li in D.odyssey_legs():
+        var lstage: Dictionary = D.stage(D.odyssey_leg_stage(li))
+        if str(lstage.get("biome", "")) != str(D.ODYSSEY_BIOMES[li]):
+            legs_ok = false
+    var last_grass := ""
+    var last_crystal := ""
+    for st in D.STAGES:
+        if str(st.get("biome", "")) == "grass":
+            last_grass = str(st["id"])
+        if str(st.get("biome", "")) == "crystal":
+            last_crystal = str(st["id"])
+    check(Save.odyssey_unlocked() and legs_ok and D.odyssey_leg_stage(0) == last_grass and D.odyssey_leg_stage(11) == last_crystal, "45.2", "clearing Eclipse Core unlocks the Odyssey; legs run through all 12 biomes (%s -> %s)" % [D.odyssey_leg_stage(0), D.odyssey_leg_stage(11)])
+    Save.odyssey_start()
+    check(bool(Save.odyssey_state()["active"]) and int(Save.odyssey_state()["leg"]) == 0, "45.3", "odyssey_start begins at leg 0")
+    var carry1 := {"starter": "gumdrop", "weapons": [["gumdrop", 5, 1], ["prism", 3, 0]], "passives": {"muscle": 3}, "relics": ["whetstone"]}
+    app.start_run({"odyssey": 0, "carry": carry1, "stage": D.odyssey_leg_stage(0), "hero": "pip", "chaos": false, "medal": 0, "asc": 0, "mutators": []})
+    await frames(6)
+    var run = app.run
+    run.hazard_t = 9999.0
+    var gw = null
+    var pw = null
+    for w in run.player.weapons:
+        if str(w["id"]) == "gumdrop":
+            gw = w
+        if str(w["id"]) == "prism":
+            pw = w
+    check(run.odyssey == 0 and gw != null and int(gw["lvl"]) == 5 and int(gw["evo"]) == 1 and pw != null and int(pw["lvl"]) == 3 and int(run.player.passives.get("muscle", 0)) == 3 and run.relics_taken.has("whetstone") and absf(run.diff - float(run.stage["diff"])) < 0.01 and run.weapon_pool.has("beacon"), "45.4", "Odyssey leg carries the build: weapons + levels + evolution, passives, relics; full weapon pool, stage diff")
+    Save.set_cheat("god", true)
+    var cpre: int = Save.coins()
+    run.cheat_action("boss")
+    await frames(3)
+    run.debug_damage_boss(run.boss_hp + 10.0)
+    await frames(3)
+    await _run_for(run, 2.6)
+    var od1: Dictionary = Save.odyssey_state()
+    check(app.overlays.state() == "results" and int(od1["leg"]) == 1 and bool(od1["active"]) and int(od1["best_leg"]) == 1 and Save.coins() >= cpre + D.ODYSSEY_PAY and str(Save.data["history"][0].get("mode", "")) == "Odyssey 1", "45.5", "clearing a leg banks +%d coins, saves the checkpoint (leg -> 1), history tagged Odyssey 1" % D.ODYSSEY_PAY)
+    check(not bool(Save.stage_best(D.odyssey_leg_stage(0)).get("cleared", false)), "45.6", "an Odyssey leg does not mark the stage cleared")
+    var carry_saved: Dictionary = od1["carry"]
+    check(carry_saved.get("weapons", []).size() >= 2 and str(carry_saved.get("starter", "")) == "gumdrop" and carry_saved.get("relics", []).has("whetstone") and int(carry_saved.get("passives", {}).get("muscle", 0)) == 3, "45.7", "checkpoint stores the carried build snapshot")
+
+    app.overlays._on_return_pressed()
+    await frames(3)
+    app.start_run({"odyssey": 1, "carry": carry_saved, "stage": D.odyssey_leg_stage(1), "hero": "pip", "chaos": false, "medal": 0, "asc": 0, "mutators": []})
+    await frames(6)
+    var run2 = app.run
+    run2.hazard_t = 9999.0
+    var pw2 = null
+    for w2 in run2.player.weapons:
+        if str(w2["id"]) == "prism":
+            pw2 = w2
+    check(run2.odyssey == 1 and pw2 != null and int(pw2["lvl"]) == 3 and run2.relics_taken.has("whetstone"), "45.8", "leg 2 loads the stored checkpoint build (prism lvl 3 + whetstone carried)")
+    run2._finish(false)
+    await frames(3)
+    var od2: Dictionary = Save.odyssey_state()
+    check(int(od2["leg"]) == 1 and bool(od2["active"]) and str(Save.data["history"][0].get("mode", "")) == "Odyssey 2", "45.9", "losing a leg keeps the checkpoint (leg stays 1, active)")
+    app.overlays._on_return_pressed()
+    await frames(3)
+    Save.data["odyssey"]["leg"] = 11
+    var cpre2: int = Save.coins()
+    app.start_run({"odyssey": 11, "carry": od2["carry"], "stage": D.odyssey_leg_stage(11), "hero": "pip", "chaos": false, "medal": 0, "asc": 0, "mutators": []})
+    await frames(6)
+    var run3 = app.run
+    run3.hazard_t = 9999.0
+    run3.cheat_action("boss")
+    await frames(3)
+    run3.debug_damage_boss(run3.boss_hp + 10.0)
+    await frames(3)
+    await _run_for(run3, 2.6)
+    var od3: Dictionary = Save.odyssey_state()
+    check(app.overlays.state() == "results" and int(od3["clears"]) == 1 and int(od3["best_leg"]) == 12 and not bool(od3["active"]) and int(od3["leg"]) == 0 and Save.coins() >= cpre2 + D.ODYSSEY_CLEAR_PAY and str(Save.data["history"][0].get("mode", "")) == "Odyssey 12", "45.10", "clearing leg 12 completes the Odyssey: clears 1, best 12, +%d bonus, back to idle" % D.ODYSSEY_CLEAR_PAY)
+    Save.set_cheat("god", false)
+    app.overlays._on_return_pressed()
+    await frames(3)
+    app.goto("stages")
+    await frames(3)
+    var stxt: String = _gather_text(app.screens.content)
+    check(stxt.contains("ODYSSEY  -  12 BIOMES, ONE BUILD"), "45.11", "Stages screen shows the Odyssey card (idle state)")
+    Save.odyssey_start()
+    Save.data["odyssey"]["leg"] = 3
+    app.goto("stages")
+    await frames(3)
+    var stxt2: String = _gather_text(app.screens.content)
+    check(stxt2.contains("ODYSSEY  -  LEG 4 / 12  (CHECKPOINT SAVED)") and stxt2.contains("CONTINUE"), "45.12", "active Odyssey shows LEG n / 12 + a CONTINUE button")
+    app.screens._abandon_odyssey()
+    await frames(3)
+    check(not bool(Save.odyssey_state()["active"]) and int(Save.odyssey_state()["leg"]) == 0, "45.13", "_abandon_odyssey clears the active checkpoint")
+    Save.reset_progress()
+
+func _t_features35() -> void:
+    Save.reset_progress()
+    app.quit_to_title()
+    await frames(2)
+    var fd: float = float(D.stage("frosty_fjord")["diff"])
+    app.start_run({"asc": 3, "no_boon": true, "stage": "frosty_fjord", "chaos": false, "medal": 0, "mutators": []})
+    await frames(6)
+    var ra = app.run
+    check(absf(ra.diff - fd * float(D.ASC_DIFF[3])) < 0.01 and absf(ra.base_diff - fd) < 0.01, "46.1", "ascension now multiplies the stage difficulty (x%.2f * x%.2f = x%.2f)" % [fd, float(D.ASC_DIFF[3]), ra.diff])
+    app.quit_to_title()
+    await frames(2)
+    Save.reset_progress()
+    app.start_run({"no_boon": true, "stage": "frosty_fjord", "chaos": false, "medal": 0, "mutators": []})
+    await frames(6)
+    var rb = app.run
+    rb.hazard_t = 9999.0
+    rb.boss_kill_targets = [9999990, 9999990, 9999990]
+    rb._start_overdrive()
+    await frames(2)
+    check(absf(rb.base_diff - fd) < 0.01 and absf(rb.diff - fd) < 0.1, "46.2", "Overdrive ramps from the cleared stage's difficulty (base x%.2f, diff x%.2f)" % [rb.base_diff, rb.diff])
+    app.quit_to_title()
+    await frames(2)
+    Save.reset_progress()
+    check(Save.defaults().has("odyssey") and Save.defaults()["settings"].has("joy_scale") and str(Save.setting("joy_scale", "normal")) == "normal", "46.3", "new save defaults: odyssey block + joy_scale setting")
+    Save.set_setting("joy_scale", "large")
+    app.start_run({"no_boon": true, "stage": "clover_park", "mutators": [], "asc": 0, "medal": 0})
+    await frames(4)
+    var rj = app.run
+    check(rj.hud._js > 1.1 and rj.hud.joy_base.size.x > 200.0 and rj.hud.joy_knob.size.x > 85.0, "46.4", "Joystick Size Large scales the HUD stick (base %.0fpx, knob %.0fpx)" % [rj.hud.joy_base.size.x, rj.hud.joy_knob.size.x])
+    app.quit_to_title()
+    await frames(2)
+    app.screens._cycle_joy_scale()
+    check(str(Save.setting("joy_scale", "normal")) == "small", "46.5", "joystick size cycles large -> small")
+    Save.set_setting("joy_scale", "normal")
+    var ep: String = FileAccess.get_file_as_string("res://export_presets.cfg")
+    check(ep.contains("progressive_web_app/orientation=1") and ep.contains("apple-mobile-web-app-capable") and ep.contains("wakeLock"), "46.6", "web export: PWA portrait orientation + iOS standalone meta + wake-lock script")
+    var dp: String = FileAccess.get_file_as_string("res://.github/workflows/deploy-pages.yml")
+    check(dp.contains("Patch PWA manifest") and dp.contains("short_name"), "46.7", "Pages workflow patches the generated manifest (short_name / theme_color / scope)")
     Save.reset_progress()
 
 func _t_corrupt() -> void:
