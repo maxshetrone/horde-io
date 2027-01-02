@@ -471,7 +471,7 @@ func begin(stage_data: Dictionary, hero_data: Dictionary, opts: Dictionary = {})
 	speed_mode = bool(opts.get("speed", false))
 	speedrun = bool(Save.setting("speedrun", false)) or speed_mode
 	boss_splits = []
-	relic_rerolls = 1
+	relic_rerolls = 1 + int(Save.talent_sum("relic_rerolls"))
 	synergies_done = []
 	blitz_i = 0
 	blitz_n = 0
@@ -533,9 +533,12 @@ func begin(stage_data: Dictionary, hero_data: Dictionary, opts: Dictionary = {})
 		paused = true
 	if blitz:
 		boss_delay = 1.2
+	var rr_n: int = int(Save.talent_sum("start_relics"))
 	if relic_rush:
+		rr_n += D.RELIC_RUSH_N
+	if rr_n > 0:
 		var rr_pool := D.RELIC_ORDER.duplicate()
-		for rr_k in D.RELIC_RUSH_N:
+		for rr_k in rr_n:
 			if rr_pool.is_empty():
 				break
 			var rr_i: int = rng.randi_range(0, rr_pool.size() - 1)
@@ -3257,7 +3260,7 @@ func _open_relic_pick() -> void:
 		var rd: Dictionary = D.RELICS[rid]
 		opts.append({"title": str(rd["name"]), "desc": str(rd["desc"]), "icon": str(rd["icon"]), "color": Color("ffd23f"), "label": "TAKE"})
 	var gt := -1
-	if rng.randf() < 0.30:
+	if rng.randf() < 0.30 + Save.talent_sum("greater"):
 		gt = rng.randi_range(0, ids.size() - 1)
 		var gd: Dictionary = D.RELICS[str(ids[gt])]
 		opts[gt] = {"title": "GREATER " + str(gd["name"]), "desc": "DOUBLE effect - " + str(gd["desc"]), "icon": str(gd["icon"]), "color": Color("ffb03c"), "label": "TAKE"}
@@ -3274,28 +3277,29 @@ func _apply_relic(rid: String, mult: float = 1.0) -> void:
 	var rd: Dictionary = D.RELICS[rid]
 	relics_taken.append(rid)
 	relic_rev += 1
+	var rp := 1.0 + Save.talent_sum("relic_power")
 	if rd.has("dmg"):
-		boon_dmg *= 1.0 + (float(rd["dmg"]) - 1.0) * mult
+		boon_dmg *= 1.0 + (float(rd["dmg"]) - 1.0) * mult * rp
 	if rd.has("spd"):
-		boon_spd *= 1.0 + (float(rd["spd"]) - 1.0) * mult
+		boon_spd *= 1.0 + (float(rd["spd"]) - 1.0) * mult * rp
 	if rd.has("pickup"):
-		boon_pickup *= 1.0 + (float(rd["pickup"]) - 1.0) * mult
+		boon_pickup *= 1.0 + (float(rd["pickup"]) - 1.0) * mult * rp
 	if rd.has("coin"):
-		coin_boost *= 1.0 + (float(rd["coin"]) - 1.0) * mult
+		coin_boost *= 1.0 + (float(rd["coin"]) - 1.0) * mult * rp
 	if rd.has("xp"):
-		xp_boost *= 1.0 + (float(rd["xp"]) - 1.0) * mult
+		xp_boost *= 1.0 + (float(rd["xp"]) - 1.0) * mult * rp
 	if rd.has("armor"):
-		relic_armor += float(rd["armor"]) * mult
+		relic_armor += float(rd["armor"]) * mult * rp
 	if rd.has("regen"):
-		relic_regen += float(rd["regen"]) * mult
+		relic_regen += float(rd["regen"]) * mult * rp
 	if rd.has("crit"):
-		relic_crit += float(rd["crit"]) * mult
+		relic_crit += float(rd["crit"]) * mult * rp
 	if rd.has("leech"):
-		relic_leech += float(rd["leech"]) * mult
+		relic_leech += float(rd["leech"]) * mult * rp
 	if rd.has("reroll"):
-		player.rerolls = int(player.rerolls) + int(round(float(rd["reroll"]) * mult))
+		player.rerolls = int(player.rerolls) + int(round(float(rd["reroll"]) * mult * rp))
 	if rd.has("aspd"):
-		relic_aspd *= 1.0 + (float(rd["aspd"]) - 1.0) * mult
+		relic_aspd *= 1.0 + (float(rd["aspd"]) - 1.0) * mult * rp
 	player.recompute()
 	announce(("GREATER RELIC: " if mult > 1.0 else "RELIC: ") + str(rd["name"]).to_upper() + "!", Color("ffb03c") if mult > 1.0 else Color("ffd23f"))
 	Audio.play("purchase", -2.0)

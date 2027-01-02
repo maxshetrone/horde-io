@@ -26,7 +26,7 @@ every sprite is hand-authored SVG and every sound is synthesized at runtime.
 | ![Title screen](docs/screenshots/title.png) | ![Early gameplay](docs/screenshots/gameplay.png) | ![Choose a boon](docs/screenshots/boon.png) |
 | ![Boss incoming](docs/screenshots/boss.png) | ![Overdrive](docs/screenshots/overdrive.png) | ![Stage clear results](docs/screenshots/results.png) |
 | ![Heroes screen](docs/screenshots/heroes.png) | ![Stages screen](docs/screenshots/stages.png) | ![Crystal Caverns](docs/screenshots/crystal.png) |
-| ![Compendium](docs/screenshots/compendium.png) | ![Modes folder](docs/screenshots/modes.png) | |
+| ![Compendium](docs/screenshots/compendium.png) | ![Modes folder](docs/screenshots/modes.png) | ![Talents](docs/screenshots/talents.png) |
 
 ## About the game
 
@@ -72,12 +72,13 @@ With the offline cheats panel (~) you can see the ending in about an hour.
   events, Weekly Endless, Boss Rush Gauntlet (Bronze/Silver/Gold tiers), Boss Practice, Hero Trials,
   **SANDBOX** custom runs, **CHAOS LOADOUT** (random evolved starter + mutators), shareable run seeds and
   **local leaderboards** (Awards ▸ Records). Mutators unlock after Brick Boulevard.
-- **Meta progression:** coins, permanent gear upgrades, hero training, **Rebirth** + Sanctum perks,
+- **Meta progression:** coins, permanent gear upgrades, hero training, **Rebirth** + Sanctum perks, the
+  **Sugarpocalypse Talent Tree** (16 nodes, 4 branches, RESPEC, permanent across Rebirth),
   **42 items** across 6 slots (merge, awaken to ★★★, reforge, scrap) with **6 named item sets** that add
   real procs at 4 pieces, **11 trinkets** (10 from chests/achievements + the ending Crown; duplicates upgrade
   them to Lv 3), **8 companion pets with level-scaling abilities**, chests + a
   daily traveling merchant, a **daily gift** on the title screen, **lifetime-kill milestone chests**
-  (every 500 kills), daily missions, weekly contracts and **65 achievements** with a Compendium, stats and
+  (every 500 kills), daily missions, weekly contracts and **72 achievements** with a Compendium, stats and
   records tabs.
 - **Run variety:** start-of-run boons, optional mutators, weapon charms, evolution augments and cut-ins,
   **in-run bounties** (2 random mini-objectives per run paying bonus coins), **4 blood pacts**
@@ -87,6 +88,9 @@ With the offline cheats panel (~) you can see the ending in about an hour.
   mode**, **low-effects mode**, **key rebinding** (Settings ▸ Keys), text scaling, colorblind palette,
   reduce-flashing mode, hint toggle, fullscreen (F11 on desktop, FULLSCREEN button in the browser build), auto-pause on focus loss
   and clipboard **save export/import** (Settings ▸ Data).
+- **New in v0.40:** **Sugarpocalypse Talent Tree** — 16 permanent nodes across MIGHT / FORTUNE / RELICS /
+  SPIRIT bought with Rebirth tokens, with RESPEC; plus the **Odyssey camp** (a 3-gift intermission between
+  legs: Field Repairs, Relic Satchel or War Chest).
 - **New in v0.39:** **Odyssey (preview)** — a checkpointed run through all 12 biomes: every leg keeps your
   weapons, passives and relics; coin payouts per leg + a 3,000-coin clear bonus; unlock after Eclipse Core.
   Plus a balance fix (Ascension now multiplies stage difficulty, Overdrive ramps from the cleared stage),

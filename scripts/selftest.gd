@@ -137,6 +137,8 @@ func run_all() -> void:
     await _t_features35()
     await _t_features36()
     await _t_features37()
+    await _t_features38()
+    await _t_features39()
     await _t_corrupt()
     if soak:
         await _t_soak()
@@ -357,6 +359,9 @@ func _t_menus() -> void:
     app.screens._set_upg_tab("sanctum")
     await frames(2)
     await shot("sanctum")
+    app.screens._set_upg_tab("talents")
+    await frames(2)
+    await shot("talents")
     app.screens._set_upg_tab("gear")
     await frames(1)
     app.goto("chests")
@@ -1626,7 +1631,7 @@ func _t_features12() -> void:
     Save.reset_progress()
     app.quit_to_title()
     await frames(2)
-    check(D.VERSION == "0.39.3" and D.HEROES.size() == 14 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 11 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 31, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22 (v0.39.3)")
+    check(D.VERSION == "0.40.0" and D.HEROES.size() == 14 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 11 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 31, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22 (v0.40.0)")
     check(D.HAZARDS.has("castle") and D.BIOME_MUSIC.has("castle") and D.BIOME_WEAPONS.has("castle") and str(D.STAGES[21]["biome"]) == "castle" and int(D.STAGES[21]["tile_row"]) == 8 and str(D.STAGES[21]["bosses"][2]) == "phantom_king", "23.2", "castle biome: hazard, music, pool, tile row 8, Phantom King final boss")
     check(Save.stage_requirement("castle_crypt") == "Sky Citadel", "23.3", "Castle Crypt requires clearing Sky Citadel")
     Save.data["stages"]["best"]["mycelium_core"] = {"cleared": true, "best_time": 100.0}
@@ -3430,6 +3435,126 @@ func _t_features37() -> void:
     app.quit_to_title()
     await frames(2)
     Save.reset_progress()
+
+## Log 49.x / 50.x: v0.40.0 - Sugarpocalypse Talent Tree + Odyssey camp.
+func _t_features38() -> void:
+    Save.reset_progress()
+    app.quit_to_title()
+    await frames(2)
+    var ok_t := D.TALENT_ORDER.size() == 16 and D.TALENT_BRANCHES.size() == 4
+    var cost_sum := 0
+    for tid in D.TALENT_ORDER:
+        if not D.TALENTS.has(tid):
+            ok_t = false
+            continue
+        var t: Dictionary = D.TALENTS[tid]
+        cost_sum += int(t["cost"])
+        var req: String = str(t.get("req", ""))
+        if req != "" and (not D.TALENTS.has(req) or str(D.TALENTS[req]["branch"]) != str(t["branch"])):
+            ok_t = false
+    check(ok_t and cost_sum == 25 and Save.defaults().has("talents") and Save.data.get("talents", []) == [], "49.1", "talent tree data: 16 talents in 4 branches, chains valid, 25 tokens total, save default []")
+    Save.data["rebirth"]["tokens"] = 5
+    var b_noreq: bool = Save.buy_talent("t_might2")
+    var b1: bool = Save.buy_talent("t_might1")
+    var b_dup: bool = Save.buy_talent("t_might1")
+    check(not b_noreq and b1 and not b_dup and Save.has_talent("t_might1") and Save.rebirth_tokens() == 4, "49.2", "buy_talent: needs the previous tier, spends 1 token, no double-buy")
+    var b2: bool = Save.buy_talent("t_might2")
+    var b3: bool = Save.buy_talent("t_might3")
+    var b4: bool = Save.buy_talent("t_might4")
+    check(b2 and b3 and not b4 and Save.rebirth_tokens() == 1 and Save.has_talent("t_might3") and not Save.has_talent("t_might4"), "49.3", "talent chain: unlocks in order, denied when tokens run out (1 left)")
+    var back: int = Save.respec_talents()
+    check(back == 4 and Save.talent_count() == 0 and Save.rebirth_tokens() == 5, "49.4", "respec refunds every spent token (%d) and clears the tree" % back)
+    Save.data["rebirth"]["tokens"] = 30
+    Save.buy_talent("t_might1")
+    Save.buy_talent("t_spirit1")
+    app.start_run({"no_boon": true, "stage": "clover_park", "chaos": false, "medal": 0, "mutators": [], "asc": 0})
+    await frames(4)
+    var r1 = app.run
+    r1.hazard_t = 9999.0
+    var d1: float = float(r1.player.dmg_mult)
+    var rr_t: int = int(r1.player.rerolls)
+    app.quit_to_title()
+    await frames(2)
+    Save.respec_talents()
+    app.start_run({"no_boon": true, "stage": "clover_park", "chaos": false, "medal": 0, "mutators": [], "asc": 0})
+    await frames(4)
+    var r2 = app.run
+    r2.hazard_t = 9999.0
+    var d2: float = float(r2.player.dmg_mult)
+    check(absf(d1 / d2 - 1.05) < 0.002 and rr_t == int(r2.player.rerolls) + 1, "49.5", "talents apply in runs: Sharpened Fangs +5%% damage, Second Wind +1 reroll (ratio %.3f)" % (d1 / d2))
+    app.quit_to_title()
+    await frames(2)
+    Save.buy_talent("t_might1")
+    Save.buy_talent("t_might2")
+    Save.buy_talent("t_relic1")
+    Save.buy_talent("t_relic2")
+    app.start_run({"no_boon": true, "stage": "clover_park", "chaos": false, "medal": 0, "mutators": [], "asc": 0})
+    await frames(4)
+    var r3 = app.run
+    r3.hazard_t = 9999.0
+    var sw3 = null
+    for w in r3.player.weapons:
+        if str(w["id"]) == str(r3.player.start_weapon):
+            sw3 = w
+    check(sw3 != null and int(sw3["lvl"]) == 2 and r3.relics_taken.size() == 1 and r3.relic_rerolls == 2, "49.6", "Fresh Start = starter lv 2; Lucky Charm = 1 starting relic; Second Opinion = 2 relic rerolls")
+    app.quit_to_title()
+    await frames(2)
+    Save.buy_talent("t_relic3")
+    Save.buy_talent("t_relic4")
+    check(absf(Save.talent_sum("greater") - 0.15) < 0.001 and absf(Save.talent_sum("relic_power") - 0.20) < 0.001, "49.7", "Greater Fortune (+15%%) and Relic Mastery (+20%%) register in talent_sum")
+    app.start_run({"no_boon": true, "stage": "clover_park", "chaos": false, "medal": 0, "mutators": [], "asc": 0})
+    await frames(4)
+    var r4 = app.run
+    r4.hazard_t = 9999.0
+    r4.relics_taken.clear()
+    r4.boon_dmg = 1.0
+    r4._apply_relic("whetstone", 1.0)
+    check(absf(r4.boon_dmg - 1.12) < 0.001, "49.8", "Relic Mastery: Whetstone +10%% becomes +12%% (boon_dmg %.3f)" % r4.boon_dmg)
+    app.quit_to_title()
+    await frames(2)
+    Save.data["stages"]["best"]["inferno_peak"] = {"cleared": true, "best_time": 100.0}
+    var tk0: int = Save.rebirth_tokens()
+    var rbk: bool = Save.do_rebirth()
+    check(rbk and Save.has_talent("t_might1") and Save.has_talent("t_relic4") and Save.rebirth_tokens() == tk0 + 1 and Save.rebirth_level() == 1, "49.9", "talents survive Rebirth (kept across the reset, +1 token for rebirthing)")
+    Save.data["rebirth"]["tokens"] = 3
+    app.screens.upg_tab = "talents"
+    app.goto("upgrades")
+    await frames(3)
+    var tt: String = _gather_text(app.screens.content)
+    check(app.screens.cur == "upgrades" and tt.contains("SUGARPOCALYPSE TALENT TREE") and tt.contains("MIGHT") and tt.contains("FORTUNE") and tt.contains("RELICS") and tt.contains("SPIRIT") and tt.contains("RESPEC") and tt.contains("Sharpened Fangs") and tt.contains("Talents"), "49.10", "Upgrades > Talents tab builds: tree header, 4 branches, nodes + RESPEC + the 6th tab")
+    app.screens.upg_tab = "gear"
+    Save.reset_progress()
+    app.quit_to_title()
+    await frames(2)
+
+func _t_features39() -> void:
+    Save.reset_progress()
+    app.quit_to_title()
+    await frames(2)
+    Save.data["odyssey"] = {"active": true, "leg": 1, "carry": {"starter": "gumdrop", "weapons": [["gumdrop", 2, 0], ["prism", 4, 1]], "passives": {}, "relics": ["whetstone"]}, "best_leg": 1, "clears": 0, "runs": 1}
+    var opts: Array = Save.odyssey_camp_opts(1)
+    check(opts.size() == 3 and str(opts[0]["id"]) == "repair" and str(opts[1]["id"]) == "relic" and str(opts[2]["id"]) == "coins" and str(opts[0]["desc"]).contains("Gumdrop") and str(opts[0]["desc"]).contains("Lv 2 -> Lv 3"), "50.1", "Odyssey camp offers 3 gifts (repair targets the lowest weapon: %s)" % str(opts[0]["desc"]))
+    var m1: String = Save.odyssey_camp_apply("repair", 1)
+    var cw: Array = Save.odyssey_state()["carry"]["weapons"]
+    check(int(cw[0][1]) == 3 and m1.contains("Lv 3") and int(cw[1][1]) == 4, "50.2", "Field Repairs: lowest carried weapon +1 level (%s)" % m1)
+    var m2: String = Save.odyssey_camp_apply("relic", 1)
+    var cr: Array = Save.odyssey_state()["carry"]["relics"]
+    check(cr.size() == 2 and cr.has("whetstone") and str(cr[1]) != "whetstone" and D.RELICS.has(str(cr[1])) and m2.contains("Relic gained"), "50.3", "Relic Satchel: adds a new relic to the carried build (%s)" % m2)
+    var cc0: int = Save.coins()
+    var m3: String = Save.odyssey_camp_apply("coins", 1)
+    check(Save.coins() == cc0 + 150 + 60 * 1 and m3 == "+210 coins", "50.4", "War Chest pays 150 + 60/leg coins (%s)" % m3)
+    app._camp_stats = {"odyssey": 1, "win": true}
+    app.quit_to_title()
+    await frames(3)
+    var ctxt: String = _gather_text(app.overlays.pick_box) if app.overlays.pick_box != null else ""
+    var camp_on: bool = app.overlays.state() == "pick" and ctxt.contains("ODYSSEY CAMP") and ctxt.contains("War Chest")
+    var cc1: int = Save.coins()
+    app.overlays._on_pick2_pressed(2)
+    await frames(2)
+    check(camp_on and app.overlays.state() == "" and Save.coins() == cc1 + 150 + 60 * 1 and app.screens.cur == "title", "50.5", "dismissing an Odyssey leg-win result shows the ODYSSEY CAMP pick; War Chest pays out and closes it")
+    Save.reset_progress()
+    app.quit_to_title()
+    await frames(2)
 
 func _t_corrupt() -> void:
     Save.reset_progress()

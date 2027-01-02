@@ -4,6 +4,10 @@ Planned batches for the game, newest first. Shipped versions are logged in `CHAN
 
 ## Shipped
 
+- **v0.40.0** - Sugarpocalypse Talent Tree (16 nodes, 4 branches, Rebirth-token costs, permanent across
+  Rebirth, RESPEC; effects wired into recompute/setup/relics/pets) + Odyssey camp (3-gift intermission pick
+  after each cleared leg: Field Repairs / Relic Satchel / War Chest); selftest 49.1-49.10 / 50.1-50.5
+  (510 checks); docs/screenshots/talents.png added.
 - **v0.39.3** - fix: pressing ROLL on the boss relic pick froze the run (main._on_pick_result hid the fresh
   pick box opened by the reroll; also fixed for queued picks); selftest 48.1-48.5 (495 checks).
 - **v0.39.2** - Stages screen redesign: 2-column stage grid grouped by biome, DAILY button pinned top-right
@@ -63,21 +67,40 @@ Planned batches for the game, newest first. Shipped versions are logged in `CHAN
   Sugarpocalypse Crown, reset career/all, performance patch (HiDPI off, coalesced saves, adaptive FX),
   faster progression (coin income x2.5, ~20-25h to finish), 4th item star.
 
-## Idea pool for the next batch (v0.40.0)
+## v1.0.0 - what is left (v0.40.0 shipped the big features)
 
-- **Sugarpocalypse Talent Tree groundwork**: token currency + a first pass of the tree itself (rebirth
-  tokens / crowns spent on nodes for weapons, relics, pets, economy; respec).
-- **Odyssey polish**: intermission camp between legs (spend coins on a boon/upgrade/heal), a unique Odyssey
-  reward (trinket/title), achievements, balance tuning of the leg ramp + payouts.
-- **Feature freeze**: bug bash, save-migration + profile/share-code compatibility checks, docs.
+The feature freeze is here: v0.40.0 was the last minor. Remaining for 1.0.0:
 
-## Run-up plan to v1.0.0 (hold 1.0 until roughly v0.40-0.42)
+- **Localization**: CSV string tables + `tr()` pass over all UI strings, language picker in Settings > Game
+  (EN + one more language to start), locale-aware time/number formatting; ids stay stable for saves/mods.
+- **Finale content**: "Sugarpocalypse Rush" - the final boss rush (every boss, awakened modifiers), an
+  ending recap scene, updated credits.
+- **Story-lite**: optional chapter intro card on first visit to each biome (scenes only, no campaign).
+- **Music box**: let players pick any generated loop freely (menu/run/boss/overdrive).
+- **Small polish**: more talent nodes / Odyssey rewards (unique trinket or title), balance touch-ups, bug
+  bash, save-migration + profile/share-code compatibility checks.
+- **Packaging**: 1.0 metadata, refreshed README/screenshots/press blurb, "what's new in 1.0" release notes,
+  save-compatibility guarantee with a migration selftest, final tutorial polish.
+- **Final QA**: full selftest + windowed shots + `--bench` numbers recorded, changelog rollup, bug bash.
+
+## v1.0.0 scope (LOCKED - all major features shipped by v0.40.0)
+
+Picked by the player: **Odyssey mode** (preview v0.39, camp v0.40) + **Sugarpocalypse Talent Tree** (v0.40)
++ Localization + Finale + Story-lite + Music box + Packaging + Final QA. Local co-op and the branching
+adventure map stay parked for after 1.0.
+
+- **Odyssey mode** - SHIPPED: 12 checkpointed legs + carry-over (v0.39), camp intermission gifts (v0.40).
+  1.0 polish: a unique reward (trinket/title), achievements, leg-ramp tuning.
+- **Sugarpocalypse Talent Tree** - SHIPPED (v0.40): 16 nodes / 4 branches / respec / permanent.
+- Everything else in the list above is the 1.0.0 batch itself.
+
+## Run-up plan to v1.0.0 (COMPLETE)
 
 - ~~**v0.37**: content pack #2 + QoL pack~~ (shipped).
 - ~~**v0.38**: modes pack (Boss Blitz, Relic Rush, daily events, endless tiers)~~ (shipped).
 - ~~**v0.39**: iPad/browser polish + balance fix + Odyssey (preview: legs, carry-over, checkpoint)~~ (shipped).
-- **v0.40**: Sugarpocalypse Talent Tree (build it) + Odyssey camp intermission + feature freeze checks.
-- **v1.0.0**: Talent Tree polish + Odyssey camp/rewards + localization + finale + music box + packaging.
+- ~~**v0.40**: Sugarpocalypse Talent Tree + Odyssey camp intermission~~ (shipped).
+- **v1.0.0**: localization + finale + story-lite + music box + packaging + final QA.
 
 ## v1.0.0 scope (LOCKED)
 

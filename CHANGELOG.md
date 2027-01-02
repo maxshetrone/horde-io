@@ -4,6 +4,37 @@ All notable changes to Horde!.io are documented here.
 The version format is **v[major].[minor].[patch]** (current version lives in `scripts/data.gd` → `VERSION`,
 `project.godot` → `config/version`, and is shown on the title screen and Settings ▸ Data).
 
+## v0.40.0 - Sugarpocalypse Talent Tree + Odyssey camp (the last stop before 1.0)
+
+**Sugarpocalypse Talent Tree** (new **Talents** tab in Upgrades, 6 tabs now):
+
+- **16 nodes in 4 branches** (4 tiers each; a node needs the tier above it):
+  - **MIGHT** (weapons & damage): Sharpened Fangs (+5% dmg, 1) -> Fresh Start (starter weapon starts at
+    Lv 2, 1) -> Quick Hands (+6% attack speed, 2) -> Slayer's Oath (+10% dmg, 2).
+  - **FORTUNE** (coins & XP): Lucky Coin (+8% coins, 1) -> Scholar's Note (+8% XP, 1) -> Merchant's Eye
+    (+10% coins, 2) -> King's Ransom (+15% coins, +5% XP, 2).
+  - **RELICS** (relic luck): Lucky Charm (start every run with 1 random relic, 2) -> Second Opinion (+1
+    relic reroll, 1) -> Greater Fortune (+15% greater-relic chance, 2) -> Relic Mastery (relics 20%
+    stronger, 2).
+  - **SPIRIT** (heroes & pets): Second Wind (+1 level-up reroll, 1) -> Thick Hide (+10% max HP, 1) ->
+    Fleet Feet (+6% speed, +10% pickup, 2) -> Best Friend (pet counts 1 level higher, 2).
+- Costs **Rebirth tokens** (same pool as the Sanctum: 1 per Rebirth, 1 per Daily Gauntlet win, Compendium
+  rewards); 25 tokens to own everything. **Talents are permanent - they survive Rebirth.**
+- **RESPEC** button refunds every spent token (two-tap confirm).
+- Effects are wired into the live game: damage / HP / attack speed / move speed / pickup / XP / coins in
+  `player.recompute()`, +rerolls in `player.setup()`, starter Lv 2, starting relics (stacks with Relic
+  Rush), +relic rerolls, greater-relic chance, relic power (`_apply_relic` scales every relic effect) and
+  pet level.
+
+**Odyssey camp** (intermission between legs):
+
+- After a leg win, dismissing the results screen opens the **ODYSSEY CAMP** pick: choose 1 of 3 gifts -
+  **Field Repairs** (+1 level on your lowest carried weapon; coins if all are Lv 5), **Relic Satchel** (a
+  new relic for the rest of the Odyssey, deterministic per leg) or **War Chest** (150 + 60/leg coins).
+  The gift is applied to the carried build / bank and the Odyssey continues from the saved checkpoint.
+
+Selftest 49.1-49.10 + 50.1-50.5 (510 checks). New screenshot: docs/screenshots/talents.png.
+
 ## v0.39.3 - Fix: pressing ROLL on the boss relic pick froze the game
 
 - **Root cause**: the boss relic pick's ROLL option calls `run.resolve_pick(idx)` -> `_open_relic_pick()`

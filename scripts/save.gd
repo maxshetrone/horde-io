@@ -86,6 +86,7 @@ func defaults() -> Dictionary:
         "weapon_kills": {},
         "weapon_wins": {},
         "quests": [],
+        "talents": [],
         "trinket_lv": {},
         "ending": false,
         "title": "",
@@ -462,6 +463,80 @@ func odyssey_abandon() -> void:
     data["odyssey"]["carry"] = {}
     touch()
 
+## Odyssey camp (v0.40): after each leg the caravan offers 3 gifts - pick one.
+func odyssey_camp_opts(leg: int) -> Array:
+    var carry: Dictionary = data["odyssey"].get("carry", {})
+    var out := []
+    var ws: Array = carry.get("weapons", [])
+    var low_i := -1
+    var low_l := 99
+    for i in ws.size():
+        var e: Array = ws[i]
+        if e.size() >= 2 and int(e[1]) < 5 and int(e[1]) < low_l:
+            low_l = int(e[1])
+            low_i = i
+    if low_i >= 0 and D.WEAPONS.has(str(ws[low_i][0])):
+        out.append({"id": "repair", "title": "Field Repairs", "desc": "%s: Lv %d -> Lv %d" % [str(D.WEAPONS[str(ws[low_i][0])]["name"]), low_l, low_l + 1], "icon": "w_spire", "color": Color("ff9f43"), "label": "TAKE"})
+    else:
+        out.append({"id": "repair", "title": "Spoils of War", "desc": "+%d coins" % (120 + 40 * leg), "icon": "p_purse", "color": Color("ff9f43"), "label": "TAKE"})
+    var owned: Array = carry.get("relics", [])
+    var pool := []
+    for rid in D.RELIC_ORDER:
+        if not owned.has(rid):
+            pool.append(rid)
+    if pool.is_empty():
+        out.append({"id": "relic", "title": "Spare Satchel", "desc": "+150 coins", "icon": "p_purse", "color": Color("9b5de5"), "label": "TAKE"})
+    else:
+        var rid0: String = str(pool[absi(hash("camp:%d:%s" % [leg, str(owned)])) % pool.size()])
+        out.append({"id": "relic", "title": "Relic Satchel", "desc": "Take %s for the rest of the Odyssey" % str(D.RELICS[rid0]["name"]), "icon": str(D.RELICS[rid0]["icon"]), "color": Color("9b5de5"), "label": "TAKE"})
+    out.append({"id": "coins", "title": "War Chest", "desc": "+%d coins" % (150 + 60 * leg), "icon": "p_purse", "color": Color("ffd23f"), "label": "TAKE"})
+    return out
+
+func odyssey_camp_apply(id: String, leg: int) -> String:
+    var od: Dictionary = data["odyssey"]
+    if typeof(od.get("carry", null)) != TYPE_DICTIONARY:
+        od["carry"] = {}
+    var carry: Dictionary = od["carry"]
+    var msg := ""
+    if id == "repair":
+        var ws: Array = carry.get("weapons", [])
+        var low_i := -1
+        var low_l := 99
+        for i in ws.size():
+            var e: Array = ws[i]
+            if e.size() >= 2 and int(e[1]) < 5 and int(e[1]) < low_l:
+                low_l = int(e[1])
+                low_i = i
+        if low_i >= 0:
+            ws[low_i][1] = low_l + 1
+            carry["weapons"] = ws
+            msg = "%s upgraded to Lv %d" % [str(D.WEAPONS[str(ws[low_i][0])]["name"]), low_l + 1]
+        else:
+            var c1: int = 120 + 40 * leg
+            add_coins(c1)
+            msg = "+%d coins" % c1
+    elif id == "relic":
+        var owned: Array = carry.get("relics", [])
+        var pool := []
+        for rid in D.RELIC_ORDER:
+            if not owned.has(rid):
+                pool.append(rid)
+        if pool.is_empty():
+            add_coins(150)
+            msg = "+150 coins"
+        else:
+            var rid1: String = str(pool[absi(hash("camp:%d:%s" % [leg, str(owned)])) % pool.size()])
+            owned.append(rid1)
+            carry["relics"] = owned
+            msg = "Relic gained: %s" % str(D.RELICS[rid1]["name"])
+    elif id == "coins":
+        var c3: int = 150 + 60 * leg
+        add_coins(c3)
+        msg = "+%d coins" % c3
+    od["carry"] = carry
+    touch()
+    return msg
+
 ## Stage id whose "new stage unlocked" scene hasn't been shown yet (consumed on read).
 func take_unseen_unlock() -> String:
     var u := str(data["stages"].get("unseen_unlock", ""))
@@ -658,12 +733,14 @@ func do_rebirth() -> bool:
     var tokens := int(old_rb.get("tokens", 0)) + 1
     var perks: Dictionary = old_rb.get("perks", {}).duplicate()
     var keep_settings: Dictionary = data["settings"].duplicate()
+    var keep_talents: Array = data.get("talents", []).duplicate()
     var keep_trinkets = null
     if perks.has("vault"):
         keep_trinkets = data["trinkets"].duplicate(true)
     data = defaults()
     data["settings"] = keep_settings
     data["rebirth"] = {"level": lvl, "tokens": tokens, "perks": perks}
+    data["talents"] = keep_talents
     if keep_trinkets != null:
         data["trinkets"] = keep_trinkets
     ensure_daily()
@@ -688,6 +765,50 @@ func buy_sanctum(id: String) -> bool:
     data["rebirth"]["perks"][id] = true
     touch()
     return true
+
+# ------------------------------------------------------------ sugarpocalypse talent tree (v0.40)
+func has_talent(id: String) -> bool:
+    return data.get("talents", []).has(id)
+
+func talent_count() -> int:
+    return data.get("talents", []).size()
+
+## Sum of one effect key over every owned talent (e.g. "dmg" -> 0.15 for +15%).
+func talent_sum(key: String) -> float:
+    var total := 0.0
+    for tid in data.get("talents", []):
+        if D.TALENTS.has(str(tid)):
+            total += float(D.TALENTS[str(tid)].get(key, 0.0))
+    return total
+
+func talent_req_ok(id: String) -> bool:
+    var t: Dictionary = D.TALENTS.get(id, {})
+    var req: String = str(t.get("req", ""))
+    return req == "" or has_talent(req)
+
+func buy_talent(id: String) -> bool:
+    if not D.TALENTS.has(id) or has_talent(id) or not talent_req_ok(id):
+        return false
+    var cost: int = int(D.TALENTS[id]["cost"])
+    if rebirth_tokens() < cost:
+        return false
+    data["rebirth"]["tokens"] = rebirth_tokens() - cost
+    if not data.has("talents"):
+        data["talents"] = []
+    data["talents"].append(id)
+    touch()
+    return true
+
+## Refund every spent talent token and clear the tree. Returns the refunded amount.
+func respec_talents() -> int:
+    var back := 0
+    for tid in data.get("talents", []):
+        if D.TALENTS.has(str(tid)):
+            back += int(D.TALENTS[str(tid)]["cost"])
+    data["talents"] = []
+    data["rebirth"]["tokens"] = rebirth_tokens() + back
+    touch()
+    return back
 
 func medal_pick(id: String) -> int:
     return int(data["stages"].get("medal_pick", {}).get(id, 0))
@@ -1279,7 +1400,7 @@ func pet_xp(id: String) -> int:
     return int(data["pet_xp"].get(id, 0))
 
 func pet_level(id: String) -> int:
-    return clampi(1 + int(int(data["pet_xp"].get(id, 0)) / D.PET_XP_STEP), 1, D.PET_MAX_LVL)
+    return clampi(1 + int(int(data["pet_xp"].get(id, 0)) / D.PET_XP_STEP) + int(talent_sum("pet_lvl")), 1, D.PET_MAX_LVL)
 
 func pet_bonus() -> Dictionary:
     var pid := pet_selected()

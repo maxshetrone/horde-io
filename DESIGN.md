@@ -170,6 +170,33 @@ cloud_puff / sky_balloon / wind_vane / kite_stack and the THUNDER TROUBLE! bolt-
 boss is the new Kite Drake. Unlock is purely coin-gated. Once Mycelium Core is cleared, every stage's card gains an
 ASC picker (see below).
 
+## v0.40.0 - Sugarpocalypse Talent Tree + Odyssey camp (log 49.x / 50.x)
+
+- D: TALENT_BRANCHES [might, fortune, relics, spirit], TALENT_BRANCH_INFO (name/tag/color/icon), TALENT_ORDER
+  (16), TALENTS: id -> {name, desc, branch, tier, cost, req, icon, effect keys}. Chains within a branch; total
+  25 tokens. Effect keys: dmg/aspd/hp/speed/pickup/xp/gold (multipliers), rerolls, starter_lvl, start_relics,
+  relic_rerolls, greater, relic_power, pet_lvl.
+- save.gd: defaults "talents": []; do_rebirth keeps talents; has_talent / talent_count / talent_sum(key) /
+  talent_req_ok / buy_talent(id) (req + cost in rebirth tokens) / respec_talents() -> refunded int.
+  pet_level adds int(talent_sum("pet_lvl")).
+- Hooks: player.setup (rerolls += talent rerolls; starter level maxi(wm_start_lvl, 1 + starter_lvl));
+  player.recompute appends (1 + talent_sum(key)) to max_hp/speed/dmg/aspd/pickup/xp/gold; run begin
+  relic_rerolls = 1 + relic_rerolls; _open_relic_pick greater chance 0.30 + greater; _ready start relics =
+  talent start_relics (+ RELIC_RUSH_N when relic_rush); _apply_relic multiplies every effect by
+  rp = 1 + talent_sum("relic_power").
+- screens.gd: Upgrades tabs 128 -> 104 wide, hbox 10 -> 8, 6th tab "Talents" (2ec4b6); dispatch
+  upg_tab == "talents" -> _build_talents_tab(list) (header w/ tokens + owned/16, RESPEC two-tap via
+  _confirm_respec + _respec_pressed, per-branch header + tier cards + "▼" connectors, BUY/OWNED/LOCKED
+  buttons); _buy_talent. _confirm_respec reset in show_screen.
+- Odyssey camp: save odyssey_camp_opts(leg) = [repair (lowest carried weapon +1 lvl, or coins if maxed),
+  relic (deterministic un-owned relic via hash("camp:leg:owned"), or 150 coins), coins (150+60*leg)];
+  odyssey_camp_apply(id, leg) -> msg string mutating carry / add_coins. main: _camp_stats set in _on_results
+  for winning non-final odyssey legs (not in selftest); quit_to_title -> _open_odyssey_camp(leg) ->
+  overlays.show_pick("ODYSSEY CAMP", ...) with _on_camp_pick(idx, leg) -> hide_pick + apply + toast. start_run
+  clears _camp_stats.
+- Selftest _t_features38 (49.1-49.10) + _t_features39 (50.1-50.5) + shot("talents") (08_talents.png).
+  Total 510 checks. v0.40.0.
+
 ## v0.39.3 - fix: relic pick ROLL froze the run (log 48.x)
 
 - BUG: main._on_pick_result() did `run.resolve_pick(idx)` then `overlays.hide_pick()` unconditionally. For

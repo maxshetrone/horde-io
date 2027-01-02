@@ -42,6 +42,7 @@ var last_roll_text := ""
 var _confirm_reset := false
 var _confirm_reset_all := false
 var _confirm_rebirth := false
+var _confirm_respec := false
 
 func _ready() -> void:
     layer = 20
@@ -102,6 +103,7 @@ func show_screen(name: String) -> void:
     _confirm_reset = false
     _confirm_reset_all = false
     _confirm_rebirth = false
+    _confirm_respec = false
     _clear()
     if name == "missions":
         Save.ensure_daily()
@@ -1613,28 +1615,34 @@ func _buy_skin(id: String, idx: int) -> void:
 # ------------------------------------------------------------ upgrades / loadout
 func _build_upgrades() -> void:
     _header("UPGRADES")
-    var tabs := Ui.hbox(10)
+    var tabs := Ui.hbox(8)
     tabs.position = Vector2(18, 116)
     content.add_child(tabs)
-    var t1 := Ui.button("Gear", Color("4fa3f7") if upg_tab == "gear" else Color("8a9bb8"), 128.0, 76.0, 22)
+    var t1 := Ui.button("Gear", Color("4fa3f7") if upg_tab == "gear" else Color("8a9bb8"), 104.0, 76.0, 19)
     t1.pressed.connect(_set_upg_tab.bind("gear"))
     tabs.add_child(t1)
-    var t2 := Ui.button("Loadout", Color("4fa3f7") if upg_tab == "loadout" else Color("8a9bb8"), 128.0, 76.0, 22)
+    var t2 := Ui.button("Loadout", Color("4fa3f7") if upg_tab == "loadout" else Color("8a9bb8"), 104.0, 76.0, 19)
     t2.pressed.connect(_set_upg_tab.bind("loadout"))
     tabs.add_child(t2)
-    var t3 := Ui.button("Training", Color("4fa3f7") if upg_tab == "training" else Color("8a9bb8"), 128.0, 76.0, 22)
+    var t3 := Ui.button("Training", Color("4fa3f7") if upg_tab == "training" else Color("8a9bb8"), 104.0, 76.0, 19)
     t3.pressed.connect(_set_upg_tab.bind("training"))
     tabs.add_child(t3)
-    var t4 := Ui.button("Sanctum", Color("9b5de5") if upg_tab == "sanctum" else Color("8a9bb8"), 128.0, 76.0, 22)
+    var t4 := Ui.button("Sanctum", Color("9b5de5") if upg_tab == "sanctum" else Color("8a9bb8"), 104.0, 76.0, 19)
     t4.pressed.connect(_set_upg_tab.bind("sanctum"))
     tabs.add_child(t4)
-    var t5 := Ui.button("Pets", Color("4fb85a") if upg_tab == "pets" else Color("8a9bb8"), 128.0, 76.0, 22)
+    var t5 := Ui.button("Pets", Color("4fb85a") if upg_tab == "pets" else Color("8a9bb8"), 104.0, 76.0, 19)
     t5.pressed.connect(_set_upg_tab.bind("pets"))
     tabs.add_child(t5)
+    var t6 := Ui.button("Talents", Color("2ec4b6") if upg_tab == "talents" else Color("8a9bb8"), 104.0, 76.0, 19)
+    t6.pressed.connect(_set_upg_tab.bind("talents"))
+    tabs.add_child(t6)
     var sc := _scroll(206.0)
     var list := Ui.vbox(10)
     list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     sc.add_child(list)
+    if upg_tab == "talents":
+        _build_talents_tab(list)
+        return
     if upg_tab == "gear":
         for gid in D.GEAR_ORDER:
             var g: Dictionary = D.GEAR[gid]
@@ -1839,6 +1847,117 @@ func _build_upgrades() -> void:
             b4.size_flags_vertical = Control.SIZE_SHRINK_CENTER
             row4.add_child(b4)
             list.add_child(card4)
+
+func _build_talents_tab(list: VBoxContainer) -> void:
+    list.add_child(_dark("SUGARPOCALYPSE TALENT TREE  -  tokens: %d  -  owned %d / %d" % [Save.rebirth_tokens(), Save.talent_count(), D.TALENT_ORDER.size()], 21, Color("2b2140")))
+    var tn := _dark("Spend Rebirth tokens (1 per Rebirth, 1 per Daily Gauntlet win, Compendium rewards). Talents are permanent - they survive Rebirth.", 14, Color("5a4a7a"))
+    tn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    list.add_child(tn)
+    var spent := 0
+    for tid in D.TALENT_ORDER:
+        if Save.has_talent(tid):
+            spent += int(D.TALENTS[tid]["cost"])
+    var rbtn: Button
+    if Save.talent_count() == 0:
+        rbtn = Ui.button("RESPEC  -  nothing to refund", Color("8a9bb8"), 420.0, 62.0, 19)
+        rbtn.disabled = true
+    elif _confirm_respec:
+        rbtn = Ui.button("RESPEC  -  tap again to refund %d tokens" % spent, Color("ffb03c"), 420.0, 62.0, 18)
+        rbtn.pressed.connect(_respec_pressed)
+    else:
+        rbtn = Ui.button("RESPEC  -  refund %d tokens" % spent, Color("9b5de5"), 420.0, 62.0, 20)
+        rbtn.pressed.connect(_respec_pressed)
+    rbtn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+    list.add_child(rbtn)
+    for br in D.TALENT_BRANCHES:
+        var bi: Dictionary = D.TALENT_BRANCH_INFO[br]
+        var owned_n := 0
+        var total_n := 0
+        for tid in D.TALENT_ORDER:
+            if str(D.TALENTS[tid]["branch"]) == br:
+                total_n += 1
+                if Save.has_talent(tid):
+                    owned_n += 1
+        var hrow := Ui.hbox(8)
+        hrow.add_child(Ui.icon_rect(str(bi["icon"]), 44.0))
+        hrow.add_child(_dark("%s  -  %s" % [str(bi["name"]), str(bi["tag"])], 24, bi["color"]))
+        var cnt := _dark("%d / %d" % [owned_n, total_n], 18, Color("5a4a7a"))
+        cnt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        cnt.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+        hrow.add_child(cnt)
+        list.add_child(hrow)
+        var first := true
+        for tid in D.TALENT_ORDER:
+            var t: Dictionary = D.TALENTS[tid]
+            if str(t["branch"]) != br:
+                continue
+            if not first:
+                var con := _dark("▼", 15, Color("9aa8c0"))
+                con.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+                list.add_child(con)
+            first = false
+            var owned: bool = Save.has_talent(tid)
+            var req: String = str(t.get("req", ""))
+            var req_ok: bool = req == "" or Save.has_talent(req)
+            var card := Ui.panel(Color("e8ddfb") if owned else (Color.WHITE if req_ok else Color("e9e9f0")), 12.0)
+            var row := Ui.hbox(10)
+            card.add_child(row)
+            row.add_child(Ui.icon_rect(str(t["icon"]), 54.0))
+            var v := Ui.vbox(1)
+            v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+            row.add_child(v)
+            v.add_child(_dark(str(t["name"]), 23, Color("2b2140")))
+            var dl := _dark(str(t["desc"]), 17, Color("5a4a7a"))
+            dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+            v.add_child(dl)
+            var state_txt := ""
+            if owned:
+                state_txt = "Unlocked!"
+            elif not req_ok:
+                state_txt = "Requires: %s" % str(D.TALENTS[req]["name"])
+            else:
+                state_txt = "Cost: %d token%s" % [int(t["cost"]), "" if int(t["cost"]) == 1 else "s"]
+            v.add_child(_dark(state_txt, 15, Color("3e9e4a") if owned else (Color("9a6a2a") if req_ok else Color("8a8fa8"))))
+            var b: Button
+            if owned:
+                b = Ui.button("OWNED", Color("4caf50"), 148.0, 74.0, 20)
+                b.disabled = true
+            elif not req_ok:
+                b = Ui.button("LOCKED", Color("8a9bb8"), 148.0, 74.0, 18)
+                b.disabled = true
+                Ui.tip(b, "Unlock %s first" % str(D.TALENTS[req]["name"]))
+            else:
+                b = Ui.button("%d token%s" % [int(t["cost"]), "" if int(t["cost"]) == 1 else "s"], Color("9b5de5") if Save.rebirth_tokens() >= int(t["cost"]) else Color("8a9bb8"), 148.0, 74.0, 19)
+                b.icon = Sp.tex("icons", "ui_star")
+                b.expand_icon = true
+                b.add_theme_constant_override("icon_max_width", 24)
+                b.pressed.connect(_buy_talent.bind(tid))
+            b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+            row.add_child(b)
+            list.add_child(card)
+
+func _buy_talent(id: String) -> void:
+    if Save.buy_talent(id):
+        Audio.play("purchase")
+        _confirm_respec = false
+        _clear()
+        _build_upgrades()
+    else:
+        Audio.play("deny")
+        app.toast("Not enough Rebirth tokens!")
+
+func _respec_pressed() -> void:
+    if not _confirm_respec:
+        _confirm_respec = true
+        _clear()
+        _build_upgrades()
+        return
+    _confirm_respec = false
+    var back: int = Save.respec_talents()
+    Audio.play("purchase")
+    app.toast("Refunded %d tokens!" % back)
+    _clear()
+    _build_upgrades()
 
 func _set_upg_tab(tab: String) -> void:
     upg_tab = tab

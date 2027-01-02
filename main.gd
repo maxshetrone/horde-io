@@ -14,6 +14,7 @@ var run = null
 var cur_screen := "title"
 var selftest_mode := false
 var last_opts: Dictionary = {}
+var _camp_stats: Dictionary = {}
 
 var tut_i := 0
 const UIX = preload("res://scripts/ui.gd")
@@ -224,6 +225,7 @@ func apply_text_scale() -> void:
         screens.show_screen(screens.cur)
 
 func start_run(opts: Dictionary = {}) -> void:
+    _camp_stats = {}
     _free_run()
     var o := opts.duplicate()
     if o.has("practice"):
@@ -309,6 +311,10 @@ func quit_to_title() -> void:
     _free_run()
     overlays.visible = false
     goto("title")
+    if not _camp_stats.is_empty():
+        var st: Dictionary = _camp_stats
+        _camp_stats = {}
+        _open_odyssey_camp(int(st.get("odyssey", 0)))
 
 func _on_levelup(choices: Array, pending: int, rerolls: int) -> void:
     overlays.visible = true
@@ -363,6 +369,7 @@ func _on_revive_no() -> void:
 
 func _on_results(stats: Dictionary) -> void:
     overlays.visible = true
+    _camp_stats = stats if (not selftest_mode and int(stats.get("odyssey", -1)) >= 0 and bool(stats.get("win", false)) and not bool(stats.get("odyssey_done", false))) else {}
     Discord.set_result(bool(stats.get("win", false)), str(D.stage(str(stats.get("stage", "clover_park")))["name"]), str(D.hero(str(stats.get("hero", "pip")))["name"]))
     if bool(stats.get("ending", false)) and bool(stats.get("crown_unlocked", false)):
         overlays.show_ending(stats, _on_ending_done.bind(stats))
@@ -450,6 +457,25 @@ func _on_pick_result(idx: int) -> void:
             overlays.hide_pick()
         return
     overlays.hide_pick()
+
+
+# ------------------------------------------------------------ odyssey camp (v0.40)
+## Between Odyssey legs: a free 3-choice gift screen shown once the results are dismissed.
+func _open_odyssey_camp(leg: int) -> void:
+    var opts: Array = Save.odyssey_camp_opts(leg)
+    if opts.is_empty():
+        return
+    overlays.visible = true
+    overlays.show_pick("ODYSSEY CAMP", "Leg %d cleared - the caravan offers one gift before the next leg" % (leg + 1), opts, _on_camp_pick.bind(leg), Callable(), "")
+
+func _on_camp_pick(idx: int, leg: int) -> void:
+    var opts: Array = Save.odyssey_camp_opts(leg)
+    overlays.hide_pick()
+    if idx < 0 or idx >= opts.size():
+        return
+    var msg: String = Save.odyssey_camp_apply(str(opts[idx]["id"]), leg)
+    if msg != "":
+        toast("CAMP  -  " + msg)
 
 func _on_boon_pick(idx: int) -> void:
     if run != null and run.choose_boon(idx):

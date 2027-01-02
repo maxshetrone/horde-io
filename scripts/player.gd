@@ -83,6 +83,7 @@ func setup(run_ref, hero_data: Dictionary) -> void:
     body.offset = Sp.anchor_offset("heroes", "pip")
     add_child(body)
     rerolls = 2 if Save.has_perk("reroll") else 1
+    rerolls += int(Save.talent_sum("rerolls"))
     if trinkets.has("lucky_cat"):
         rerolls += Save.trinket_level("lucky_cat")
     if set_procs.has("free_reroll"):
@@ -124,7 +125,7 @@ func setup(run_ref, hero_data: Dictionary) -> void:
     if str(run.starter_override) != "" and D.WEAPONS.has(str(run.starter_override)):
         start_wid = str(run.starter_override)
     start_weapon = start_wid
-    add_weapon(start_wid, wm_start_lvl(start_wid))
+    add_weapon(start_wid, maxi(wm_start_lvl(start_wid), 1 + int(Save.talent_sum("starter_lvl"))))
     if int(run.starter_evo) > 0:
         var sw = null
         for w in weapons:
@@ -149,14 +150,14 @@ func recompute() -> void:
     for pk in pb:
         ib[pk] = float(ib.get(pk, 0.0)) + float(pb[pk])
     var tmul: float = Save.training_mult(str(h["id"])) * Save.rebirth_stat_mult()
-    var new_max: float = (float(h["hp"]) + float(gear_b.get("hp", 0.0)) + 22.0 * float(p.get("iron", 0))) * tmul * (1.0 + float(ib.get("hp", 0.0))) * float(run.boon_hp)
+    var new_max: float = (float(h["hp"]) + float(gear_b.get("hp", 0.0)) + 22.0 * float(p.get("iron", 0))) * tmul * (1.0 + float(ib.get("hp", 0.0))) * float(run.boon_hp) * (1.0 + Save.talent_sum("hp"))
     if new_max > max_hp and alive:
         hp = minf(new_max, hp + (new_max - max_hp))
     max_hp = new_max
     hp = minf(hp, max_hp)
-    base_speed = float(h["speed"]) * (1.0 + float(gear_b.get("speed", 0.0)) + 0.06 * float(p.get("boots", 0))) * (1.08 if Save.has_perk("swift") else 1.0) * (1.0 + float(ib.get("speed", 0.0))) * float(run.boon_spd)
-    dmg_mult = float(h["dmg"]) * (1.0 + float(gear_b.get("dmg", 0.0)) + 0.08 * float(p.get("muscle", 0))) * tmul * (1.0 + float(ib.get("dmg", 0.0))) * float(run.boon_dmg)
-    aspd_mult = float(h["aspd"]) * (1.0 + float(gear_b.get("aspd", 0.0)) + 0.07 * float(p.get("trigger", 0))) * (1.0 + float(ib.get("aspd", 0.0))) * float(run.pact_aspd) * float(run.relic_aspd)
+    base_speed = float(h["speed"]) * (1.0 + float(gear_b.get("speed", 0.0)) + 0.06 * float(p.get("boots", 0))) * (1.08 if Save.has_perk("swift") else 1.0) * (1.0 + float(ib.get("speed", 0.0))) * float(run.boon_spd) * (1.0 + Save.talent_sum("speed"))
+    dmg_mult = float(h["dmg"]) * (1.0 + float(gear_b.get("dmg", 0.0)) + 0.08 * float(p.get("muscle", 0))) * tmul * (1.0 + float(ib.get("dmg", 0.0))) * float(run.boon_dmg) * (1.0 + Save.talent_sum("dmg"))
+    aspd_mult = float(h["aspd"]) * (1.0 + float(gear_b.get("aspd", 0.0)) + 0.07 * float(p.get("trigger", 0))) * (1.0 + float(ib.get("aspd", 0.0))) * float(run.pact_aspd) * float(run.relic_aspd) * (1.0 + Save.talent_sum("aspd"))
     crit = float(h["crit"]) + float(gear_b.get("crit", 0.0)) + 0.04 * float(p.get("clover", 0)) + float(ib.get("crit", 0.0)) + float(run.relic_crit)
     crit_mult = float(h["crit_mult"]) + 0.25 * float(p.get("whetstone", 0)) + float(ib.get("critdmg", 0.0))
     range_mult = 1.0 + 0.09 * float(p.get("scope", 0))
@@ -165,9 +166,9 @@ func recompute() -> void:
     nova_dmg = 8.0 * float(p.get("nova", 0))
     armor = float(h["armor"]) + 1.0 * float(p.get("hat", 0)) + float(ib.get("armor", 0.0)) + float(run.relic_armor)
     regen = float(h["regen"]) + 0.4 * float(p.get("cocoa", 0)) + float(ib.get("regen", 0.0)) + float(run.relic_regen)
-    pickup_r = D.PICKUP_BASE * (1.0 + float(gear_b.get("pickup", 0.0)) + 0.22 * float(p.get("magnet", 0)) + float(ib.get("pickup", 0.0))) * float(run.boon_pickup)
-    xp_mult = (1.0 + 0.10 * float(p.get("brain", 0))) * (1.0 + float(h.get("xpt", 0.0))) * (1.25 if Save.has_perk("scholar") else 1.0) * (1.0 + float(ib.get("xp", 0.0)))
-    gold_mult = (1.0 + float(gear_b.get("gold", 0.0)) + 0.08 * float(p.get("purse", 0))) * Save.rebirth_coin_mult() * (1.15 if Save.has_perk("gold") else 1.0) * (1.0 + float(ib.get("gold", 0.0)))
+    pickup_r = D.PICKUP_BASE * (1.0 + float(gear_b.get("pickup", 0.0)) + 0.22 * float(p.get("magnet", 0)) + float(ib.get("pickup", 0.0))) * float(run.boon_pickup) * (1.0 + Save.talent_sum("pickup"))
+    xp_mult = (1.0 + 0.10 * float(p.get("brain", 0))) * (1.0 + float(h.get("xpt", 0.0))) * (1.25 if Save.has_perk("scholar") else 1.0) * (1.0 + float(ib.get("xp", 0.0))) * (1.0 + Save.talent_sum("xp"))
+    gold_mult = (1.0 + float(gear_b.get("gold", 0.0)) + 0.08 * float(p.get("purse", 0))) * Save.rebirth_coin_mult() * (1.15 if Save.has_perk("gold") else 1.0) * (1.0 + float(ib.get("gold", 0.0))) * (1.0 + Save.talent_sum("gold"))
     if trinkets.has("piggy_bank"):
         gold_mult *= 1.0 + 0.10 * float(Save.trinket_level("piggy_bank"))
     if trinkets.has("crown"):

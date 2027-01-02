@@ -1,7 +1,7 @@
 extends RefCounted
 ## Horde!.io - all content tables (pure data + tiny helpers).
 
-const VERSION := "0.39.3"
+const VERSION := "0.40.0"
 const NG_DIFF := 1.8
 const NG_COINS := 1.5
 static var MOD_ENEMY_MIX: Array = []
@@ -63,6 +63,35 @@ const ODYSSEY_BIOMES := ["grass", "street", "sand", "snow", "lava", "marsh", "to
 const ODYSSEY_PAY := 180
 const ODYSSEY_PAY_STEP := 60
 const ODYSSEY_CLEAR_PAY := 3000
+
+## Sugarpocalypse Talent Tree (v0.40): Rebirth tokens spent on 4 branches (req = previous tier in the branch).
+const TALENT_BRANCHES := ["might", "fortune", "relics", "spirit"]
+const TALENT_BRANCH_INFO := {
+    "might": {"name": "MIGHT", "tag": "weapons & damage", "color": Color("ff5f6f"), "icon": "w_spire"},
+    "fortune": {"name": "FORTUNE", "tag": "coins & XP", "color": Color("ffd23f"), "icon": "p_purse"},
+    "relics": {"name": "RELICS", "tag": "relic luck", "color": Color("9b5de5"), "icon": "relic:crit_lens"},
+    "spirit": {"name": "SPIRIT", "tag": "heroes & pets", "color": Color("2ec4b6"), "icon": "nav_hero"},
+}
+const TALENT_ORDER := ["t_might1", "t_might2", "t_might3", "t_might4", "t_fortune1", "t_fortune2", "t_fortune3", "t_fortune4",
+    "t_relic1", "t_relic2", "t_relic3", "t_relic4", "t_spirit1", "t_spirit2", "t_spirit3", "t_spirit4"]
+const TALENTS := {
+    "t_might1": {"name": "Sharpened Fangs", "desc": "+5% damage", "branch": "might", "tier": 0, "cost": 1, "req": "", "icon": "p_muscle", "dmg": 0.05},
+    "t_might2": {"name": "Fresh Start", "desc": "Your starter weapon begins at Lv 2", "branch": "might", "tier": 1, "cost": 1, "req": "t_might1", "icon": "w_gumdrop", "starter_lvl": 1.0},
+    "t_might3": {"name": "Quick Hands", "desc": "+6% attack speed", "branch": "might", "tier": 2, "cost": 2, "req": "t_might2", "icon": "p_trigger", "aspd": 0.06},
+    "t_might4": {"name": "Slayer's Oath", "desc": "+10% damage", "branch": "might", "tier": 3, "cost": 2, "req": "t_might3", "icon": "w_spire", "dmg": 0.10},
+    "t_fortune1": {"name": "Lucky Coin", "desc": "+8% coins", "branch": "fortune", "tier": 0, "cost": 1, "req": "", "icon": "p_purse", "gold": 0.08},
+    "t_fortune2": {"name": "Scholar's Note", "desc": "+8% XP from gems", "branch": "fortune", "tier": 1, "cost": 1, "req": "t_fortune1", "icon": "p_brain", "xp": 0.08},
+    "t_fortune3": {"name": "Merchant's Eye", "desc": "+10% coins", "branch": "fortune", "tier": 2, "cost": 2, "req": "t_fortune2", "icon": "p_clover", "gold": 0.10},
+    "t_fortune4": {"name": "King's Ransom", "desc": "+15% coins, +5% XP", "branch": "fortune", "tier": 3, "cost": 2, "req": "t_fortune3", "icon": "ui_star", "gold": 0.15, "xp": 0.05},
+    "t_relic1": {"name": "Lucky Charm", "desc": "Start every run with 1 random relic", "branch": "relics", "tier": 0, "cost": 2, "req": "", "icon": "relic:taffy_core", "start_relics": 1.0},
+    "t_relic2": {"name": "Second Opinion", "desc": "+1 relic reroll per run", "branch": "relics", "tier": 1, "cost": 1, "req": "t_relic1", "icon": "ui_star", "relic_rerolls": 1.0},
+    "t_relic3": {"name": "Greater Fortune", "desc": "Greater relic chance +15%", "branch": "relics", "tier": 2, "cost": 2, "req": "t_relic2", "icon": "relic:golden_spoon", "greater": 0.15},
+    "t_relic4": {"name": "Relic Mastery", "desc": "Relics are 20% stronger", "branch": "relics", "tier": 3, "cost": 2, "req": "t_relic3", "icon": "relic:crit_lens", "relic_power": 0.20},
+    "t_spirit1": {"name": "Second Wind", "desc": "+1 level-up reroll every run", "branch": "spirit", "tier": 0, "cost": 1, "req": "", "icon": "p_clover", "rerolls": 1.0},
+    "t_spirit2": {"name": "Thick Hide", "desc": "+10% max HP", "branch": "spirit", "tier": 1, "cost": 1, "req": "t_spirit1", "icon": "p_iron", "hp": 0.10},
+    "t_spirit3": {"name": "Fleet Feet", "desc": "+6% move speed, +10% pickup range", "branch": "spirit", "tier": 2, "cost": 2, "req": "t_spirit2", "icon": "p_boots", "speed": 0.06, "pickup": 0.10},
+    "t_spirit4": {"name": "Best Friend", "desc": "Your pet counts as 1 level higher", "branch": "spirit", "tier": 3, "cost": 2, "req": "t_spirit3", "icon": "ui_heart", "pet_lvl": 1.0},
+}
 ## Boss Rush tiers (v0.36): more bosses / harder / mutators / bigger payout. Index = ``rush_tier``.
 const RUSH_TIERS := [
     {"id": "bronze", "name": "Bronze", "diff": 2.2, "n": 8, "reward": 1000, "muts": [], "color": Color("cd7f32"),
