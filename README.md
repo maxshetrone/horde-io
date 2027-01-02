@@ -25,7 +25,8 @@ every sprite is hand-authored SVG and every sound is synthesized at runtime.
 |:---:|:---:|:---:|
 | ![Title screen](docs/screenshots/title.png) | ![Early gameplay](docs/screenshots/gameplay.png) | ![Choose a boon](docs/screenshots/boon.png) |
 | ![Boss incoming](docs/screenshots/boss.png) | ![Overdrive](docs/screenshots/overdrive.png) | ![Stage clear results](docs/screenshots/results.png) |
-| ![Heroes screen](docs/screenshots/heroes.png) | ![Stages screen](docs/screenshots/stages.png) | |
+| ![Heroes screen](docs/screenshots/heroes.png) | ![Stages screen](docs/screenshots/stages.png) | ![Crystal Caverns](docs/screenshots/crystal.png) |
+| ![Compendium](docs/screenshots/compendium.png) | | |
 
 ## About the game
 
@@ -48,17 +49,19 @@ With the offline cheats panel (~) you can see the ending in about an hour.
 ### Feature highlights
 
 - **14 heroes** — each with a unique trait, a signature ultimate and unlockable skins (plus hero mastery).
-- **28 weapons × 3 modes = 84 weapon builds** — every weapon has a primary **EVOLVE** path and an
+- **32 weapons × 3 modes = 96 weapon builds** — every weapon has a primary **EVOLVE** path and an
   alternate **MUTATE** path (weapon Lv 5 + its paired passive at max Lv). Plus **OVERCHARGE** stacks for
-  fully evolved weapons and **16 weapon FUSIONS** that combine two evolved weapons into tier-3 hybrids —
+  fully evolved weapons and **20 weapon FUSIONS** that combine two evolved weapons into tier-3 hybrids —
   every weapon sits in at least one recipe (Storm Pipe, Lava Breaker, Gumball Hurricane, Petal Cyclone,
   Frostfire Field, Black Moon, Ricochet Top, Toy Fortress, Honey Bombard, Scald Geyser, Thunder Comet,
-  Storm Blades, Flail Storm, Spirit Guide, Prism Wheel, Totem Quake).
+  Storm Blades, Flail Storm, Spirit Guide, Prism Wheel, Totem Quake, Glass Cannon, Gem Storm, Chime Rush,
+  Shard Wheel).
 - **16 passives**, 6 weapon + 6 passive slots, level-up card picker with rerolls and a once-per-run banish.
-- **16 enemy types** (swarmers, shooters, splitters, bombers, healers, tanks, fleeing coin goblins, summoners,
-  lungers, barrier-projecting **Wardens**, moon **Ghouls** and **Sparks**…), random **elite affixes**, hordes, ambushes and **10 three-phase
+- **18 enemy types** (swarmers, shooters, splitters, bombers, healers, tanks, fleeing coin goblins, summoners,
+  lungers, barrier-projecting **Wardens**, moon **Ghouls** and **Sparks**, crystal **Geodes** and **Lancers**…),
+  random **elite affixes**, hordes, ambushes and **11 three-phase
   bosses** with kill-driven mini-boss → final-boss rosters.
-- **28 stages across 11 biomes** (grass, street, sand, snow, lava, marsh, toy, sky, castle, candy, moon) unlocked by
+- **31 stages across 12 biomes** (grass, street, sand, snow, lava, marsh, toy, sky, castle, candy, moon, crystal) unlocked by
   **chapter progression** — clear a stage to unlock the next one. Per-biome hazards, breakable props, tinted
   remix variants, **medals** (Bronze / Silver / Gold), and **Ascension 0–15** (11–15 change the rules:
   no hearts, armoured hordes, no revives, cursed starts, a rising speed ramp).
@@ -70,7 +73,7 @@ With the offline cheats panel (~) you can see the ending in about an hour.
 - **Meta progression:** coins, permanent gear upgrades, hero training, **Rebirth** + Sanctum perks,
   **42 items** across 6 slots (merge, awaken to ★★★, reforge, scrap) with **6 named item sets** that add
   real procs at 4 pieces, **11 trinkets** (10 from chests/achievements + the ending Crown; duplicates upgrade
-  them to Lv 3), **7 companion pets with level-scaling abilities**, chests + a
+  them to Lv 3), **8 companion pets with level-scaling abilities**, chests + a
   daily traveling merchant, a **daily gift** on the title screen, **lifetime-kill milestone chests**
   (every 500 kills), daily missions, weekly contracts and **65 achievements** with a Compendium, stats and
   records tabs.
@@ -82,6 +85,9 @@ With the offline cheats panel (~) you can see the ending in about an hour.
   mode**, **low-effects mode**, **key rebinding** (Settings ▸ Keys), text scaling, colorblind palette,
   reduce-flashing mode, hint toggle, fullscreen (F11 on desktop, FULLSCREEN button in the browser build), auto-pause on focus loss
   and clipboard **save export/import** (Settings ▸ Data).
+- **New in v0.37:** **content pack #2 — Crystal Caverns** (biome #12, stages 29-31, boss #11 the Crystal Queen,
+  4 new weapons + 4 fusions, 4 relics + 4 synergies, pet #8 Gem Moth, 2 enemies, 3 achievements = 72 total)
+  plus a **QoL pack**: compendium search + relics/pets sections, run history with mode tags, trinket presets.
 - **New in v0.36:** **Boss Rush 2.0** (Bronze/Silver/Gold tiers with mutators + per-tier records), **weekly
   events**, 4 new achievements (69 total); **Modding v3** (modded weapon evolutions, relics + synergies,
   pets); **scenes** (new-save intro, Credits, new-hero and new-stage unlock celebrations).

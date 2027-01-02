@@ -36,7 +36,7 @@ var sb_stage_i := 0
 var sb_hero_i := 0
 var sb_weapon_i := 0
 var sb_chaos := false
-const BIOME_TITLES := {"grass": "CLOVER MEADOWS", "street": "CITY STREETS", "sand": "SCORCHED DESERT", "snow": "FROZEN NORTH", "lava": "INFERNO", "marsh": "THE MARSH", "toy": "TOY WORKS", "sky": "SKY KINGDOM", "castle": "CASTLE OF SHADOWS"}
+const BIOME_TITLES := {"grass": "CLOVER MEADOWS", "street": "CITY STREETS", "sand": "SCORCHED DESERT", "snow": "FROZEN NORTH", "lava": "INFERNO", "marsh": "THE MARSH", "toy": "TOY WORKS", "sky": "SKY KINGDOM", "castle": "CASTLE OF SHADOWS", "candy": "CANDY KINGDOM", "moon": "THE MOON", "crystal": "CRYSTAL CAVERNS"}
 var last_reward: Dictionary = {}
 var last_roll_text := ""
 var _confirm_reset := false
@@ -1505,6 +1505,24 @@ func _build_upgrades() -> void:
             list.add_child(card)
     elif upg_tab == "loadout":
         list.add_child(_dark("Equip up to 2 trinkets for every run. Duplicate chest pulls upgrade a trinket to Lv 2 / Lv 3.", 22, Color("2b2140")))
+        for pi in 2:
+            var pnames := []
+            for pid2 in Save.trinket_preset(pi):
+                if D.TRINKETS.has(str(pid2)):
+                    pnames.append(str(D.TRINKETS[str(pid2)]["name"]))
+            var prow := Ui.hbox(6)
+            var sbtn := Ui.button("SAVE %d" % (pi + 1), Color("8a9bb8"), 116.0, 58.0, 17)
+            sbtn.pressed.connect(_save_trinket_preset.bind(pi))
+            prow.add_child(sbtn)
+            var lbtn := Ui.button("LOAD %d" % (pi + 1), Color("4fa3f7"), 116.0, 58.0, 17)
+            lbtn.disabled = pnames.is_empty()
+            lbtn.pressed.connect(_load_trinket_preset.bind(pi))
+            prow.add_child(lbtn)
+            var plbl := _dark("Preset %d: %s" % [pi + 1, " + ".join(pnames) if not pnames.is_empty() else "empty"], 16, Color("5a4a7a"))
+            plbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+            plbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+            prow.add_child(plbl)
+            list.add_child(prow)
         var trk_list: Array = D.TRINKET_ORDER.duplicate()
         if Save.trinket_unlocked("crown"):
             trk_list.append("crown")
@@ -1696,6 +1714,20 @@ func _equip_trinket(id: String) -> void:
     else:
         Audio.play("deny")
         app.toast("Only 2 trinkets can be equipped!")
+    show_screen("upgrades")
+
+func _save_trinket_preset(i: int) -> void:
+    Save.save_trinket_preset(i)
+    Audio.play("card_pick")
+    app.toast("Trinket preset %d saved" % (i + 1))
+    show_screen("upgrades")
+
+func _load_trinket_preset(i: int) -> void:
+    if Save.apply_trinket_preset(i):
+        Audio.play("card_pick")
+        app.toast("Trinket preset %d loaded" % (i + 1))
+    else:
+        Audio.play("deny")
     show_screen("upgrades")
 
 
@@ -2115,21 +2147,73 @@ func _set_ach_tab(tab: String) -> void:
     ach_tab = tab
     show_screen("achievements")
 
+var _comp_query := ""
+
 func _build_compendium() -> void:
     var sc := _scroll(200.0)
     var list := Ui.vbox(8)
     list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     sc.add_child(list)
+    var srow := Ui.hbox(8)
+    var le := LineEdit.new()
+    le.placeholder_text = "Search weapons, enemies, bosses, items, relics, pets..."
+    le.text = _comp_query
+    le.max_length = 40
+    le.custom_minimum_size = Vector2(0.0, 58.0)
+    le.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    le.add_theme_font_size_override("font_size", Ui.fs(22))
+    srow.add_child(le)
+    var clr := Ui.button("X", Color("8a9bb8"), 64.0, 58.0, 24)
+    clr.pressed.connect(_clear_comp_search.bind(le))
+    srow.add_child(clr)
+    list.add_child(srow)
+    var dyn := Ui.vbox(8)
+    dyn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    list.add_child(dyn)
+    le.text_changed.connect(_on_comp_search.bind(dyn))
+    _fill_compendium(dyn)
+
+
+func _clear_comp_search(le: LineEdit) -> void:
+    le.text = ""
+
+
+func _on_comp_search(q: String, dyn: VBoxContainer) -> void:
+    _comp_query = q
+    _fill_compendium(dyn)
+
+
+func _comp_match(q: String, parts: Array) -> bool:
+    if q == "":
+        return true
+    for p in parts:
+        if str(p).to_lower().contains(q):
+            return true
+    return false
+
+
+func _fill_compendium(dyn: VBoxContainer) -> void:
+    for c in dyn.get_children():
+        dyn.remove_child(c)
+        c.queue_free()
+    var q := _comp_query.strip_edges().to_lower()
+    var any_found := false
     var cprog: Dictionary = Save.comp_progress()
     var cmark := []
     for mm in D.COMP_MILESTONES:
         cmark.append(("%d%%" % int(mm)) + (" OK" if Save.data["comp_claimed"].has(int(mm)) else ""))
     var cpl := _dark("Compendium %d/%d (%d%%) - milestones: %s" % [int(cprog["found"]), int(cprog["total"]), int(cprog["pct"]), "  ".join(cmark)], 16, Color("7a4ee0"))
     cpl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    list.add_child(cpl)
-    list.add_child(_dark("WEAPONS (%d)  -  starter wins %d/%d" % [D.WEAPON_ORDER.size(), Save.data["weapon_wins"].size(), D.WEAPON_ORDER.size()], 24, Color("2b2140")))
+    dyn.add_child(cpl)
+    var hdr := false
     for id in D.WEAPON_ORDER:
         var w: Dictionary = D.WEAPONS[id]
+        if not _comp_match(q, [str(w["name"]), str(w["desc"]), str(id), str(w.get("evo_name", "")), str(w.get("evo2_name", ""))]):
+            continue
+        if not hdr:
+            hdr = true
+            dyn.add_child(_dark("WEAPONS (%d)  -  starter wins %d/%d" % [D.WEAPON_ORDER.size(), Save.data["weapon_wins"].size(), D.WEAPON_ORDER.size()], 24, Color("2b2140")))
+        any_found = true
         var card := Ui.panel(Color.WHITE, 8.0)
         var row := Ui.hbox(8)
         card.add_child(row)
@@ -2150,11 +2234,17 @@ func _build_compendium() -> void:
         v.add_child(wd)
         var wks: int = int(Save.data["weapon_kills"].get(str(id), 0))
         v.add_child(_dark("Mastery Lv %d  (%d kills)  |  Starter win: %s" % [D.wm_level(wks), wks, "DONE" if Save.data["weapon_wins"].has(str(id)) else "win a run starting with it (+100 coins)"], 13, Color("b06e10")))
-        list.add_child(card)
-    list.add_child(Ui.spacer(0, 8))
-    list.add_child(_dark("ENEMIES (%d)" % D.ENEMY_ORDER.size(), 26, Color("2b2140")))
+        dyn.add_child(card)
+    var ehdr := false
     for id in D.ENEMY_ORDER:
         var e: Dictionary = D.ENEMIES[id]
+        if not _comp_match(q, [str(e["cell"]), str(D.ENEMY_DESC.get(id, "")), str(id)]):
+            continue
+        if not ehdr:
+            ehdr = true
+            any_found = true
+            dyn.add_child(Ui.spacer(0, 8))
+            dyn.add_child(_dark("ENEMIES (%d)" % D.ENEMY_ORDER.size(), 26, Color("2b2140")))
         var row2 := Ui.hbox(8)
         row2.add_child(Ui.tex_rect(Sp.tex("monsters", str(e["cell"])), 44.0))
         var ev := Ui.vbox(0)
@@ -2162,11 +2252,17 @@ func _build_compendium() -> void:
         row2.add_child(ev)
         ev.add_child(_dark(str(e["cell"]).capitalize(), 20, Color("2b2140")))
         ev.add_child(_dark(str(D.ENEMY_DESC.get(id, "")), 15, Color("5a4a7a")))
-        list.add_child(row2)
-    list.add_child(Ui.spacer(0, 8))
-    list.add_child(_dark("BOSSES (%d)" % D.BOSS_ORDER.size(), 26, Color("2b2140")))
+        dyn.add_child(row2)
+    var bhdr := false
     for id in D.BOSS_ORDER:
         var bd: Dictionary = D.BOSSES[id]
+        if not _comp_match(q, [str(bd["name"]), str(D.BOSS_DESC.get(id, "")), str(id)]):
+            continue
+        if not bhdr:
+            bhdr = true
+            any_found = true
+            dyn.add_child(Ui.spacer(0, 8))
+            dyn.add_child(_dark("BOSSES (%d)" % D.BOSS_ORDER.size(), 26, Color("2b2140")))
         var row3 := Ui.hbox(8)
         row3.add_child(Ui.tex_rect(Sp.tex("bosses", str(bd["cell"])), 48.0))
         var bv := Ui.vbox(0)
@@ -2174,11 +2270,17 @@ func _build_compendium() -> void:
         row3.add_child(bv)
         bv.add_child(_dark(str(bd["name"]), 20, Color("2b2140")))
         bv.add_child(_dark(str(D.BOSS_DESC.get(id, "")), 15, Color("5a4a7a")))
-        list.add_child(row3)
-    list.add_child(Ui.spacer(0, 8))
-    list.add_child(_dark("ITEMS (%d)" % D.ITEM_ORDER.size(), 26, Color("2b2140")))
+        dyn.add_child(row3)
+    var ihdr := false
     for iid in D.ITEM_ORDER:
         var it: Dictionary = D.ITEMS[iid]
+        if not _comp_match(q, [str(it["name"]), str(iid), str(D.ITEM_SLOT_NAMES[str(it["slot"])])]):
+            continue
+        if not ihdr:
+            ihdr = true
+            any_found = true
+            dyn.add_child(Ui.spacer(0, 8))
+            dyn.add_child(_dark("ITEMS (%d)" % D.ITEM_ORDER.size(), 26, Color("2b2140")))
         var lv: int = Save.item_level(iid)
         var row4 := Ui.hbox(8)
         var pic := Ui.icon_rect(str(it["icon"]), 36.0)
@@ -2192,7 +2294,45 @@ func _build_compendium() -> void:
         if lv > 0:
             itxt = "Lv %d  %s" % [lv, D.item_stat_text(iid, lv)]
         row4.add_child(_dark(itxt, 13, Color("5a4a7a") if lv > 0 else Color("a0a4b8")))
-        list.add_child(row4)
+        dyn.add_child(row4)
+    var rhdr := false
+    for rid in D.RELIC_ORDER:
+        var rd: Dictionary = D.RELICS[rid]
+        if not _comp_match(q, [str(rd["name"]), str(rd["desc"]), str(rid)]):
+            continue
+        if not rhdr:
+            rhdr = true
+            any_found = true
+            dyn.add_child(Ui.spacer(0, 8))
+            dyn.add_child(_dark("RELICS (%d)" % D.RELIC_ORDER.size(), 26, Color("2b2140")))
+        var rrow := Ui.hbox(8)
+        rrow.add_child(Ui.icon_rect(str(rd["icon"]), 44.0))
+        var rv := Ui.vbox(0)
+        rv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        rrow.add_child(rv)
+        rv.add_child(_dark(str(rd["name"]), 20, Color("2b2140")))
+        rv.add_child(_dark(str(rd["desc"]), 15, Color("5a4a7a")))
+        dyn.add_child(rrow)
+    var phdr := false
+    for pid in D.PET_ORDER:
+        var pd: Dictionary = D.PETS[pid]
+        if not _comp_match(q, [str(pd["name"]), str(pd["desc"]), str(pd["ability"]), str(pid)]):
+            continue
+        if not phdr:
+            phdr = true
+            any_found = true
+            dyn.add_child(Ui.spacer(0, 8))
+            dyn.add_child(_dark("PETS (%d)" % D.PET_ORDER.size(), 26, Color("2b2140")))
+        var prow := Ui.hbox(8)
+        prow.add_child(Ui.tex_rect(Sp.tex("pets", str(pid)), 52.0))
+        var pv := Ui.vbox(0)
+        pv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        prow.add_child(pv)
+        pv.add_child(_dark("%s  -  %s" % [str(pd["name"]), str(pd["desc"])], 19, Color("2b2140")))
+        pv.add_child(_dark("%s  |  Unlock: %s" % [str(pd["ability"]), str(pd["unlock"])], 14, Color("5a4a7a")))
+        dyn.add_child(prow)
+    if q != "" and not any_found:
+        dyn.add_child(_dark("No compendium entries match \"%s\"." % _comp_query.strip_edges(), 19, Color("6a5a8a")))
 
 func _build_stats() -> void:
     var sc := _scroll(200.0)
@@ -2340,6 +2480,22 @@ func _build_records() -> void:
     var we: Dictionary = Save.weekly_endless()
     list.add_child(_dark("Weekly Endless best (%s): %d kills" % [str(we["seed"]), int(we["best"])], 17, Color("2b2140")))
     list.add_child(_dark("Best Overdrive survival: %s" % D.fmt_time(float(Save.data["stats"].get("best_od", 0))), 17, Color("2b2140")))
+    list.add_child(Ui.spacer(0, 6))
+    list.add_child(_dark("RUN HISTORY (last %d)" % Save.data["history"].size(), 26, Color("7a4ee0")))
+    var hist: Array = Save.data["history"]
+    if hist.is_empty():
+        list.add_child(_dark("No runs yet - finish a run and it shows up here.", 17, Color("6a5a8a")))
+    for i in mini(hist.size(), 40):
+        var e2: Dictionary = hist[i]
+        var res := "WIN" if bool(e2.get("win", false)) else "loss"
+        var mtag := str(e2.get("mode", ""))
+        if mtag == "" and int(e2.get("asc", 0)) > 0:
+            mtag = "Asc %d" % int(e2["asc"])
+        var hl := _dark("%s  %s  with %s  -  %s  -  %d kills  -  +%d coins" % [res, str(D.stage(str(e2["stage"]))["name"]), str(D.hero(str(e2["hero"]))["name"]), D.fmt_time(float(e2["time"])), int(e2["kills"]), int(e2["coins"])], 15, Color("5a4a7a"))
+        if mtag != "":
+            hl.text = "[%s]  %s" % [mtag, hl.text]
+        hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        list.add_child(hl)
 
 func _build_settings() -> void:
     _header("SETTINGS")

@@ -336,7 +336,7 @@ static func _add_trinket(t: Dictionary, mod_name: String, icon_tex: Texture2D, l
 
 # ---------------------------------------------------------------- stages
 
-const BIOME_ROW := {"grass": 0, "street": 1, "sand": 2, "snow": 3, "lava": 4, "marsh": 5, "toy": 6, "sky": 7, "castle": 8, "candy": 9, "moon": 10}
+const BIOME_ROW := {"grass": 0, "street": 1, "sand": 2, "snow": 3, "lava": 4, "marsh": 5, "toy": 6, "sky": 7, "castle": 8, "candy": 9, "moon": 10, "crystal": 11}
 
 static func _add_stage(s: Dictionary, mod_name: String, loaded: Dictionary) -> void:
     var id := "mod_" + str(s.get("id", "stage_%d" % D.STAGES.size()))
@@ -380,7 +380,7 @@ static func _add_stage(s: Dictionary, mod_name: String, loaded: Dictionary) -> v
         hordes.append(float(v))
     var def := {
         "id": id, "name": str(s.get("name", "Mod Stage")), "biome": biome,
-        "tile_row": clampi(int(s.get("tile_row", BIOME_ROW.get(biome, 0))), 0, 10),
+        "tile_row": clampi(int(s.get("tile_row", BIOME_ROW.get(biome, 0))), 0, 11),
         "diff": clampf(_num(s, "diff", 1.2), 0.5, 30.0),
         "bosses": bosses, "boss_kills": bk, "cost": int(s.get("cost", 0)),
         "desc": str(s.get("desc", "Added by mod: " + mod_name)),

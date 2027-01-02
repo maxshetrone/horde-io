@@ -1437,6 +1437,12 @@ func _pet_ability() -> void:
 				player.bubble_left = 1
 				fx.ring(player.x, player.y - 8.0, 70.0, Color("8fd0ff"), 0.3)
 				Audio.play("deny", -10.0, 1.2)
+		"moth":
+			pet_ab_t = 11.0
+			var t3: int = nearest_enemy(player.x, player.y - 20.0, 420.0)
+			if t3 >= 0:
+				damage_enemy(t3, 32.0 * pl * player.dmg_mult, false, 0.0, pet_spr.position.x, pet_spr.position.y, 26.0, 0.5, 1.8)
+				fx.ring(ex[t3], ey[t3] - 10.0, 44.0, Color("cdc3f4"), 0.3)
 
 
 ## Modded pets: pick a generic periodic ability via "ability_kind" (none|heal|zap|nova|shield|coin|gems).

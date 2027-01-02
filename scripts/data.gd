@@ -1,7 +1,7 @@
 extends RefCounted
 ## Horde!.io - all content tables (pure data + tiny helpers).
 
-const VERSION := "0.36.2"
+const VERSION := "0.37.0"
 const NG_DIFF := 1.8
 const NG_COINS := 1.5
 static var MOD_ENEMY_MIX: Array = []
@@ -88,6 +88,7 @@ const HAZARDS := {
     "castle": {"kind": "bolt", "name": "HAUNT!", "color": Color("c8a0ff")},
     "candy": {"kind": "eruption", "name": "SODA POP!", "color": Color("ff9fd0")},
     "moon": {"kind": "bolt", "name": "SHOOTING STARS!", "color": Color("c8d8ff")},
+    "crystal": {"kind": "eruption", "name": "CRYSTAL SPURS!", "color": Color("b8f2ff")},
 }
 
 # ---------------------------------------------------------------- ultimates / pets / mutators / weekly
@@ -108,7 +109,7 @@ static func wm_level(kills: int) -> int:
             lv = i + 1
     return lv
 
-static var PET_ORDER := ["pup", "cat", "owl", "bee", "ghost", "dragon", "turtle"]
+static var PET_ORDER := ["pup", "cat", "owl", "bee", "ghost", "dragon", "turtle", "moth"]
 static var PETS := {
     "pup": {"name": "Pip's Pup", "cell": "mini", "tint": Color(1.22, 0.95, 0.7), "stat": "pickup", "val": 0.08,
         "desc": "+8% pickup radius", "unlock": "Clear Clover Park", "ability": "Fetches nearby gems every 4s"},
@@ -124,6 +125,8 @@ static var PETS := {
         "desc": "+5% max HP", "unlock": "Reach hero mastery Lv 10", "ability": "Breathes fire on nearby foes every 9s"},
     "turtle": {"name": "Tiny Turtle", "cell": "mini", "tint": Color(0.7, 1.0, 0.8), "stat": "armor", "val": 1.0,
         "desc": "+1 armor", "unlock": "Clear Sugar Spire", "ability": "Pops a free shield bubble every 22s"},
+    "moth": {"name": "Gem Moth", "cell": "moth", "tint": Color(0.85, 0.9, 1.25), "stat": "crit", "val": 0.03,
+        "desc": "+3% crit chance", "unlock": "Clear Prism Palace", "ability": "Dusts the nearest foe, slowing it, every 11s"},
 }
 
 ## In-run bounties: 2 random mini-objectives per run, paid in run coins.
@@ -228,7 +231,7 @@ const COMP_REWARDS := {25: {"coins": 500}, 50: {"coins": 1000}, 75: {"coins": 20
 const BIOME_MUSIC := {
     "grass": [128.0, 0], "street": [132.0, -2], "sand": [118.0, 2], "snow": [122.0, 3],
     "lava": [144.0, -3], "marsh": [116.0, -4], "toy": [152.0, 5], "sky": [138.0, 4],
-    "castle": [126.0, -5], "candy": [166.0, 2], "moon": [152.0, -6],
+    "castle": [126.0, -5], "candy": [166.0, 2], "moon": [152.0, -6], "crystal": [134.0, -1],
 }
 
 # ---------------------------------------------------------------- items (equipment)
@@ -428,7 +431,7 @@ static func hero(id: String) -> Dictionary:
     return HEROES[0]
 
 # ---------------------------------------------------------------- weapons
-static var WEAPON_ORDER := ["gumdrop", "petal", "zap", "quake", "snowcone", "moon", "bee", "top", "sprinkler", "jar", "bubblepipe", "comet", "turret", "vortex", "bounce", "dart", "acorn", "boltcaster", "shuriken", "stomp", "sentry", "kite", "pinwheel", "tea", "boomer", "flail", "totem", "prism"]
+static var WEAPON_ORDER := ["gumdrop", "petal", "zap", "quake", "snowcone", "moon", "bee", "top", "sprinkler", "jar", "bubblepipe", "comet", "turret", "vortex", "bounce", "dart", "acorn", "boltcaster", "shuriken", "stomp", "sentry", "kite", "pinwheel", "tea", "boomer", "flail", "totem", "prism", "shard", "gem", "chime", "beacon"]
 
 ## Weapon offers per biome: each stage's level-up pool only rolls NEW weapons from its biome list
 ## (different stages hand out different toys). Upgrades/overcharges work for any owned weapon.
@@ -444,6 +447,7 @@ const BIOME_WEAPONS := {
     "castle": ["moon", "vortex", "bubblepipe", "turret", "dart", "tea", "shuriken", "bee"],
     "candy": ["gumdrop", "snowcone", "top", "bounce", "comet", "pinwheel", "bubblepipe", "tea"],
     "moon": ["moon", "comet", "prism", "boomer", "flail", "totem", "vortex", "top"],
+    "crystal": ["shard", "gem", "chime", "beacon", "prism", "flail", "totem", "boomer", "sentry", "vortex"],
 }
 
 static var WEAPONS := {
@@ -784,6 +788,54 @@ static var WEAPONS := {
         "evo2_passive": "brain", "evo2_name": "Prism Nova", "evo2_icon": "w_prism",
         "evo2_desc": "A huge splash of refracted light.",
         "evo2_stats": {"dmg": 30.0, "cd": 1.25, "count": 1.0, "range": 450.0, "size": 0.64, "radius": 140.0, "slow": 0.4, "slow_t": 2.6, "delay": 0.4, "splash_pct": 1.0}},
+    "shard": {"name": "Shard Slinger", "icon": "w_shard", "kind": "proj", "color": Color("7fe7ff"),
+        "desc": "Snappy crystal shards that pierce through foes.",
+        "up": "+damage, +1 shard at Lv 3 & 5, pierce at Lv 4",
+        "base": {"dmg": 16.0, "cd": 0.7, "count": 1.0, "speed": 800.0, "range": 560.0, "pierce": 1.0, "size": 0.46},
+        "per": {"dmg": 4.5, "speed": 22.0},
+        "mile": {3: {"count": 1.0}, 4: {"pierce": 1.0}, 5: {"count": 1.0}},
+        "evo": "shardstorm", "evo_passive": "scope", "evo_name": "Shard Storm", "evo_icon": "w_shardstorm",
+        "evo_desc": "Four long-range shards with deep pierce.",
+        "evo_stats": {"dmg": 21.0, "cd": 0.55, "count": 4.0, "speed": 840.0, "range": 620.0, "pierce": 3.0, "size": 0.5},
+        "evo2_passive": "split", "evo2_name": "Shard Fan", "evo2_icon": "w_shard",
+        "evo2_desc": "Two heavy lances of crystal that skewer everything.",
+        "evo2_stats": {"dmg": 36.0, "cd": 0.85, "count": 2.0, "speed": 900.0, "range": 640.0, "pierce": 6.0, "size": 0.6}},
+    "gem": {"name": "Gem Splitter", "icon": "w_gem", "kind": "bounce", "color": Color("b06ef0"),
+        "desc": "Throws a gem that ricochets between foes.",
+        "up": "+damage, +1 bounce at Lv 3 & 5",
+        "base": {"dmg": 18.0, "cd": 1.4, "count": 1.0, "speed": 580.0, "range": 520.0, "size": 0.58, "bounces": 3.0},
+        "per": {"dmg": 5.5, "speed": 20.0},
+        "mile": {3: {"bounces": 1.0}, 5: {"bounces": 1.0}},
+        "evo": "gemburst", "evo_passive": "clover", "evo_name": "Gem Burst", "evo_icon": "w_gemburst",
+        "evo_desc": "Two gems that always crit and ricochet 6 times.",
+        "evo_stats": {"dmg": 28.0, "cd": 1.1, "count": 2.0, "speed": 640.0, "range": 560.0, "size": 0.66, "bounces": 6.0, "crit": 1.0},
+        "evo2_passive": "trigger", "evo2_name": "Gem Barrage", "evo2_icon": "w_gem",
+        "evo2_desc": "Three fast gems that ricochet 5 times.",
+        "evo2_stats": {"dmg": 22.0, "cd": 0.9, "count": 3.0, "speed": 660.0, "range": 560.0, "size": 0.54, "bounces": 5.0}},
+    "chime": {"name": "Crystal Chimes", "icon": "w_chime", "kind": "chain", "color": Color("9fd8ff"),
+        "desc": "Ringing bolts that chain between nearby foes.",
+        "up": "+damage, +1 jump at Lv 3 & 5",
+        "base": {"dmg": 13.0, "cd": 0.9, "count": 4.0, "range": 440.0, "jump": 210.0, "falloff": 0.9, "size": 0.56},
+        "per": {"dmg": 4.0},
+        "mile": {3: {"count": 1.0}, 5: {"count": 1.0}},
+        "evo": "resochime", "evo_passive": "cocoa", "evo_name": "Resonant Chimes", "evo_icon": "w_chimering",
+        "evo_desc": "Chains 8 bolts that stun and crit on every jump.",
+        "evo_stats": {"dmg": 19.0, "cd": 0.75, "count": 8.0, "range": 500.0, "jump": 240.0, "falloff": 0.92, "size": 0.62, "stun": 0.25},
+        "evo2_passive": "brain", "evo2_name": "Chime Chorus", "evo2_icon": "w_chime",
+        "evo2_desc": "Six loud bolts that jump far and hit hard.",
+        "evo2_stats": {"dmg": 22.0, "cd": 0.8, "count": 6.0, "range": 480.0, "jump": 260.0, "falloff": 0.95, "size": 0.58, "stun": 0.3}},
+    "beacon": {"name": "Prism Beacon", "icon": "w_beacon", "kind": "turret", "color": Color("8fd8f0"),
+        "desc": "Drops a glowing beacon that fires at nearby foes.",
+        "up": "+damage, +duration, 2nd beacon at Lv 4",
+        "base": {"dmg": 12.0, "cd": 6.5, "count": 1.0, "life": 10.0, "range": 420.0, "turret_cd": 0.4, "size": 0.52},
+        "per": {"dmg": 4.2, "life": 1.0},
+        "mile": {4: {"count": 1.0}},
+        "evo": "beaconarray", "evo_passive": "chunky", "evo_name": "Beacon Array", "evo_icon": "w_beaconx",
+        "evo_desc": "Two big beacons that pierce through foes.",
+        "evo_stats": {"dmg": 20.0, "cd": 5.5, "count": 2.0, "life": 12.0, "range": 500.0, "turret_cd": 0.45, "size": 0.64, "pierce": 2.0},
+        "evo2_passive": "muscle", "evo2_name": "Prism Bastion", "evo2_icon": "w_beacon",
+        "evo2_desc": "Three heavy beacons that fire fast.",
+        "evo2_stats": {"dmg": 15.0, "cd": 5.0, "count": 3.0, "life": 10.0, "range": 440.0, "turret_cd": 0.3, "size": 0.54}},
 }
 
 static func weapon_stats(id: String, lvl: int) -> Dictionary:
@@ -807,7 +859,8 @@ static func evo_stats(id: String) -> Dictionary:
 ## "b" is consumed. Fused weapons keep their weapon id but carry a "fuse" key on the runtime dict.
 const FUSION_ORDER := ["stormpipe", "lavabreaker", "gumball_hurricane", "petal_cyclone", "frostfire", "black_moon", "ricochet_top", "fortress",
     "honeybomb", "scaldgeyser", "thundercomet", "stormblades",
-    "flailstorm", "spiritguide", "prismwheel", "totemquake"]
+    "flailstorm", "spiritguide", "prismwheel", "totemquake",
+    "glasscannon", "gemstorm", "chimerush", "shardwheel"]
 const FUSIONS := {
     "stormpipe": {"name": "Storm Pipe", "icon": "w_spire", "color": Color("4fc3f7"), "a": "zap", "b": "bubblepipe", "kind": "chain",
         "desc": "Chains 8 stunning bolts that crit on every jump.",
@@ -861,6 +914,18 @@ const FUSIONS := {
     "totemquake": {"name": "Totem Quake", "icon": "w_totem", "color": Color("ff9f43"), "a": "totem", "b": "quake", "kind": "slam",
         "desc": "A spirit-charged slam that splits the ground into burning cracks.",
         "stats": {"dmg": 70.0, "cd": 1.6, "count": 0.0, "range": 220.0, "knock": 150.0, "size": 0.74, "crack_dps": 22.0, "crack_r": 66.0, "crack_t": 3.8, "crack_n": 4.0}},
+    "glasscannon": {"name": "Glass Cannon", "icon": "w_beaconx", "color": Color("b8f2ff"), "a": "beacon", "b": "sentry", "kind": "turret",
+        "desc": "Three crystal cannons that fire piercing shards.",
+        "stats": {"dmg": 26.0, "cd": 4.2, "count": 3.0, "life": 12.0, "range": 500.0, "turret_cd": 0.22, "size": 0.6, "pierce": 2.0}},
+    "gemstorm": {"name": "Gem Storm", "icon": "w_gemburst", "color": Color("b06ef0"), "a": "gem", "b": "top", "kind": "bounce",
+        "desc": "Three humming gems that always crit and ricochet 8 times.",
+        "stats": {"dmg": 34.0, "cd": 0.85, "count": 3.0, "speed": 660.0, "range": 620.0, "size": 0.68, "bounces": 8.0, "crit": 1.0}},
+    "chimerush": {"name": "Chime Rush", "icon": "w_chimering", "color": Color("9fd8ff"), "a": "chime", "b": "zap", "kind": "chain",
+        "desc": "Chains 10 ringing bolts that stun and crit on every jump.",
+        "stats": {"dmg": 26.0, "cd": 0.7, "count": 10.0, "range": 520.0, "jump": 250.0, "falloff": 0.92, "size": 0.66, "stun": 0.3}},
+    "shardwheel": {"name": "Shard Wheel", "icon": "w_shardstorm", "color": Color("7fe7ff"), "a": "shard", "b": "shuriken", "kind": "boomerang",
+        "desc": "Four crystal shards that sweep out and drag foes in.",
+        "stats": {"dmg": 32.0, "cd": 0.78, "count": 4.0, "range": 340.0, "speed": 720.0, "pierce": 999.0, "size": 0.56, "pull": 55.0}},
 }
 
 ## Does a weapon runtime dict carry a fusion?
@@ -898,7 +963,7 @@ static func split_bonus(passive_lvl: int) -> int:
     return n
 
 # ---------------------------------------------------------------- enemies
-static var ENEMY_ORDER := ["wobble", "grump", "zippy", "spitter", "kaboom", "splitter", "mini", "chonk", "shell", "medic", "goblin", "mama", "bumper", "warden", "ghoul", "spark"]
+static var ENEMY_ORDER := ["wobble", "grump", "zippy", "spitter", "kaboom", "splitter", "mini", "chonk", "shell", "medic", "goblin", "mama", "bumper", "warden", "ghoul", "spark", "geode", "lancer"]
 static var ENEMIES := {
     "wobble": {"cell": "wobble", "hp": 18.0, "speed": 95.0, "dmg": 8.0, "r": 22.0, "xp": 1.0, "coin": 0.04, "coin_v": 1, "scale": 0.52, "ai": "chase"},
     "grump": {"cell": "grump", "hp": 46.0, "speed": 70.0, "dmg": 14.0, "r": 26.0, "xp": 3.0, "coin": 0.07, "coin_v": 2, "scale": 0.58, "ai": "chase"},
@@ -916,9 +981,11 @@ static var ENEMIES := {
     "warden": {"cell": "warden", "hp": 115.0, "speed": 70.0, "dmg": 10.0, "r": 27.0, "xp": 7.0, "coin": 0.12, "coin_v": 3, "scale": 0.6, "ai": "shielder", "keep": 150.0, "shot_cd": 2.6, "shield_r": 150.0},
     "ghoul": {"cell": "ghoul", "hp": 120.0, "speed": 88.0, "dmg": 20.0, "r": 28.0, "xp": 5.0, "coin": 0.1, "coin_v": 3, "scale": 0.6, "ai": "chase"},
     "spark": {"cell": "spark", "hp": 40.0, "speed": 160.0, "dmg": 12.0, "r": 20.0, "xp": 3.0, "coin": 0.06, "coin_v": 2, "scale": 0.5, "ai": "zigzag", "burst": 260.0},
+    "geode": {"cell": "geode", "hp": 185.0, "speed": 54.0, "dmg": 22.0, "r": 32.0, "xp": 10.0, "coin": 0.16, "coin_v": 3, "scale": 0.68, "ai": "chase", "armor": 0.35},
+    "lancer": {"cell": "lancer", "hp": 74.0, "speed": 112.0, "dmg": 20.0, "r": 24.0, "xp": 5.0, "coin": 0.09, "coin_v": 2, "scale": 0.56, "ai": "lunger", "shot_cd": 2.4, "lunge": 860.0},
 }
 
-static var BOSS_ORDER := ["king_wobble", "conezilla", "dune_maw", "slush_king", "magma_golem", "boom_cloud", "kite_drake", "phantom_king", "cupcake_colossus", "star_devourer"]
+static var BOSS_ORDER := ["king_wobble", "conezilla", "dune_maw", "slush_king", "magma_golem", "boom_cloud", "kite_drake", "phantom_king", "cupcake_colossus", "star_devourer", "crystal_queen"]
 
 static var ENEMY_DESC := {
     "wobble": "Swarmer slime. Comes in packs.",
@@ -937,6 +1004,8 @@ static var ENEMY_DESC := {
     "warden": "Projects a barrier: nearby foes take 45% less damage. Kill it first!",
     "ghoul": "Tough moon husk that soaks up hits.",
     "spark": "Crackling wisp that zigzags at you.",
+    "geode": "Crystal brute. Absorbs 35% of damage.",
+    "lancer": "Coils up, then skewers across the screen.",
 }
 static var BOSS_DESC := {
     "king_wobble": "Ring blasts, charges and wobble summons.",
@@ -949,6 +1018,7 @@ static var BOSS_DESC := {
     "phantom_king": "Blinks through walls, will-o-wisp fans and ghost healers.",
     "cupcake_colossus": "Sprinkle rain, frosting slams and exploding cupcake minions.",
     "star_devourer": "Swallows the light: meteor rain, void rings and spark swarms.",
+    "crystal_queen": "Crystal rain, prism fans, lancer guards and charging slams.",
 }
 
 # ---------------------------------------------------------------- bosses
@@ -1034,6 +1104,15 @@ static var BOSSES := {
             {"t": "ring", "n": 18, "dmg": 16.0, "speed": 240.0, "cd": 3.0, "phase": 2},
             {"t": "slam", "r": 145.0, "dmg": 28.0, "cd": 4.2, "phase": 2},
             {"t": "charge", "speed": 530.0, "cd": 4.4, "phase": 3},
+        ]},
+    "crystal_queen": {"name": "Crystal Queen", "cell": "crystal_queen", "hp": 12500.0, "speed": 60.0, "dmg": 36.0, "r": 110.0, "scale": 0.86, "xp": 300.0, "coins": 280,
+        "patterns": [
+            {"t": "rain", "n": 10, "r": 72.0, "dmg": 21.0, "cd": 3.6, "phase": 1},
+            {"t": "fan", "n": 9, "dmg": 16.0, "speed": 270.0, "cd": 2.8, "phase": 1},
+            {"t": "summon", "enemy": "lancer", "n": 3, "cd": 7.0, "phase": 1},
+            {"t": "ring", "n": 18, "dmg": 17.0, "speed": 245.0, "cd": 3.0, "phase": 2},
+            {"t": "slam", "r": 150.0, "dmg": 29.0, "cd": 4.2, "phase": 2},
+            {"t": "charge", "speed": 540.0, "cd": 4.4, "phase": 3},
         ]},
 }
 
@@ -1179,6 +1258,21 @@ static var STAGES := [
         "props": ["moon_rock", "flag_moon", "rover", "star_crystal"],
         "mix": [{"id": "bumper", "from": 0, "w": 7}, {"id": "spitter", "from": 0, "w": 7}, {"id": "kaboom", "from": 0, "w": 11}, {"id": "mama", "from": 0, "w": 6}, {"id": "ghoul", "from": 0, "w": 8}, {"id": "splitter", "from": 2, "w": 6}, {"id": "chonk", "from": 3, "w": 11}, {"id": "medic", "from": 3, "w": 7}, {"id": "shell", "from": 3, "w": 8}, {"id": "spark", "from": 3, "w": 7}, {"id": "goblin", "from": 3, "w": 3}, {"id": "warden", "from": 5, "w": 4}],
         "elites": [23.0, 74.0, 150.0, 245.0], "hordes": [55.0, 198.0]},
+    {"id": "glitter_grotto", "name": "Glitter Grotto", "biome": "crystal", "tile_row": 11, "diff": 26.4, "bosses": ["boom_cloud", "phantom_king", "star_devourer"], "boss_kills": [11000, 30800, 73000], "cost": 32000, "tint": Color(0.9, 0.96, 1.06),
+        "desc": "A glowing cave of humming crystals at the edge of the moon.",
+        "props": ["ice_crystal", "star_crystal", "moon_rock", "ghost_crystal"],
+        "mix": [{"id": "bumper", "from": 0, "w": 7}, {"id": "spitter", "from": 0, "w": 7}, {"id": "kaboom", "from": 0, "w": 11}, {"id": "mama", "from": 0, "w": 6}, {"id": "ghoul", "from": 0, "w": 6}, {"id": "geode", "from": 0, "w": 6}, {"id": "lancer", "from": 3, "w": 5}, {"id": "spark", "from": 6, "w": 5}, {"id": "splitter", "from": 2, "w": 6}, {"id": "chonk", "from": 4, "w": 10}, {"id": "medic", "from": 4, "w": 7}, {"id": "shell", "from": 4, "w": 8}, {"id": "goblin", "from": 3, "w": 3}, {"id": "warden", "from": 8, "w": 4}],
+        "elites": [22.0, 72.0, 148.0, 240.0], "hordes": [54.0, 196.0]},
+    {"id": "geode_gardens", "name": "Geode Gardens", "biome": "crystal", "tile_row": 11, "diff": 27.9, "bosses": ["cupcake_colossus", "star_devourer", "crystal_queen"], "boss_kills": [11600, 32400, 77000], "cost": 35000, "tint": Color(0.96, 0.9, 1.08),
+        "desc": "Crystal gardens grown around the Queen's throne.",
+        "props": ["ice_crystal", "star_crystal", "moon_rock", "ghost_crystal"],
+        "mix": [{"id": "bumper", "from": 0, "w": 7}, {"id": "spitter", "from": 0, "w": 7}, {"id": "kaboom", "from": 0, "w": 11}, {"id": "mama", "from": 0, "w": 6}, {"id": "ghoul", "from": 0, "w": 6}, {"id": "geode", "from": 0, "w": 7}, {"id": "lancer", "from": 3, "w": 6}, {"id": "spark", "from": 6, "w": 5}, {"id": "splitter", "from": 2, "w": 6}, {"id": "chonk", "from": 4, "w": 10}, {"id": "medic", "from": 4, "w": 7}, {"id": "shell", "from": 4, "w": 8}, {"id": "goblin", "from": 3, "w": 3}, {"id": "warden", "from": 8, "w": 4}],
+        "elites": [21.0, 70.0, 144.0, 235.0], "hordes": [52.0, 192.0]},
+    {"id": "prism_palace", "name": "Prism Palace", "biome": "crystal", "tile_row": 11, "diff": 29.5, "bosses": ["star_devourer", "phantom_king", "crystal_queen"], "boss_kills": [12200, 34000, 81000], "cost": 38000, "tint": Color(1.0, 0.97, 1.05),
+        "desc": "The Crystal Queen rules from a palace of living light.",
+        "props": ["ice_crystal", "star_crystal", "moon_rock", "ghost_crystal"],
+        "mix": [{"id": "bumper", "from": 0, "w": 7}, {"id": "spitter", "from": 0, "w": 7}, {"id": "kaboom", "from": 0, "w": 11}, {"id": "mama", "from": 0, "w": 6}, {"id": "ghoul", "from": 0, "w": 6}, {"id": "geode", "from": 0, "w": 7}, {"id": "lancer", "from": 3, "w": 6}, {"id": "spark", "from": 6, "w": 5}, {"id": "splitter", "from": 2, "w": 6}, {"id": "chonk", "from": 4, "w": 10}, {"id": "medic", "from": 4, "w": 7}, {"id": "shell", "from": 4, "w": 8}, {"id": "goblin", "from": 3, "w": 3}, {"id": "warden", "from": 7, "w": 5}],
+        "elites": [20.0, 68.0, 140.0, 230.0], "hordes": [50.0, 188.0]},
 ]
 
 static func stage(id: String) -> Dictionary:
@@ -1279,7 +1373,8 @@ const ACH_ORDER := ["first_steps", "pop_100", "pop_1000", "pop_10000", "coins_10
     "fusion_master", "pact_bearer", "asc_15", "sandbox",
     "clear_gumdrop_gulch", "clear_licorice_labyrinth", "clear_sugar_spire",
     "quest_master", "reliquary", "trinket_master", "rumble_regular", "starter_collector", "crown_jewel",
-    "clear_crater_cove", "clear_starfield_ridge", "clear_eclipse_core", "rush_silver", "rush_gold", "gold_5", "synergist"]
+    "clear_crater_cove", "clear_starfield_ridge", "clear_eclipse_core", "rush_silver", "rush_gold", "gold_5", "synergist",
+    "clear_glitter_grotto", "clear_geode_gardens", "clear_prism_palace"]
 
 const ACHIEVEMENTS := {
     "first_steps": {"name": "Hello, Horde", "text": "Finish your first run", "icon": "nav_play", "reward": 100, "stat": "runs", "need": 1.0},
@@ -1351,10 +1446,13 @@ const ACHIEVEMENTS := {
     "rush_gold": {"name": "Gold Rush", "text": "Win the Gold Boss Rush", "icon": "ui_bomb", "reward": 1600, "special": "rush_gold"},
     "gold_5": {"name": "Medal Cabinet", "text": "Earn Gold medals on 5 stages", "icon": "ui_star", "reward": 700, "special": "gold_medals_5"},
     "synergist": {"name": "Synergist", "text": "Trigger a relic synergy in a run", "icon": "relic:crit_lens", "reward": 450, "stat": "synergies_max", "need": 1.0},
+    "clear_glitter_grotto": {"name": "Crystal Clear", "text": "Clear Glitter Grotto", "icon": "nav_stage", "reward": 3300, "stage": "glitter_grotto"},
+    "clear_geode_gardens": {"name": "Geode Getter", "text": "Clear Geode Gardens", "icon": "nav_stage", "reward": 3500, "stage": "geode_gardens"},
+    "clear_prism_palace": {"name": "Queen Slayer", "text": "Clear Prism Palace", "icon": "nav_stage", "reward": 4000, "stage": "prism_palace"},
 }
 
 # ---------------------------------------------------------------- relics (minor run-long rewards from mini-bosses)
-static var RELIC_ORDER := ["whetstone", "wind_charm", "magnet_stone", "coin_charm", "scholar_eye", "bubble_plate", "regen_root", "crit_lens", "quick_clock", "static_coil", "vamp_fangs", "mystic_die"]
+static var RELIC_ORDER := ["whetstone", "wind_charm", "magnet_stone", "coin_charm", "scholar_eye", "bubble_plate", "regen_root", "crit_lens", "quick_clock", "static_coil", "vamp_fangs", "mystic_die", "taffy_core", "sugar_rush", "golden_spoon", "iron_cupcake"]
 static var RELICS := {
     "whetstone": {"name": "Whetstone Shard", "icon": "relic:whetstone", "desc": "+10% damage for the rest of the run", "dmg": 1.10},
     "wind_charm": {"name": "Wind Charm", "icon": "relic:wind_charm", "desc": "+8% move speed for the rest of the run", "spd": 1.08},
@@ -1368,6 +1466,10 @@ static var RELICS := {
     "static_coil": {"name": "Static Coil", "icon": "relic:static_coil", "desc": "Every 10s zaps up to 3 nearby foes (60 dmg)", "proc": "static_coil"},
     "vamp_fangs": {"name": "Vamp Fangs", "icon": "relic:vamp_fangs", "desc": "+2% of damage dealt heals you", "leech": 0.02},
     "mystic_die": {"name": "Mystic Die", "icon": "relic:mystic_die", "desc": "+1 level-up reroll", "reroll": 1},
+    "taffy_core": {"name": "Taffy Core", "icon": "relic:taffy_core", "desc": "+6% damage, +6% attack speed", "dmg": 1.06, "aspd": 1.06},
+    "sugar_rush": {"name": "Sugar Rush", "icon": "relic:sugar_rush", "desc": "+10% move speed, +10% pickup range", "spd": 1.10, "pickup": 1.10},
+    "golden_spoon": {"name": "Golden Spoon", "icon": "relic:golden_spoon", "desc": "+20% coins, +8% XP", "coin": 1.20, "xp": 1.08},
+    "iron_cupcake": {"name": "Iron Cupcake", "icon": "relic:iron_cupcake", "desc": "+1 armor, +0.4 HP/s regen", "armor": 1.0, "regen": 0.4},
 }
 
 ## Selectable titles (earned with achievements, shown on the title screen + results).
@@ -1388,6 +1490,10 @@ static var RELIC_SYNERGIES := [
     {"id": "bloodstone", "name": "Bloodstone", "a": "vamp_fangs", "b": "regen_root", "desc": "+0.6 HP/s regen", "regen": 0.6},
     {"id": "gilded", "name": "Gilded Pact", "a": "coin_charm", "b": "scholar_eye", "desc": "+10% damage", "dmg": 1.10},
     {"id": "ironwill", "name": "Iron Will", "a": "bubble_plate", "b": "magnet_stone", "desc": "+15% pickup range", "pickup": 1.15},
+    {"id": "sweetfire", "name": "Sweet Fire", "a": "taffy_core", "b": "quick_clock", "desc": "+10% attack speed", "aspd": 1.10},
+    {"id": "fleetfoot", "name": "Fleet Foot", "a": "sugar_rush", "b": "wind_charm", "desc": "+10% move speed", "spd": 1.10},
+    {"id": "midas", "name": "Midas Feast", "a": "golden_spoon", "b": "coin_charm", "desc": "+15% coins", "coin": 1.15},
+    {"id": "fortified", "name": "Fortified", "a": "iron_cupcake", "b": "bubble_plate", "desc": "+1 armor", "armor": 1.0},
 ]
 
 ## Weekly rotating event: applied to the Weekly Challenge run, deterministic per week.

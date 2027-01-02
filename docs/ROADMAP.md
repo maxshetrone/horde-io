@@ -4,6 +4,10 @@ Planned batches for the game, newest first. Shipped versions are logged in `CHAN
 
 ## Shipped
 
+- **v0.37.0** - content pack #2: Crystal Caverns (biome 12, stages 29-31, boss 11 Crystal Queen, weapons 29-32
+  + 4 fusions, relics 13-16 + 4 synergies, pet 8 Gem Moth, enemies Geode + Lancer, 72 achievements) + QoL pack
+  (compendium search + relics/pets sections, run history with mode tags, trinket presets); selftest 42.1-42.14
+  / 43.1-43.8 (454 checks).
 - **v0.36.2** - fix: overlays layer 10 -> 30 so scenes (intro / hero / stage / credits) and menu toasts draw
   ABOVE the menus (they were invisible before); selftest 41.5 + de-flaked medic 12.8 (432 checks);
   docs/screenshots/intro.png added.
@@ -44,24 +48,23 @@ Planned batches for the game, newest first. Shipped versions are logged in `CHAN
   Sugarpocalypse Crown, reset career/all, performance patch (HiDPI off, coalesced saves, adaptive FX),
   faster progression (coin income x2.5, ~20-25h to finish), 4th item star.
 
-## Idea pool for the next batch (v0.37.0+)
+## Idea pool for the next batch (v0.38.0+)
 
-- **Content pack #2**: weapons 29-32 (+ evolutions + 4 fusions), relics 13-16 (+ synergies), biome 12 +
-  stages 29-31 + boss 11, pet #8, 2 new enemies, achievements for the new content.
 - **Modes & daily life**: endless-mode tiers, daily modifier rotation, more weekly events, **Relic Rush**
   (start every run with random relics), **Boss Blitz** (rapid mini-boss gauntlet).
-- **QoL pack**: loadout presets, run history browser, compendium/achievement filters + search, pause
-  quick-restart, small UI polish.
 - **iPad/browser polish**: installable PWA (manifest + icon + service worker/offline check), touch tuning,
   low-fx presets tuned for mobile browsers, save-export ergonomics on iPad.
+- **THE BIG ONE for v1.0.0** (pick one, see the v1.0.0 ideas below): **Odyssey mode** (one mega-run through
+  every biome with shop stops and a saved checkpoint), local **2-player co-op**, a meta **talent tree**, or a
+  branching **adventure map**.
 
 ## Run-up plan to v1.0.0 (hold 1.0 until roughly v0.40-0.42)
 
-- **v0.37**: feature batch #1 (content pack #2 or modes pack).
-- **v0.38**: feature batch #2 (whichever of the two wasn't shipped) + QoL bits.
+- ~~**v0.37**: content pack #2 + QoL pack~~ (shipped).
+- **v0.38**: modes pack (endless tiers, daily modifiers, Relic Rush / Boss Blitz) + more weekly events.
 - **v0.39**: iPad/browser polish + balance pass (ascension, item economy, drop rates).
 - **v0.40**: feature freeze - bug bash, save-migration + profile/share-code compatibility checks, docs.
-- **v1.0.0**: localization + finale + packaging (below).
+- **v1.0.0**: the big feature + localization + finale + packaging (below).
 
 ## v1.0.0 capstone ideas
 
@@ -75,3 +78,13 @@ Planned batches for the game, newest first. Shipped versions are logged in `CHAN
 - **Packaging**: 1.0 metadata, refreshed README/screenshots/press blurb, "what's new in 1.0" release notes,
   save-compatibility guarantee with a migration selftest, final tutorial polish.
 - **Final QA**: full selftest + windowed shots + `--bench` numbers recorded, changelog rollup, bug bash.
+- **THE BIG ONE - pick one**:
+  - **Odyssey mode**: one marathon run through all 12 biomes back-to-back - weapons/relics carry over, a
+    shop/boon stop between biomes, every biome ends on a boss, a resumable checkpoint, its own records and
+    a unique reward. Reuses the whole game (stages, bosses, shop logic) = huge value per line of code.
+  - **Local 2-player co-op**: shared-screen second hero (P2 keyboard/gamepad, or touch on iPad), shared
+    camera + separate XP, revive each other; doubles the fun on the couch but touches player/run/UI deeply.
+  - **Sugarpocalypse Talent Tree**: a big meta skill tree spent with Rebirth tokens / crowns - nodes for
+    every system (weapons, relics, pets, economy), respec option; a whole new progression layer.
+  - **Branching adventure map**: node-map adventures (fight/elite/shop/event/boss) with carry-over loadouts -
+    a Slay-the-Spire-shaped mode using existing combat.

@@ -4,6 +4,44 @@ All notable changes to Horde!.io are documented here.
 The version format is **v[major].[minor].[patch]** (current version lives in `scripts/data.gd` → `VERSION`,
 `project.godot` → `config/version`, and is shown on the title screen and Settings ▸ Data).
 
+## v0.37.0 - Content pack #2 (Crystal Caverns) + QoL pack
+
+**Content pack #2**
+
+- **Biome #12 "crystal"** - CRYSTAL CAVERNS: 4 new tiles (tiles.svg row 11, cells 44-47), CRYSTAL SPURS!
+  eruption hazard, its own music variant `[134, -1]`, and a 10-weapon pool (shard, gem, chime, beacon, prism,
+  flail, totem, boomer, sentry, vortex).
+- **Stages 29-31** after Eclipse Core: Glitter Grotto (x26.4), Geode Gardens (x27.9) and **Prism Palace**
+  (x29.5, final boss the Crystal Queen). Props: ice_crystal / star_crystal / moon_rock / ghost_crystal.
+- **Boss #11 - Crystal Queen** (bosses.svg cell 10): crystal rain, prism fans, lancer guards, void rings,
+  slams and charges.
+- **Weapons 29-32** (each with EVOLVE + MUTATE paths, 8 new icon cells in icons.svg row 12):
+  **Shard Slinger** (proj), **Gem Splitter** (bounce), **Crystal Chimes** (chain), **Prism Beacon** (turret).
+- **Fusions 17-20**: Glass Cannon (beacon+sentry), Gem Storm (gem+top), Chime Rush (chime+zap), Shard Wheel
+  (shard+shuriken) - every weapon is still in at least one recipe.
+- **Relics 13-16** (relics.svg row 2, cells 12-15): Taffy Core (+6% dmg, +6% attack speed), Sugar Rush (+10%
+  move speed, +10% pickup), Golden Spoon (+20% coins, +8% XP), Iron Cupcake (+1 armor, +0.4 regen).
+  **4 new synergies** (Sweet Fire, Fleet Foot, Midas Feast, Fortified) -> 8 total.
+- **Pet #8 - Gem Moth** (pets.svg cell 7): +3% crit chance, unlocks by clearing Prism Palace, dusts the
+  nearest foe with a slow every 11s.
+- **Enemies 17-18** (monsters.svg cells 16-17): **Geode** (armored brute, 35% damage soak) and **Lancer**
+  (lunges across the screen).
+- **3 new achievements** (clear Glitter Grotto / Geode Gardens / Prism Palace) -> 72 total.
+- Modding: `crystal` added to the biome whitelist (`BIOME_ROW` 11, tile_row clamp 0-11).
+
+**QoL pack**
+
+- **Compendium search** (Awards > Compendium): a text box filters weapons, enemies, bosses, items, relics
+  and pets live, with an X to clear and a no-match message; new RELICS and PETS sections.
+- **Run history**: history keeps the last 40 runs (was 10) and tags each entry with its mode (Boss Rush
+  tier, Weekly, Chaos, Sandbox, Practice); the Records tab has a RUN HISTORY section (with Asc tags).
+- **Trinket presets**: save/load two trinket loadout presets on Upgrades > Loadout (`trinket_presets`
+  setting, defaults to two empty slots).
+- Stage-select biome headings for Candy Kingdom, The Moon and Crystal Caverns.
+
+Selftest 42.1-42.14 + 43.1-43.8 (454 checks). New screenshot: `docs/screenshots/crystal.png` (+ a
+refreshed `compendium.png`).
+
 ## v0.36.2 - Fix: scenes and menu toasts drew BEHIND the menus (intro was invisible)
 
 - **Root cause of "the intro never shows"**: `overlays` (scenes, toasts - pause/levelup/results/cheat boxes)

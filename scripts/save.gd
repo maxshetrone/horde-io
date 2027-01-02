@@ -101,7 +101,7 @@ func defaults() -> Dictionary:
             "best_od": 0, "daily_runs": 0, "chaos_clears": 0, "training_max": 0, "mastery_max": 0, "rush_wins": 0,
             "items_owned": 0, "item_max_level": 0, "wm_max": 0, "asc_best": 0,
             "fusions": 0, "pacts_max": 0, "sandbox_runs": 0, "rumble_wins": 0, "relics_max": 0, "trinket_lv_max": 1},
-        "settings": {"music": 0.8, "sfx": 0.9, "shake": true, "damage_numbers": true, "joystick": "dynamic", "chaos": false, "fullscreen": false, "vibration": true, "pet": "", "mutators": [], "tutorial_done": false, "hints": true, "text_scale": 1.0, "recent_seeds": [], "colorblind": false, "reduce_flash": false, "auto_pick": false, "keys": {}, "left_handed": false, "low_fx": false, "speedrun": false, "ng": false, "render_scale": 1.0},
+        "settings": {"music": 0.8, "sfx": 0.9, "shake": true, "damage_numbers": true, "joystick": "dynamic", "chaos": false, "fullscreen": false, "vibration": true, "pet": "", "mutators": [], "tutorial_done": false, "hints": true, "text_scale": 1.0, "recent_seeds": [], "colorblind": false, "reduce_flash": false, "auto_pick": false, "keys": {}, "left_handed": false, "low_fx": false, "speedrun": false, "ng": false, "render_scale": 1.0, "trinket_presets": [[], []]},
         "cheats": {"god": false, "one_hit": false, "xp_mult": 1, "gold_mult": 1, "game_speed": 1.0, "unlock_all": false},
     }
 
@@ -1224,6 +1224,8 @@ func pet_unlocked(id: String) -> bool:
             return int(data["stats"].get("mastery_max", 0)) >= 10
         "turtle":
             return bool(data["stages"]["best"].get("sugar_spire", {}).get("cleared", false))
+        "moth":
+            return bool(data["stages"]["best"].get("prism_palace", {}).get("cleared", false))
     return false
 
 func pet_selected() -> String:
@@ -1374,6 +1376,33 @@ func equip_trinket(id: String) -> bool:
     if eq.size() >= 2:
         return false
     eq.append(id)
+    touch()
+    return true
+
+## Trinket loadout presets: snapshot / restore the equipped pair (2 slots).
+func trinket_preset(i: int) -> Array:
+    var ps: Array = data["settings"].get("trinket_presets", [[], []])
+    while ps.size() < 2:
+        ps.append([])
+    return ps[clampi(i, 0, 1)]
+
+func save_trinket_preset(i: int) -> void:
+    var ps: Array = data["settings"].get("trinket_presets", [[], []])
+    while ps.size() < 2:
+        ps.append([])
+    ps[clampi(i, 0, 1)] = data["trinkets"]["equipped"].duplicate()
+    data["settings"]["trinket_presets"] = ps
+    touch()
+
+func apply_trinket_preset(i: int) -> bool:
+    var ids: Array = trinket_preset(i)
+    if ids.is_empty():
+        return false
+    var eq: Array = data["trinkets"]["equipped"]
+    eq.clear()
+    for id in ids:
+        if trinket_unlocked(str(id)) and eq.size() < 2:
+            eq.append(str(id))
     touch()
     return true
 
@@ -1713,8 +1742,19 @@ func flush_run(rs: Dictionary) -> Array:
             hb["wins"] = int(hb.get("wins", 0)) + 1
         data["hero_boards"][hid] = hb
     var hist: Array = data["history"]
-    hist.push_front({"stage": sid, "hero": hid, "win": bool(rs.get("win", false)), "time": float(rs.get("time", 0.0)), "kills": int(rs.get("kills", 0)), "coins": int(rs.get("coins_total", 0))})
-    while hist.size() > 10:
+    var mode_tag := ""
+    if rs.get("rush", false):
+        mode_tag = "Rush " + str(rs.get("rush_tier_name", ""))
+    elif rs.get("sandbox", false):
+        mode_tag = "Sandbox"
+    elif rs.get("practice", false):
+        mode_tag = "Practice"
+    elif str(rs.get("weekly_event", "")) != "":
+        mode_tag = "Weekly"
+    elif rs.get("chaos", false):
+        mode_tag = "Chaos"
+    hist.push_front({"stage": sid, "hero": hid, "win": bool(rs.get("win", false)), "time": float(rs.get("time", 0.0)), "kills": int(rs.get("kills", 0)), "coins": int(rs.get("coins_total", 0)), "mode": mode_tag, "asc": int(rs.get("asc", 0))})
+    while hist.size() > 40:
         hist.pop_back()
     var bests: Dictionary = data["stages"]["best"]
     var b: Dictionary = bests.get(sid, {"cleared": false, "best_time": 0.0})

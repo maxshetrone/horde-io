@@ -104,7 +104,7 @@ Companions (Upgrades > Pets). `stat` is one of `pickup, gold, xp, aspd, dmg, hp,
 start and level up like the built-in ones.
 
 ### Stages
-`biome` must be one of `grass, street, sand, snow, lava, marsh, toy, sky, castle, candy, moon` (it picks tiles,
+`biome` must be one of `grass, street, sand, snow, lava, marsh, toy, sky, castle, candy, moon, crystal` (it picks tiles,
 hazard and music; `tile_row` defaults from it). `bosses` is a list of 1-3 boss ids - the **last one is the
 final boss** (built-in or modded); missing entries are padded with classics. `boss_kills` are the 3 boss
 spawn times in kills (default `600 / 1700 / 4200`). Optional: `props` (prop names from the built-in

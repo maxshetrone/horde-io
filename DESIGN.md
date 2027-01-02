@@ -170,6 +170,38 @@ cloud_puff / sky_balloon / wind_vane / kite_stack and the THUNDER TROUBLE! bolt-
 boss is the new Kite Drake. Unlock is purely coin-gated. Once Mycelium Core is cleared, every stage's card gains an
 ASC picker (see below).
 
+## v0.37.0 - content pack #2 (Crystal Caverns) + QoL pack (log 42.x / 43.x)
+
+- BIOME #12 "crystal": HAZARDS (eruption CRYSTAL SPURS!), BIOME_MUSIC [134,-1], BIOME_WEAPONS pool (10),
+  tile_row 11 (tiles.svg row 11: crystal_a..d, height 3072). mods.gd BIOME_ROW crystal 11, tile_row clamp 0-11.
+- WEAPONS 28 -> 32: shard (proj, 16 dmg 0.7s, pierce 1; evo Shard Storm + scope, evo2 Shard Fan + split),
+  gem (bounce, 18 dmg, 3 bounces; evo Gem Burst + clover always-crit 6 bounces, evo2 Gem Barrage + trigger),
+  chime (chain, 4 jumps; evo Resonant Chimes + cocoa 8 jumps stun 0.25, evo2 Chime Chorus + brain 6 jumps
+  stun 0.3), beacon (turret, 12 dmg, life 10; evo Beacon Array + chunky pierce 2, evo2 Prism Bastion + muscle).
+  icons.svg row 12 (height 1536; names w_shard, w_shardstorm, w_gem, w_gemburst, w_chime, w_chimering,
+  w_beacon, w_beaconx).
+- FUSIONS 16 -> 20: glasscannon (turret: beacon+sentry), gemstorm (bounce always-crit: gem+top), chimerush
+  (chain 10 jumps stun 0.3: chime+zap), shardwheel (boomerang pull: shard+shuriken). Every weapon still covered.
+- RELICS 12 -> 16 (multi-key relics already supported by _apply_relic): taffy_core (dmg 1.06 + aspd 1.06),
+  sugar_rush (spd 1.10 + pickup 1.10), golden_spoon (coin 1.20 + xp 1.08), iron_cupcake (armor 1 + regen 0.4).
+  relics.svg rows 2 -> 3 (height 768, cells 12-15 + 2 blank names). RELIC_SYNERGIES 4 -> 8: sweetfire,
+  fleetfoot, midas, fortified.
+- PET #8 "moth" (Gem Moth): stat crit 0.03, pets.svg cols 7 -> 8 (moth cell 7), unlock = prism_palace cleared
+  (pet_unlocked), run.gd _pet_ability "moth": every 11s slows nearest foe in 420px (32 dmg * pl, slow 0.5/1.8s).
+- ENEMIES 16 -> 18: geode (chase, armor 0.35, hp 185), lancer (lunger, lunge 860, cd 2.4); monsters.svg cols
+  18 (cells 16, 17). BOSS #11 crystal_queen (hp 12500, rain/fan/summon lancer/ring/slam/charge); bosses.svg
+  cols 10 -> 11 (width 4224, cell 10).
+- STAGES 28 -> 31: glitter_grotto (26.4), geode_gardens (27.9), prism_palace (29.5 - crystal_queen final),
+  tile_row 11, mixed with geode + lancer. ACHIEVEMENTS 69 -> 72 (clear_glitter_grotto / clear_geode_gardens /
+  clear_prism_palace).
+- QoL: screens.gd _build_compendium -> search LineEdit (var _comp_query, _fill_compendium rebuilds dyn vbox;
+  filters weapons/enemies/bosses/items/relics/pets) + new RELICS/PETS sections. save.gd history 10 -> 40
+  entries with "mode" + "asc" (flush_run); Records tab adds RUN HISTORY (last 40, mode tags). Trinket presets:
+  save.gd trinket_preset / save_trinket_preset / apply_trinket_preset, settings.trinket_presets [[], []],
+  Upgrades > Loadout rows SAVE n / LOAD n. BIOME_TITLES += candy / moon / crystal.
+- Selftest counts bumped (2.2, 18.23, 19.1, 22.1, 22.13, 23.1, 24.1, 27.12, 27.24, 27.26, 28.1, 28.4, 28.14,
+  30.9, 31.1, 40.9) + new _t_features31 (42.1-42.14) and _t_features32 (43.1-43.8). Total 454 checks. v0.37.0.
+
 ## v0.36.2 - overlays layer fix: scenes/toasts above menus (log 42.x)
 
 - BUG: overlays.gd `layer = 10` < screens.gd `layer = 20`. Overlays only ever showed in runs because
