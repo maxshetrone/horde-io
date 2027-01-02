@@ -46,13 +46,32 @@ Planned batches for the game, newest first. Shipped versions are logged in `CHAN
 
 ## Idea pool for the next batch (v0.37.0+)
 
-- Content pack #2: weapons 29-32 + fusions, relics 13-16 + synergies, biome 12 + stages 29-31 + boss 11,
-  pet #8, new enemies.
-- More weekly events / daily modifiers, endless-mode tiers.
-- iPad/browser polish: installable PWA, touch tuning, offline cache checks.
-- Final polish passes and the v1.0.0 capstone: **Localization (CSV string tables) is planned for v1.0.0**.
+- **Content pack #2**: weapons 29-32 (+ evolutions + 4 fusions), relics 13-16 (+ synergies), biome 12 +
+  stages 29-31 + boss 11, pet #8, 2 new enemies, achievements for the new content.
+- **Modes & daily life**: endless-mode tiers, daily modifier rotation, more weekly events, **Relic Rush**
+  (start every run with random relics), **Boss Blitz** (rapid mini-boss gauntlet).
+- **QoL pack**: loadout presets, run history browser, compendium/achievement filters + search, pause
+  quick-restart, small UI polish.
+- **iPad/browser polish**: installable PWA (manifest + icon + service worker/offline check), touch tuning,
+  low-fx presets tuned for mobile browsers, save-export ergonomics on iPad.
 
-## v1.0.0 (further out)
+## Run-up plan to v1.0.0 (hold 1.0 until roughly v0.40-0.42)
 
-Capstone idea: full modding for everything (weapons/stages/trinkets), localization, story/campaign mode,
-finale boss rush, final polish + credits. Aim to hold 1.0 until roughly v0.40-0.45.
+- **v0.37**: feature batch #1 (content pack #2 or modes pack).
+- **v0.38**: feature batch #2 (whichever of the two wasn't shipped) + QoL bits.
+- **v0.39**: iPad/browser polish + balance pass (ascension, item economy, drop rates).
+- **v0.40**: feature freeze - bug bash, save-migration + profile/share-code compatibility checks, docs.
+- **v1.0.0**: localization + finale + packaging (below).
+
+## v1.0.0 capstone ideas
+
+- **Localization** (planned): CSV string tables + `tr()` pass over all UI strings, language picker in
+  Settings > Game, start with EN + one more language (ES or DE), locale-aware time/number formatting;
+  data tables keep ids stable so saves/mods stay compatible.
+- **Finale content**: "Sugarpocalypse Rush" - the final boss rush (every boss, awakened modifiers), an
+  ending recap scene, updated credits.
+- **Story-lite**: stays at scenes - optional chapter intro card on first visit to each biome; no campaign.
+- **Music box**: let players pick any generated loop freely (menu/run/boss/overdrive are all synthesized).
+- **Packaging**: 1.0 metadata, refreshed README/screenshots/press blurb, "what's new in 1.0" release notes,
+  save-compatibility guarantee with a migration selftest, final tutorial polish.
+- **Final QA**: full selftest + windowed shots + `--bench` numbers recorded, changelog rollup, bug bash.
