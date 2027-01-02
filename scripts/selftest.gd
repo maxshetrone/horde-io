@@ -126,6 +126,7 @@ func run_all() -> void:
     await _t_features24()
     await _t_features25()
     await _t_features26()
+    await _t_features27()
     await _t_corrupt()
     if soak:
         await _t_soak()
@@ -1612,7 +1613,7 @@ func _t_features12() -> void:
     Save.reset_progress()
     app.quit_to_title()
     await frames(2)
-    check(D.VERSION == "0.35.1" and D.HEROES.size() == 14 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 10 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 28, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22 (v0.35.1)")
+    check(D.VERSION == "0.35.2" and D.HEROES.size() == 14 and str(D.HEROES[10]["id"]) == "boo" and D.BOSSES.size() == 10 and D.BOSSES.has("phantom_king") and D.STAGES.size() == 28, "23.1", "content v3: Boo (hero 11), Phantom King (boss 8), stages 20-22 (v0.35.2)")
     check(D.HAZARDS.has("castle") and D.BIOME_MUSIC.has("castle") and D.BIOME_WEAPONS.has("castle") and str(D.STAGES[21]["biome"]) == "castle" and int(D.STAGES[21]["tile_row"]) == 8 and str(D.STAGES[21]["bosses"][2]) == "phantom_king", "23.2", "castle biome: hazard, music, pool, tile row 8, Phantom King final boss")
     check(Save.stage_requirement("castle_crypt") == "Sky Citadel", "23.3", "Castle Crypt requires clearing Sky Citadel")
     Save.data["stages"]["best"]["mycelium_core"] = {"cleared": true, "best_time": 100.0}
@@ -2798,6 +2799,11 @@ func _t_features26() -> void:
     check(scrollable and cb_btn != null and ok_vis, "37.1", "settings tab scrolls inside the panel: colorblind button reachable and fully visible")
     app.goto("title")
     await frames(2)
+    Save.reset_progress()
+
+func _t_features27() -> void:
+    var cp: String = Discord.clear_payload("n9")
+    check(cp.contains("\"args\":{\"pid\":") and cp.contains("\"nonce\":\"n9\"") and not cp.contains("activity"), "38.1", "discord exit clears the activity (pid-only SET_ACTIVITY)")
     Save.reset_progress()
 
 func _t_corrupt() -> void:

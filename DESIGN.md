@@ -170,6 +170,14 @@ cloud_puff / sky_balloon / wind_vane / kite_stack and the THUNDER TROUBLE! bolt-
 boss is the new Kite Drake. Unlock is purely coin-gated. Once Mycelium Core is cleared, every stage's card gains an
 ASC picker (see below).
 
+## v0.35.2 - Discord presence clears on exit (log 38.x)
+
+- Discord keeps the last activity for an app id after the socket closes; only an explicit
+  SET_ACTIVITY {args:{pid}} (no activity) removes it. discord.gd: `clear()` (writes clear_payload(nonce)
+  + _drain) called from `_exit_tree` before closing the pipe; static `clear_payload(nonce)` ->
+  '{"cmd":"SET_ACTIVITY","args":{"pid":%d},"nonce":"%s"}'. Verified live: clear reply is data:null.
+- Selftest _t_features27 (38.1, total 406). v0.35.2.
+
 ## v0.35.1 - settings scroll + Discord APP_ID (log 37.x)
 
 - screens._build_settings: the white panel now hosts a bar-less ScrollContainer (scroll_deadzone 16, empty

@@ -160,7 +160,23 @@ func _flush() -> void:
     _last_send = float(Time.get_ticks_msec()) / 1000.0
     _drain(ns)
 
+## Clear the activity (Discord keeps showing the last presence after the pipe closes unless the
+## client explicitly removes it - that made the game look "still running" after closing).
+func clear() -> void:
+    if not connected or _f == null:
+        return
+    _want_dirty = false
+    _nonce += 1
+    var ns := str(_nonce)
+    _write(OP_FRAME, clear_payload(ns))
+    _drain(ns)
+
+static func clear_payload(nonce: String) -> String:
+    return '{"cmd":"SET_ACTIVITY","args":{"pid":%d},"nonce":"%s"}' % [OS.get_process_id(), nonce]
+
 func _exit_tree() -> void:
+    clear()
+    connected = false
     if _f != null:
         _f.close()
         _f = null

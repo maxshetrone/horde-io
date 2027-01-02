@@ -4,6 +4,13 @@ All notable changes to Horde!.io are documented here.
 The version format is **v[major].[minor].[patch]** (current version lives in `scripts/data.gd` → `VERSION`,
 `project.godot` → `config/version`, and is shown on the title screen and Settings ▸ Data).
 
+## v0.35.2 - Fix: Discord presence stayed "in Horde!.io" after closing the game
+
+- Discord keeps showing the last Rich Presence after the IPC pipe closes - the client has to clear it
+  explicitly. `Discord` now sends a pid-only `SET_ACTIVITY` (no `activity`) in `_exit_tree` before closing
+  the pipe, so the "playing Horde!.io" card disappears a moment after quitting.
+- Selftest 38.1 (406 checks): the exit payload is a pid-only SET_ACTIVITY (no activity field).
+
 ## v0.35.1 - Settings tabs scroll (Game tab cut off) + Discord Rich Presence enabled
 
 - **Settings now scroll inside the panel**: the Game tab grew to ~18 rows and got clipped at the panel
